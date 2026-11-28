@@ -13,12 +13,12 @@ public sealed class BasicTxPublisher(IEthRpcModule ethRpcModule) : ITxPublisher
 
     /// <inheritdoc/>
     public async Task<TxSubmissionResult> PublishTxAsync(
-        string transactionHex, RpcRequestOptions requestOptions = default,
+        ReadOnlyMemory<byte> signedTx, RpcRequestOptions requestOptions = default,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            return await _ethRpcModule.SendRawTransactionAsync(transactionHex, requestOptions, cancellationToken);
+            return await _ethRpcModule.SendRawTransactionAsync(signedTx, requestOptions, cancellationToken);
         }
         catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
         {

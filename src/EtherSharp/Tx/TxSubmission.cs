@@ -13,7 +13,7 @@ namespace EtherSharp.Tx;
 /// <param name="Nonce">Account nonce used when signing this submission.</param>
 /// <param name="Sequence">Submission revision for the same logical transaction on this nonce; starts at <c>0</c> and increments for replacements.</param>
 /// <param name="TxHash">Transaction hash of this signed payload.</param>
-/// <param name="SignedTx">Raw signed transaction payload used for publish.</param>
+/// <param name="SignedTx">Raw signed transaction bytes used for publish.</param>
 /// <param name="Call">Original call input this submission was built from.</param>
 /// <param name="Params">Transaction parameters used for encoding/signing.</param>
 /// <param name="GasParams">Gas parameters used for encoding/signing.</param>
@@ -22,7 +22,7 @@ public sealed record TxSubmission<TTxParams, TTxGasParams>(
     ulong Nonce,
     uint Sequence,
     Bytes32 TxHash,
-    string SignedTx,
+    ReadOnlyMemory<byte> SignedTx,
     ITxInput Call,
     TTxParams Params,
     TTxGasParams GasParams
@@ -44,7 +44,7 @@ public sealed record TxSubmission<TTxParams, TTxGasParams>(
             Sequence,
             Nonce,
             TxHash,
-            SignedTx,
+            SignedTx.ToArray(),
             Call.To?.ToString(),
             Call.Value,
             Call.Data.ToArray(),

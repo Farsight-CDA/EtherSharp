@@ -107,8 +107,8 @@ internal sealed class EthRpcModule(RpcClient rpcClient, IRPCTransport rpcTranspo
         }
     }
 
-    public async Task<TxSubmissionResult> SendRawTransactionAsync(string transaction, RpcRequestOptions requestOptions, CancellationToken cancellationToken)
-        => await _rpcClient.SendRpcRequestAsync<string, Bytes32>("eth_sendRawTransaction", transaction, TargetHeight.Latest, requestOptions, cancellationToken) switch
+    public async Task<TxSubmissionResult> SendRawTransactionAsync(ReadOnlyMemory<byte> transaction, RpcRequestOptions requestOptions, CancellationToken cancellationToken)
+        => await _rpcClient.SendRpcRequestAsync<ReadOnlyMemory<byte>, Bytes32>("eth_sendRawTransaction", transaction, TargetHeight.Latest, requestOptions, cancellationToken) switch
         {
             RpcResult<Bytes32>.Success result => new TxSubmissionResult.Success(result.Result),
             RpcResult<Bytes32>.Error error => throw RpcErrorException.FromRpcError(error),

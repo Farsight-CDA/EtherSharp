@@ -138,15 +138,14 @@ public sealed record EIP1559Transaction(
         ArgumentNullException.ThrowIfNull(signer);
 
         int[] lengthBuffer = ArrayPool<int>.Shared.Rent(NestedListCount);
-        byte[]? rented = null;
 
         try
         {
             int txTemplateLength = GetEncodedSize(lengthBuffer);
             int txBufferLength = 2 + txTemplateLength + _maxSignatureLength;
 
-            rented = ArrayPool<byte>.Shared.Rent(txBufferLength);
-            var txBuffer = rented.AsSpan(0, txBufferLength);
+            byte[] buffer = GC.AllocateUninitializedArray<byte>(txBufferLength);
+            var txBuffer = buffer.AsSpan();
             var txTemplateBuffer = txBuffer[1..(txTemplateLength + 2)];
 
             Encode(lengthBuffer, txTemplateBuffer[1..]);
@@ -155,17 +154,19 @@ public sealed record EIP1559Transaction(
             var signingHash = Keccak256.HashData(txTemplateBuffer);
             var signature = await signer.SignRecoverableAsync(signingHash, cancellationToken).ConfigureAwait(false);
 
-            txBuffer = rented.AsSpan(0, txBufferLength);
+            txBuffer = buffer.AsSpan();
             var signatureBuffer = txBuffer[^_maxSignatureLength..];
             EncodeSignature(signature, signatureBuffer, out int signatureLength);
 
             int oldLengthBytes = RLPEncoder.GetPrefixLength(lengthBuffer[0]);
             int newLengthBytes = RLPEncoder.GetPrefixLength(lengthBuffer[0] + signatureLength);
+            int signedTxStart = 0;
 
             if(newLengthBytes == oldLengthBytes)
             {
                 //Dont need the extra byte for the length increase
                 txBuffer = txBuffer[1..];
+                signedTxStart = 1;
             }
             else
             {
@@ -180,17 +181,12 @@ public sealed record EIP1559Transaction(
             return !Keccak256.TryHashData(signedTxBuffer, txHashBuffer)
                 ? throw new InvalidOperationException("Failed to calculate tx hash")
                 : new SignedTransaction(
-                    HexUtils.ToPrefixedHexString(signedTxBuffer),
+                    buffer.AsMemory(signedTxStart, signedTxBuffer.Length),
                     Bytes32.FromBytes(txHashBuffer)
                 );
         }
         finally
         {
-            if(rented is not null)
-            {
-                ArrayPool<byte>.Shared.Return(rented);
-            }
-
             ArrayPool<int>.Shared.Return(lengthBuffer);
         }
     }

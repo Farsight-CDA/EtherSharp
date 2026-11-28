@@ -17,7 +17,7 @@ public sealed record TxSubmissionStorage(
     uint Sequence,
     ulong Nonce,
     Bytes32 TxHash,
-    string SignedTx,
+    byte[] SignedTx,
     string? To,
     UInt256 Value,
     byte[] CallData,

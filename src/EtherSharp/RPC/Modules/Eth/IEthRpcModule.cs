@@ -112,7 +112,7 @@ public interface IEthRpcModule
     /// Broadcasts a signed raw transaction.
     /// </summary>
     public Task<TxSubmissionResult> SendRawTransactionAsync(
-        string transaction, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default
+        ReadOnlyMemory<byte> transaction, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default
     );
 
     /// <summary>

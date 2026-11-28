@@ -1,4 +1,3 @@
-using EtherSharp.Common;
 using EtherSharp.Crypto;
 using EtherSharp.Numerics;
 using EtherSharp.RLP;
@@ -165,15 +164,14 @@ public sealed record LegacyTransaction(
         int maxSignatureLength = TxRLPEncoder.GetMaxEncodedSignatureLength(checked(eip155VBase + 1));
 
         int[] lengthBuffer = ArrayPool<int>.Shared.Rent(NestedListCount);
-        byte[]? rented = null;
 
         try
         {
             int signDataLength = GetSignDataEncodedSize(lengthBuffer);
             int bufferLength = signDataLength + maxSignatureLength;
 
-            rented = ArrayPool<byte>.Shared.Rent(bufferLength);
-            var signDataBuffer = rented.AsSpan(0, signDataLength);
+            byte[] buffer = GC.AllocateUninitializedArray<byte>(bufferLength);
+            var signDataBuffer = buffer.AsSpan(0, signDataLength);
 
             EncodeSignData(lengthBuffer, signDataBuffer);
 
@@ -183,7 +181,7 @@ public sealed record LegacyTransaction(
             var signingHash = Keccak256.HashData(signDataBuffer);
             var signature = await signer.SignRecoverableAsync(signingHash, cancellationToken).ConfigureAwait(false);
 
-            var txBuffer = rented.AsSpan(0, maxTxSize);
+            var txBuffer = buffer.AsSpan(0, maxTxSize);
             var signatureBuffer = txBuffer[^maxSignatureLength..];
             EncodeSignature(eip155VBase, signature, signatureBuffer, out int signatureLength);
 
@@ -194,11 +192,13 @@ public sealed record LegacyTransaction(
 
             int oldLengthBytes = RLPEncoder.GetPrefixLength(lengthBuffer[0]);
             int newLengthBytes = RLPEncoder.GetPrefixLength(lengthBuffer[0] + signatureLength);
+            int signedTxStart = 0;
 
             if(newLengthBytes == oldLengthBytes)
             {
                 //Dont need the extra byte for the length increase
                 txBuffer = txBuffer[1..];
+                signedTxStart = 1;
             }
 
             Encode(lengthBuffer, txBuffer, signatureLength);
@@ -207,17 +207,12 @@ public sealed record LegacyTransaction(
             return !Keccak256.TryHashData(txBuffer, txHashBuffer)
                 ? throw new InvalidOperationException("Failed to calculate tx hash")
                 : new SignedTransaction(
-                    HexUtils.ToPrefixedHexString(txBuffer),
+                    buffer.AsMemory(signedTxStart, txBuffer.Length),
                     Bytes32.FromBytes(txHashBuffer)
                 );
         }
         finally
         {
-            if(rented is not null)
-            {
-                ArrayPool<byte>.Shared.Return(rented);
-            }
-
             ArrayPool<int>.Shared.Return(lengthBuffer);
         }
     }
