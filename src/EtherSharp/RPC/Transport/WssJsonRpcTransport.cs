@@ -40,6 +40,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     private readonly Uri _uri;
     private readonly TimeSpan _requestTimeout;
     private readonly Action<ClientWebSocketOptions>? _configureWebSocketOptions;
+    private readonly HttpMessageInvoker? _httpMessageInvoker;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
     private ClientWebSocket? _socket = null!;
 
@@ -62,14 +63,16 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     /// <param name="provider">Service provider used for logging, instrumentation, and serializer configuration.</param>
     /// <param name="additionalTags">Additional OpenTelemetry tags.</param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
+    /// <param name="httpMessageInvoker">Optional caller-owned invoker used for every connection attempt, including reconnects. When omitted, each connection attempt creates its own handler. When provided, connection-level settings such as proxy, credentials, and certificates must be configured on the invoker instead of the socket options.</param>
     public WssJsonRpcTransport(
         Uri uri, TimeSpan requestTimeout, IServiceProvider provider, TagList additionalTags = default,
-        Action<ClientWebSocketOptions>? configureWebSocketOptions = null
+        Action<ClientWebSocketOptions>? configureWebSocketOptions = null, HttpMessageInvoker? httpMessageInvoker = null
     )
     {
         _uri = uri;
         _requestTimeout = requestTimeout;
         _configureWebSocketOptions = configureWebSocketOptions;
+        _httpMessageInvoker = httpMessageInvoker;
         _jsonSerializerOptions = provider.GetService<JsonSerializerOptions>()
             ?? ParsingUtils.EvmSerializerOptions;
         _logger = provider.GetService<ILoggerFactory>()?.CreateLogger<WssJsonRpcTransport>();
@@ -241,7 +244,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
                 using var connectionCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 connectionCts.CancelAfter(_requestTimeout);
 
-                await _socket.ConnectAsync(_uri, connectionCts.Token);
+                await _socket.ConnectAsync(_uri, _httpMessageInvoker, connectionCts.Token);
             }
             catch(Exception ex) when(!cancellationToken.IsCancellationRequested)
             {

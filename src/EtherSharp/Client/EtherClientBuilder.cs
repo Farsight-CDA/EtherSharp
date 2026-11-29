@@ -60,15 +60,17 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// <param name="requestTimeout"></param>
     /// <param name="loggerFactory"></param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
+    /// <param name="httpMessageInvoker">Optional caller-owned invoker used for every connection attempt, including reconnects. When provided, connection-level settings such as proxy, credentials, and certificates must be configured on the invoker instead of the socket options.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForWebsocket(
         string websocketUrl, TimeSpan? requestTimeout = null, ILoggerFactory? loggerFactory = null,
-        Action<ClientWebSocketOptions>? configureWebSocketOptions = null
+        Action<ClientWebSocketOptions>? configureWebSocketOptions = null, HttpMessageInvoker? httpMessageInvoker = null
     ) => CreateForWebsocket(
         new Uri(websocketUrl, UriKind.Absolute),
         requestTimeout,
         loggerFactory,
-        configureWebSocketOptions
+        configureWebSocketOptions,
+        httpMessageInvoker
     );
 
     /// <summary>
@@ -78,18 +80,24 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// <param name="requestTimeout"></param>
     /// <param name="loggerFactory"></param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
+    /// <param name="httpMessageInvoker">Optional caller-owned invoker used for every connection attempt, including reconnects. When provided, connection-level settings such as proxy, credentials, and certificates must be configured on the invoker instead of the socket options.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForWebsocket(
         Uri websocketUri, TimeSpan? requestTimeout = null, ILoggerFactory? loggerFactory = null,
-        Action<ClientWebSocketOptions>? configureWebSocketOptions = null
+        Action<ClientWebSocketOptions>? configureWebSocketOptions = null, HttpMessageInvoker? httpMessageInvoker = null
     )
     {
         requestTimeout ??= TimeSpan.FromSeconds(30);
 
         var builder = new EtherClientBuilder
         {
-            _transportRegistration = provider =>
-                new WssJsonRpcTransport(websocketUri, requestTimeout.Value, provider, configureWebSocketOptions: configureWebSocketOptions)
+            _transportRegistration = provider => new WssJsonRpcTransport(
+                websocketUri,
+                requestTimeout.Value,
+                provider,
+                configureWebSocketOptions: configureWebSocketOptions,
+                httpMessageInvoker: httpMessageInvoker
+            )
         };
 
         return ConfigureDefaults(builder, loggerFactory);
