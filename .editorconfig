@@ -337,12 +337,12 @@ dotnet_naming_style.all_upper.capitalization = all_upper
 # Line wrapping: long lines are common, never hard-wrap
 resharper_csharp_wrap_lines = false
 
-# Attributes: own line on members, inline on parameters / type parameters
+# Attributes: inline on fields and parameters / type parameters, own line on other members
 resharper_csharp_place_type_attribute_on_same_line = false
 resharper_csharp_place_method_attribute_on_same_line = false
 resharper_csharp_place_accessorholder_attribute_on_same_line = false
 resharper_csharp_place_accessor_attribute_on_same_line = false
-resharper_csharp_place_field_attribute_on_same_line = false
+resharper_csharp_place_field_attribute_on_same_line = true
 resharper_csharp_max_attribute_length_for_same_line = 120
 
 # Alignment: continuation lines use regular indentation instead of aligning to the parenthesis / first operand
