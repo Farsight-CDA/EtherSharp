@@ -17,6 +17,14 @@ public readonly ref struct Keccak256
     private const int RATE_BYTES = 136;
     private const int MAX_STACKALLOC_BYTES = 1024;
 
+    private static ReadOnlySpan<byte> EmptyDigest =>
+    [
+        0xC5, 0xD2, 0x46, 0x01, 0x86, 0xF7, 0x23, 0x3C,
+        0x92, 0x7E, 0x7D, 0xB2, 0xDC, 0xC7, 0x03, 0xC0,
+        0xE5, 0x00, 0xB6, 0x53, 0xCA, 0x82, 0x27, 0x3B,
+        0x7B, 0xFA, 0xD8, 0x04, 0x5D, 0x85, 0xA4, 0x70
+    ];
+
     private static ReadOnlySpan<ulong> KeccakRoundConstants =>
     [
         0x0000000000000001UL, 0x0000000000008082UL, 0x800000000000808aUL, 0x8000000080008000UL,
@@ -52,6 +60,12 @@ public readonly ref struct Keccak256
         if(destination.Length != OUTPUT_LENGTH_BYTES)
         {
             return false;
+        }
+
+        if(data.IsEmpty)
+        {
+            EmptyDigest.CopyTo(destination);
+            return true;
         }
 
         int tailLength = data.Length % RATE_BYTES;
