@@ -175,8 +175,9 @@ public readonly ref struct Keccak256
             parity.C3 = state.Lane03 ^ state.Lane08 ^ state.Lane13 ^ state.Lane18 ^ state.Lane23;
             parity.C4 = state.Lane04 ^ state.Lane09 ^ state.Lane14 ^ state.Lane19 ^ state.Lane24;
 
-            // Two rounds per iteration, alternating input and output states.
-            for(nint round = 0; round < 24; round += 2)
+            // On the final block, separate the last pair so the JIT can drop unused output lanes.
+            nint roundLimit = blocks.IsEmpty ? 22 : 24;
+            for(nint round = 0; round < roundLimit; round += 2)
             {
                 Round(in state, out var scratch, ref parity, Unsafe.Add(ref roundConstants, round));
                 Round(in scratch, out state, ref parity, Unsafe.Add(ref roundConstants, round + 1));
@@ -184,6 +185,8 @@ public readonly ref struct Keccak256
 
             if(blocks.IsEmpty)
             {
+                Round(in state, out var scratch, ref parity, KeccakRoundConstants[22]);
+                Round(in scratch, out state, ref parity, KeccakRoundConstants[23]);
                 break;
             }
 
