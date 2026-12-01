@@ -325,6 +325,22 @@ object "Querier" {
                 }
                 verbatim_0i_0o(hex"012345678919")
 
+                // GetBlockHeight
+                verbatim_0i_0o(hex"01234567891a")
+                if eq(opCode, 26) {
+                    let height := number()
+                    mstore(outputOffset, shl(224, 0xa3b1b31d)) // ArbSys.arbBlockNumber()
+                    // ArbSys needs 803 gas; unrelated precompiles at 0x64 can consume all forwarded gas.
+                    let success := staticcall(1000, 0x64, outputOffset, 4, outputOffset, 32)
+                    if and(success, eq(returndatasize(), 32)) {
+                        height := mload(outputOffset)
+                    }
+                    mstore(outputOffset, shl(192, height))
+                    outputOffset := add(outputOffset, 8)
+                    continue
+                }
+                verbatim_0i_0o(hex"01234567891a")
+
                 // GetBalance
                 verbatim_0i_0o(hex"01234567891e")
                 if eq(opCode, 30) {

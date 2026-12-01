@@ -37,6 +37,8 @@ public enum QueryOperationId : byte
     GetBlockGasPrice = 24,
     /// <summary>Reads the current block base fee.</summary>
     GetBlockBaseFee = 25,
+    /// <summary>Reads the Arbitrum block number if available, otherwise the EVM block number.</summary>
+    GetBlockHeight = 26,
 
     /// <summary>Reads an account's ETH balance.</summary>
     GetBalance = 30,

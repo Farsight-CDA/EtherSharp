@@ -25,9 +25,6 @@ public partial interface IQuery
 
     private static IQuery<ulong> ArbitrumBlockNumberQuery { get; } = Call(ArbitrumBlockNumberCall).Map(x => (ulong) x);
 
-    private static IQuery<ulong> BlockHeightQuery { get; } = Combine(GetBlockNumber(), SafeCall(ArbitrumBlockNumberCall))
-        .Map(x => x.Item2 is CallResult<UInt256>.Success arb ? (ulong) arb.Value : x.Item1);
-
     /// <summary>
     /// Gets the number of low-level operations contributed to an execution plan by this query.
     /// </summary>
@@ -137,7 +134,7 @@ public partial interface IQuery
     /// Creates a query that returns the current block number.
     /// </summary>
     public static IQuery<ulong> GetBlockNumber()
-        => GetBlockNumberQueryOperation.Instance;
+        => GetBlockNumberQueryOperation.BlockNumber;
 
     /// <summary>
     /// Creates a query that calls Arbitrum's <c>ArbSys.arbBlockNumber()</c> precompile and returns the current L2 block number.
@@ -153,7 +150,7 @@ public partial interface IQuery
     /// <c>ArbSys.arbBlockNumber()</c> on Arbitrum-based chains, otherwise EVM NUMBER.
     /// </summary>
     public static IQuery<ulong> GetBlockHeight()
-        => BlockHeightQuery;
+        => GetBlockNumberQueryOperation.BlockHeight;
 
     /// <summary>
     /// Creates a query that returns the current block timestamp as a <see cref="DateTimeOffset"/>.
