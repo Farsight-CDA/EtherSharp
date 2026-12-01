@@ -93,7 +93,8 @@ internal sealed class BenchTransport : IRPCTransport
 internal sealed class PassthroughMiddleware : IRpcMiddleware
 {
     public Task<RpcResult<TResult>> HandleAsync<TResult>(
+        RpcRequestContext context,
         Func<CancellationToken, Task<RpcResult<TResult>>> onNext,
-        CancellationToken cancellationToken)
-        => onNext(cancellationToken);
+        CancellationToken cancellationToken
+    ) => onNext(cancellationToken);
 }

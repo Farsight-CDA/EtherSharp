@@ -9,34 +9,45 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
     private readonly IRPCTransport _transport = transport;
     private readonly IRpcMiddleware[] _middlewares = [.. middlewares.Reverse()];
 
-    private Task<RpcResult<TResult>> ExecuteWithMiddlewareAsync<TResult>(
-        Func<CancellationToken, Task<RpcResult<TResult>>> onNext,
-        CancellationToken cancellationToken)
+    private Task<RpcResult<TResult>> ExecuteWithMiddlewareAsync<TArgs, TResult>(
+        RpcRequestContext context,
+        TArgs args,
+        Func<RpcClient, RpcRequestContext, TArgs, CancellationToken, Task<RpcResult<TResult>>> sendAsync,
+        CancellationToken cancellationToken
+    )
     {
+        Func<CancellationToken, Task<RpcResult<TResult>>> onNext = (ct) => sendAsync(this, context, args, ct);
+
         switch(_middlewares.Length)
         {
             case 0:
                 throw new ImpossibleException();
             case 1:
-                return _middlewares[0].HandleAsync(onNext, cancellationToken);
+                return _middlewares[0].HandleAsync(context, onNext, cancellationToken);
             case 2:
                 return _middlewares[1].HandleAsync(
-                    (ct) => _middlewares[0].HandleAsync(onNext, ct),
+                    context,
+                    (ct) => _middlewares[0].HandleAsync(context, onNext, ct),
                     cancellationToken
                 );
             case 3:
                 return _middlewares[2].HandleAsync(
+                    context,
                     (ct) => _middlewares[1].HandleAsync(
-                        (innerCt) => _middlewares[0].HandleAsync(onNext, innerCt),
+                        context,
+                        (innerCt) => _middlewares[0].HandleAsync(context, onNext, innerCt),
                         ct
                     ),
                     cancellationToken
                 );
             case 4:
                 return _middlewares[3].HandleAsync(
+                    context,
                     (ct) => _middlewares[2].HandleAsync(
+                        context,
                         (innerCt) => _middlewares[1].HandleAsync(
-                            (innerInnerCt) => _middlewares[0].HandleAsync(onNext, innerInnerCt),
+                            context,
+                            (innerInnerCt) => _middlewares[0].HandleAsync(context, onNext, innerInnerCt),
                             innerCt
                         ),
                         ct
@@ -48,7 +59,7 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         foreach(var middleware in _middlewares)
         {
             var next = onNext;
-            onNext = (ct) => middleware.HandleAsync(next, ct);
+            onNext = (ct) => middleware.HandleAsync(context, next, ct);
         }
 
         return onNext(cancellationToken);
@@ -60,7 +71,11 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         => _middlewares.Length == 0
             ? SendTransportRequestAsync<TResult>(method, requiredBlockNumber, requestOptions, cancellationToken)
             : ExecuteWithMiddlewareAsync(
-                (ct) => SendTransportRequestAsync<TResult>(method, requiredBlockNumber, requestOptions, ct),
+                new RpcRequestContext(method, requiredBlockNumber, requestOptions),
+                default(ValueTuple),
+                static (client, context, _, ct) => client.SendTransportRequestAsync<TResult>(
+                    context.Method, context.RequiredBlockNumber, context.RequestOptions, ct
+                ),
                 cancellationToken
             );
 
@@ -70,7 +85,11 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         => _middlewares.Length == 0
             ? SendTransportRequestAsync<T1, TResult>(method, t1, requiredBlockNumber, requestOptions, cancellationToken)
             : ExecuteWithMiddlewareAsync(
-                (ct) => SendTransportRequestAsync<T1, TResult>(method, t1, requiredBlockNumber, requestOptions, ct),
+                new RpcRequestContext(method, requiredBlockNumber, requestOptions),
+                t1,
+                static (client, context, args, ct) => client.SendTransportRequestAsync<T1, TResult>(
+                    context.Method, args, context.RequiredBlockNumber, context.RequestOptions, ct
+                ),
                 cancellationToken
             );
 
@@ -80,7 +99,11 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         => _middlewares.Length == 0
             ? SendTransportRequestAsync<T1, T2, TResult>(method, t1, t2, requiredBlockNumber, requestOptions, cancellationToken)
             : ExecuteWithMiddlewareAsync(
-                (ct) => SendTransportRequestAsync<T1, T2, TResult>(method, t1, t2, requiredBlockNumber, requestOptions, ct),
+                new RpcRequestContext(method, requiredBlockNumber, requestOptions),
+                (t1, t2),
+                static (client, context, args, ct) => client.SendTransportRequestAsync<T1, T2, TResult>(
+                    context.Method, args.t1, args.t2, context.RequiredBlockNumber, context.RequestOptions, ct
+                ),
                 cancellationToken
             );
 
@@ -90,7 +113,11 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         => _middlewares.Length == 0
             ? SendTransportRequestAsync<T1, T2, T3, TResult>(method, t1, t2, t3, requiredBlockNumber, requestOptions, cancellationToken)
             : ExecuteWithMiddlewareAsync(
-                (ct) => SendTransportRequestAsync<T1, T2, T3, TResult>(method, t1, t2, t3, requiredBlockNumber, requestOptions, ct),
+                new RpcRequestContext(method, requiredBlockNumber, requestOptions),
+                (t1, t2, t3),
+                static (client, context, args, ct) => client.SendTransportRequestAsync<T1, T2, T3, TResult>(
+                    context.Method, args.t1, args.t2, args.t3, context.RequiredBlockNumber, context.RequestOptions, ct
+                ),
                 cancellationToken
             );
 
@@ -100,7 +127,11 @@ internal sealed class RpcClient(IRPCTransport transport, IEnumerable<IRpcMiddlew
         => _middlewares.Length == 0
             ? SendTransportRequestAsync<T1, T2, T3, T4, TResult>(method, t1, t2, t3, t4, requiredBlockNumber, requestOptions, cancellationToken)
             : ExecuteWithMiddlewareAsync(
-                (ct) => SendTransportRequestAsync<T1, T2, T3, T4, TResult>(method, t1, t2, t3, t4, requiredBlockNumber, requestOptions, ct),
+                new RpcRequestContext(method, requiredBlockNumber, requestOptions),
+                (t1, t2, t3, t4),
+                static (client, context, args, ct) => client.SendTransportRequestAsync<T1, T2, T3, T4, TResult>(
+                    context.Method, args.t1, args.t2, args.t3, args.t4, context.RequiredBlockNumber, context.RequestOptions, ct
+                ),
                 cancellationToken
             );
 

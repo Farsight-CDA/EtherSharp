@@ -45,7 +45,11 @@ public sealed class RatelimitMiddleware : IRpcMiddleware, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<RpcResult<TResult>> HandleAsync<TResult>(Func<CancellationToken, Task<RpcResult<TResult>>> onNext, CancellationToken cancellationToken)
+    public async Task<RpcResult<TResult>> HandleAsync<TResult>(
+        RpcRequestContext context,
+        Func<CancellationToken, Task<RpcResult<TResult>>> onNext,
+        CancellationToken cancellationToken
+    )
     {
         using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCts.Token);
         await _requestSemaphore.WaitAsync(waitCts.Token);
