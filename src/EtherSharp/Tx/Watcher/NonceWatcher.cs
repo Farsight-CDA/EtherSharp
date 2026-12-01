@@ -15,10 +15,10 @@ namespace EtherSharp.Tx.Watcher;
 internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
 {
     private readonly NonceSource _nonceSource;
+    private readonly IRPCTransport _transport;
     private readonly IBlocksModule _blocksModule;
     private readonly NonceWatcherOptions _options;
     private readonly RpcRetryOptions _retryOptions;
-    private readonly bool _useNewHeads;
     private readonly ILogger<NonceWatcher>? _logger;
 
     private readonly Lock _stateLock = new Lock();
@@ -47,10 +47,10 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
     )
     {
         _nonceSource = nonceSource;
+        _transport = transport;
         _blocksModule = blocksModule;
         _options = options;
         _retryOptions = retryOptions;
-        _useNewHeads = options.UseNewHeads && transport.SupportsSubscriptions;
         _logger = loggerFactory?.CreateLogger<NonceWatcher>();
         _heartbeatTask = Task.Run(() => RunHeartbeatAsync(_cts.Token));
     }
@@ -119,7 +119,12 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
             await WaitForActiveSubscriptionAsync(cancellationToken);
 
             await using var readTrigger = await NonceReadTrigger.CreateAsync(
-                _useNewHeads, _options.PollInterval, _options.MinHeadSpacing, _blocksModule, _logger, cancellationToken
+                _options.UseNewHeads && _transport.SupportsSubscriptions,
+                _options.PollInterval,
+                _options.MinHeadSpacing,
+                _blocksModule,
+                _logger,
+                cancellationToken
             );
 
             do
