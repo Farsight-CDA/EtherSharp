@@ -134,7 +134,7 @@ public partial interface IQuery
     /// Creates a query that returns the current block number.
     /// </summary>
     public static IQuery<ulong> GetBlockNumber()
-        => GetBlockNumberQueryOperation.BlockNumber;
+        => ParameterlessQueryOperations.BlockNumber;
 
     /// <summary>
     /// Creates a query that calls Arbitrum's <c>ArbSys.arbBlockNumber()</c> precompile and returns the current L2 block number.
@@ -150,31 +150,31 @@ public partial interface IQuery
     /// <c>ArbSys.arbBlockNumber()</c> on Arbitrum-based chains, otherwise EVM NUMBER.
     /// </summary>
     public static IQuery<ulong> GetBlockHeight()
-        => GetBlockNumberQueryOperation.BlockHeight;
+        => ParameterlessQueryOperations.BlockHeight;
 
     /// <summary>
     /// Creates a query that returns the current block timestamp as a <see cref="DateTimeOffset"/>.
     /// </summary>
     public static IQuery<DateTimeOffset> GetBlockTimestamp()
-        => GetBlockTimestampQueryOperation.Instance;
+        => ParameterlessQueryOperations.BlockTimestamp;
 
     /// <summary>
     /// Creates a query that returns the current block gas limit.
     /// </summary>
     public static IQuery<ulong> GetBlockGasLimit()
-        => GetBlockGasLimitQueryOperation.Instance;
+        => ParameterlessQueryOperations.BlockGasLimit;
 
     /// <summary>
     /// Creates a query that returns the block gas price.
     /// </summary>
     public static IQuery<UInt256> GetBlockGasPrice()
-        => GetBlockGasPriceQueryOperation.Instance;
+        => ParameterlessQueryOperations.BlockGasPrice;
 
     /// <summary>
     /// Creates a query that returns the block base fee.
     /// </summary>
     public static IQuery<UInt256> GetBlockBaseFee()
-        => GetBlockBaseFeeQueryOperation.Instance;
+        => ParameterlessQueryOperations.BlockBaseFee;
 
     /// <summary>
     /// Creates a query that returns the ETH balance for <paramref name="user"/>.
@@ -246,7 +246,7 @@ public partial interface IQuery
     /// Creates a query that returns the current chain id.
     /// </summary>
     public static IQuery<ulong> GetChainId()
-        => GetChainIdQueryOperation.Instance;
+        => ParameterlessQueryOperations.ChainId;
 
     /// <summary>
     /// Creates a query that probes EVM feature support and returns a compatibility report.
@@ -258,7 +258,7 @@ public partial interface IQuery
     /// Creates a query that returns the remaining gas inside the query execution context.
     /// </summary>
     public static IQuery<UInt256> GetRemainingGas()
-        => RemainingGasOperation.Instance;
+        => ParameterlessQueryOperations.RemainingGas;
 
     /// <summary>
     /// Creates a query with no underlying operations that always returns <paramref name="value"/>.
