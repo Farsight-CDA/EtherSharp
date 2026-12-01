@@ -1,4 +1,5 @@
 using EtherSharp.Crypto;
+using EtherSharp.Types;
 using System.Text;
 
 namespace EtherSharp.Tests.Crypto;
@@ -36,6 +37,67 @@ public sealed class Keccak256Tests
         Span<byte> digest = stackalloc byte[32];
         Assert.True(Keccak256.TryHashData(input, digest));
         Assert.Equal(expected, Convert.ToHexStringLower(digest));
+    }
+
+    [Fact]
+    public void Should_Snapshot_And_Continue_Across_Block_Boundaries()
+    {
+        byte[] input = new byte[685];
+        for(int i = 0; i < input.Length; i++)
+        {
+            input[i] = (byte) i;
+        }
+
+        var hash = new Keccak256.Incremental();
+        Span<byte> digest = stackalloc byte[32];
+        int offset = 0;
+        int[] prefixLengths = [0, 1, 135, 135, 136, 137, 273, 682, input.Length];
+        foreach(int length in prefixLengths)
+        {
+            hash.AppendData(input.AsSpan(offset, length - offset));
+            var expected = Keccak256.HashData(input.AsSpan(0, length));
+            hash.GetCurrentHash(digest);
+            Assert.Equal(expected, Bytes32.FromBytes(digest));
+
+            hash.GetCurrentHash(digest);
+            Assert.Equal(expected, Bytes32.FromBytes(digest));
+            offset = length;
+        }
+    }
+
+    [Fact]
+    public void Should_Match_One_Shot_For_Every_Prefix_Through_1024_Bytes()
+    {
+        Span<byte> input = stackalloc byte[1024];
+        input.Fill(0xFF);
+        Span<byte> digest = stackalloc byte[32];
+        var hash = new Keccak256.Incremental();
+
+        for(int length = 0; length <= input.Length; length++)
+        {
+            if(length > 0)
+            {
+                hash.AppendData(input.Slice(length - 1, 1));
+            }
+
+            hash.GetCurrentHash(digest);
+            Assert.Equal(Keccak256.HashData(input[..length]), Bytes32.FromBytes(digest));
+        }
+    }
+
+    [Theory]
+    [InlineData(31)]
+    [InlineData(33)]
+    public void Should_Reject_Invalid_Snapshot_Destination(int length)
+    {
+        var hash = new Keccak256.Incremental();
+        hash.AppendData("ab"u8);
+        Assert.Throws<ArgumentOutOfRangeException>("destination", () => hash.GetCurrentHash(new byte[length]));
+
+        hash.AppendData("c"u8);
+        Span<byte> digest = stackalloc byte[32];
+        hash.GetCurrentHash(digest);
+        Assert.Equal(Keccak256.HashData("abc"u8), Bytes32.FromBytes(digest));
     }
 
     [Fact]

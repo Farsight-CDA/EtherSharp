@@ -11,7 +11,7 @@ namespace EtherSharp.Crypto;
 /// <summary>
 /// Efficient implementation of the Keccak-256 hash algorithm.
 /// </summary>
-public readonly ref struct Keccak256
+public readonly ref partial struct Keccak256
 {
     private const int OUTPUT_LENGTH_BYTES = 32;
     private const int RATE_BYTES = 136;
@@ -68,16 +68,11 @@ public readonly ref struct Keccak256
             return true;
         }
 
-        int tailLength = data.Length % RATE_BYTES;
-        int fullLength = data.Length - tailLength;
-
-        // Keccak pad10*1 always adds a block when the input ends on a rate boundary.
-        Span<byte> finalBlock = stackalloc byte[RATE_BYTES];
-        finalBlock.Clear();
-        data[fullLength..].CopyTo(finalBlock);
-        finalBlock[tailLength] = 0x01;
-        finalBlock[RATE_BYTES - 1] |= 0x80;
-        HashBlocks(data[..fullLength], finalBlock, destination);
+        State state = default;
+        var tail = data.Length < RATE_BYTES
+            ? data
+            : AbsorbBlocks(ref state, data);
+        WriteFinalHash(state, tail, destination);
         return true;
     }
 
@@ -142,56 +137,76 @@ public readonly ref struct Keccak256
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void HashBlocks(ReadOnlySpan<byte> blocks, ReadOnlySpan<byte> finalBlock, Span<byte> output)
+    private static ReadOnlySpan<byte> AbsorbBlocks(ref State state, ReadOnlySpan<byte> data)
     {
-        ref ulong roundConstants = ref MemoryMarshal.GetReference(KeccakRoundConstants);
-        State state = default;
-
-        while(true)
+        if(data.Length < RATE_BYTES)
         {
-            var block = (blocks.IsEmpty ? finalBlock : blocks)[..RATE_BYTES];
-            state.Lane00 ^= BinaryPrimitives.ReadUInt64LittleEndian(block);
-            state.Lane01 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[8..]);
-            state.Lane02 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[16..]);
-            state.Lane03 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[24..]);
-            state.Lane04 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[32..]);
-            state.Lane05 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[40..]);
-            state.Lane06 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[48..]);
-            state.Lane07 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[56..]);
-            state.Lane08 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[64..]);
-            state.Lane09 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[72..]);
-            state.Lane10 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[80..]);
-            state.Lane11 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[88..]);
-            state.Lane12 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[96..]);
-            state.Lane13 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[104..]);
-            state.Lane14 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[112..]);
-            state.Lane15 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[120..]);
-            state.Lane16 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[128..]);
-
-            ColumnParity parity;
-            parity.C0 = state.Lane00 ^ state.Lane05 ^ state.Lane10 ^ state.Lane15 ^ state.Lane20;
-            parity.C1 = state.Lane01 ^ state.Lane06 ^ state.Lane11 ^ state.Lane16 ^ state.Lane21;
-            parity.C2 = state.Lane02 ^ state.Lane07 ^ state.Lane12 ^ state.Lane17 ^ state.Lane22;
-            parity.C3 = state.Lane03 ^ state.Lane08 ^ state.Lane13 ^ state.Lane18 ^ state.Lane23;
-            parity.C4 = state.Lane04 ^ state.Lane09 ^ state.Lane14 ^ state.Lane19 ^ state.Lane24;
-
-            // On the final block, separate the last pair so the JIT can drop unused output lanes.
-            nint roundLimit = blocks.IsEmpty ? 22 : 24;
-            for(nint round = 0; round < roundLimit; round += 2)
-            {
-                Round(in state, out var scratch, ref parity, Unsafe.Add(ref roundConstants, round));
-                Round(in scratch, out state, ref parity, Unsafe.Add(ref roundConstants, round + 1));
-            }
-
-            if(blocks.IsEmpty)
-            {
-                Round(in state, out var scratch, ref parity, KeccakRoundConstants[22]);
-                Round(in scratch, out state, ref parity, KeccakRoundConstants[23]);
-                break;
-            }
-
-            blocks = blocks[RATE_BYTES..];
+            return data;
         }
+
+        // A local state lets the JIT keep lanes in registers across rounds.
+        var current = state;
+        do
+        {
+            AbsorbBlock(ref current, data[..RATE_BYTES]);
+            data = data[RATE_BYTES..];
+        }
+        while(data.Length >= RATE_BYTES);
+
+        state = current;
+        return data;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AbsorbBlock(ref State state, ReadOnlySpan<byte> block)
+    {
+        state.Lane00 ^= BinaryPrimitives.ReadUInt64LittleEndian(block);
+        state.Lane01 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[8..]);
+        state.Lane02 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[16..]);
+        state.Lane03 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[24..]);
+        state.Lane04 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[32..]);
+        state.Lane05 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[40..]);
+        state.Lane06 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[48..]);
+        state.Lane07 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[56..]);
+        state.Lane08 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[64..]);
+        state.Lane09 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[72..]);
+        state.Lane10 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[80..]);
+        state.Lane11 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[88..]);
+        state.Lane12 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[96..]);
+        state.Lane13 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[104..]);
+        state.Lane14 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[112..]);
+        state.Lane15 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[120..]);
+        state.Lane16 ^= BinaryPrimitives.ReadUInt64LittleEndian(block[128..]);
+
+        ColumnParity parity;
+        parity.C0 = state.Lane00 ^ state.Lane05 ^ state.Lane10 ^ state.Lane15 ^ state.Lane20;
+        parity.C1 = state.Lane01 ^ state.Lane06 ^ state.Lane11 ^ state.Lane16 ^ state.Lane21;
+        parity.C2 = state.Lane02 ^ state.Lane07 ^ state.Lane12 ^ state.Lane17 ^ state.Lane22;
+        parity.C3 = state.Lane03 ^ state.Lane08 ^ state.Lane13 ^ state.Lane18 ^ state.Lane23;
+        parity.C4 = state.Lane04 ^ state.Lane09 ^ state.Lane14 ^ state.Lane19 ^ state.Lane24;
+
+        ref ulong roundConstants = ref MemoryMarshal.GetReference(KeccakRoundConstants);
+        for(nint round = 0; round < 22; round += 2)
+        {
+            Round(in state, out var scratch, ref parity, Unsafe.Add(ref roundConstants, round));
+            Round(in scratch, out state, ref parity, Unsafe.Add(ref roundConstants, round + 1));
+        }
+
+        // Separate the last pair so finalization can drop unused output lanes.
+        Round(in state, out var lastScratch, ref parity, KeccakRoundConstants[22]);
+        Round(in lastScratch, out state, ref parity, KeccakRoundConstants[23]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void WriteFinalHash(State state, ReadOnlySpan<byte> tail, Span<byte> output)
+    {
+        // Keccak pad10*1 always adds a block when the input ends on a rate boundary.
+        Span<byte> finalBlock = stackalloc byte[RATE_BYTES];
+        finalBlock.Clear();
+        tail.CopyTo(finalBlock);
+        finalBlock[tail.Length] = 0x01;
+        finalBlock[^1] |= 0x80;
+        AbsorbBlock(ref state, finalBlock);
 
         BinaryPrimitives.WriteUInt64LittleEndian(output, state.Lane00);
         BinaryPrimitives.WriteUInt64LittleEndian(output[8..], state.Lane01);
