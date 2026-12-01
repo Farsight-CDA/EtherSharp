@@ -18,6 +18,26 @@ public sealed class Keccak256Tests
         Assert.Equal(expected, actual, ignoreCase: true);
     }
 
+    [Theory]
+    [InlineData(135, "cbdfd9dee5faad3818d6b06f95a219fd290b0e1706f6a82e5a595b9ce9faca62")]
+    [InlineData(136, "7ce759f1ab7f9ce437719970c26b0a66ff11fe3e38e17df89cf5d29c7d7f807e")]
+    [InlineData(137, "ac73d4fae68b8453f764007c1a20ce95994187861f0c3227a3a8e99a73a3b1db")]
+    [InlineData(271, "7c974895b2a88303ff2dc6b58f438ceb0b298cac91099ac0539cc0f477506191")]
+    [InlineData(272, "fdf2ec49e749960d3c8521a0219af8d03e30e2b3bf19bd16150ee0eaf133d66e")]
+    [InlineData(273, "4f707289a9c3ccd0c4a51f2f17339f5dd171d371c04ff7783b735b5b22682eaf")]
+    public void Should_Match_Keccak256_At_Block_Boundaries(int length, string expected)
+    {
+        byte[] input = new byte[length];
+        for(int i = 0; i < length; i++)
+        {
+            input[i] = (byte) i;
+        }
+
+        Span<byte> digest = stackalloc byte[32];
+        Assert.True(Keccak256.TryHashData(input, digest));
+        Assert.Equal(expected, Convert.ToHexStringLower(digest));
+    }
+
     [Fact]
     public void Should_Match_Keccak256_Output_For_Long_Zeroed_Inputs()
     {
