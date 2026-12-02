@@ -7,6 +7,8 @@ namespace EtherSharp.Common.Extensions;
 
 internal static class IServiceProviderExtensions
 {
+    private const string INSTRUMENT_NAME_PREFIX = "ethersharp.";
+
     private static TagList MergeTags(TagList list1, TagList list2)
     {
         if(list1.Count == 0)
@@ -44,7 +46,7 @@ internal static class IServiceProviderExtensions
         //
         var mergedTags = MergeTags(options.Tags, tags);
         var counter = meterFactory.Create(Diagnostics.METER_NAME)
-            .CreateCounter<T>($"{options.InstrumentNamePrefix}{name}", unit, description);
+            .CreateCounter<T>($"{INSTRUMENT_NAME_PREFIX}{name}", unit, description);
         return new OTELCounter<T>(counter, mergedTags);
     }
 
@@ -63,7 +65,7 @@ internal static class IServiceProviderExtensions
         //
         var mergedTags = MergeTags(options.Tags, tags);
         var counter = meterFactory.Create(Diagnostics.METER_NAME)
-            .CreateUpDownCounter<T>($"{options.InstrumentNamePrefix}{name}", unit, description);
+            .CreateUpDownCounter<T>($"{INSTRUMENT_NAME_PREFIX}{name}", unit, description);
         return new OTELUpDownCounter<T>(counter, mergedTags);
     }
 
@@ -81,7 +83,7 @@ internal static class IServiceProviderExtensions
 
         var mergedTags = MergeTags(options.Tags, tags);
         var histogram = meterFactory.Create(Diagnostics.METER_NAME).CreateHistogram(
-            $"{options.InstrumentNamePrefix}{name}",
+            $"{INSTRUMENT_NAME_PREFIX}{name}",
             unit,
             description,
             tags: null,
@@ -107,7 +109,7 @@ internal static class IServiceProviderExtensions
         var mergedTags = MergeTags(options.Tags, tags);
         return meterFactory.Create(Diagnostics.METER_NAME)
             .CreateObservableUpDownCounter(
-                $"{options.InstrumentNamePrefix}{name}",
+                $"{INSTRUMENT_NAME_PREFIX}{name}",
                 () => new Measurement<T>(observeValue(), mergedTags),
                 unit,
                 description
@@ -134,7 +136,7 @@ internal static class IServiceProviderExtensions
             var mergedTags = MergeTags(options.Tags, tags);
             return meterFactory.Create(Diagnostics.METER_NAME)
                 .CreateObservableUpDownCounter(
-                    $"{options.InstrumentNamePrefix}{name}",
+                    $"{INSTRUMENT_NAME_PREFIX}{name}",
                     () => observeValues().Select(x => new Measurement<T>(x.Value, MergeTags(mergedTags, new TagList(x.Tags)))),
                     unit,
                     description
@@ -158,7 +160,7 @@ internal static class IServiceProviderExtensions
         var mergedTags = MergeTags(options.Tags, tags);
         return meterFactory.Create(Diagnostics.METER_NAME)
             .CreateObservableGauge(
-                $"{options.InstrumentNamePrefix}{name}",
+                $"{INSTRUMENT_NAME_PREFIX}{name}",
                 () => new Measurement<T>(observeValue(), mergedTags),
                 unit,
                 description

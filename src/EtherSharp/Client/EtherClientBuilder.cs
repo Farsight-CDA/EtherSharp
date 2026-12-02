@@ -300,13 +300,12 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// Configures the instrumentation.
     /// </summary>
     /// <param name="meterFactory"></param>
-    /// <param name="instrumentNamePrefix"></param>
     /// <param name="tags"></param>
     /// <returns></returns>
-    public EtherClientBuilder WithInstrumentation(IMeterFactory meterFactory, string instrumentNamePrefix = "ethersharp.", IReadOnlyDictionary<string, object?>? tags = null)
+    public EtherClientBuilder WithInstrumentation(IMeterFactory meterFactory, IReadOnlyDictionary<string, object?>? tags = null)
     {
         _services.AddOrReplaceSingleton(meterFactory);
-        _services.AddOrReplaceSingleton(new InstrumentationOptions(instrumentNamePrefix, [.. tags ?? new Dictionary<string, object?>()]));
+        _services.AddOrReplaceSingleton(new InstrumentationOptions([.. tags ?? new Dictionary<string, object?>()]));
         return this;
     }
 
