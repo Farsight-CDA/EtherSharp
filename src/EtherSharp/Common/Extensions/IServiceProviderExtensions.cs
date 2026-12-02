@@ -67,6 +67,29 @@ internal static class IServiceProviderExtensions
         return new OTELUpDownCounter<T>(counter, mergedTags);
     }
 
+    internal static OTELHistogram<T>? CreateOTELHistogram<T>(this IServiceProvider provider,
+        string name, IReadOnlyList<T> bucketBoundaries, string? unit = null, string? description = null, TagList tags = default)
+        where T : struct
+    {
+        var options = provider.GetService<InstrumentationOptions>();
+        var meterFactory = provider.GetService<IMeterFactory>();
+
+        if(options is null || meterFactory is null)
+        {
+            return null;
+        }
+
+        var mergedTags = MergeTags(options.Tags, tags);
+        var histogram = meterFactory.Create(Diagnostics.METER_NAME).CreateHistogram(
+            $"{options.InstrumentNamePrefix}{name}",
+            unit,
+            description,
+            tags: null,
+            advice: new InstrumentAdvice<T> { HistogramBucketBoundaries = bucketBoundaries }
+        );
+        return new OTELHistogram<T>(histogram, mergedTags);
+    }
+
     internal static ObservableUpDownCounter<T>? CreateOTELObservableUpDownCounter<T>(this IServiceProvider provider,
         string name, Func<T> observeValue,
         string? unit = null, string? description = null, TagList tags = default)

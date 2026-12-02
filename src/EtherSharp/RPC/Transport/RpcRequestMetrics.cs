@@ -6,31 +6,38 @@ namespace EtherSharp.RPC.Transport;
 
 internal sealed class RpcRequestMetrics
 {
+    private static readonly double[] _durationBuckets = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30, 60];
+
     private readonly OTELCounter<long>? _counter;
+    private readonly OTELHistogram<double>? _duration;
 
     public RpcRequestMetrics(IServiceProvider provider, TagList additionalTags = default)
     {
         _counter = provider.CreateOTELCounter<long>("evm_rpc_requests", tags: additionalTags);
+        _duration = provider.CreateOTELHistogram("evm_rpc_request_duration", _durationBuckets, unit: "s", tags: additionalTags);
         if(_counter is null)
         {
             return;
         }
 
-        AddMeasurement(_counter, 0, RpcRequestStatus.Success);
-        AddMeasurement(_counter, 0, RpcRequestStatus.Failure);
+        _counter.Add(0, CreateTags(RpcRequestStatus.Success));
+        _counter.Add(0, CreateTags(RpcRequestStatus.Failure));
     }
 
-    public void Add(string method, RpcRequestStatus status)
+    // The start is a Stopwatch timestamp taken when the transport began sending the request
+    public void Add(string method, RpcRequestStatus status, long startTimestamp)
     {
-        if(_counter is not { } counter)
+        if(_counter is not { } counter || _duration is not { } duration)
         {
             return;
         }
 
-        AddMeasurement(counter, 1, status, method);
+        var tags = CreateTags(status, method);
+        counter.Add(1, tags);
+        duration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalSeconds, tags);
     }
 
-    private static void AddMeasurement(OTELCounter<long> counter, long value, RpcRequestStatus status, string? method = null)
+    private static TagList CreateTags(RpcRequestStatus status, string? method = null)
     {
         TagList tags =
         [
@@ -46,6 +53,6 @@ internal sealed class RpcRequestMetrics
             tags.Add("method", method);
         }
 
-        counter.Add(value, tags);
+        return tags;
     }
 }

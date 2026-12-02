@@ -565,6 +565,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
+        long startTimestamp = Stopwatch.GetTimestamp();
         var responseHandler = new JsonRpcResponseHandler<TResult>();
 
         try
@@ -616,34 +617,34 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         catch(TimeoutException)
         {
             _pendingRequests.TryRemove(requestId, out _);
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure);
+            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
             throw new TimeoutException($"No response received from server within {_requestTimeout} timeout");
         }
         catch(OperationCanceledException)
         {
             _pendingRequests.TryRemove(requestId, out _);
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure);
+            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
             throw;
         }
 
         if(jsonRpcResponse.Id != requestId)
         {
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure);
+            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
             throw new RpcTransportException("RPC Error: Invalid response Id");
         }
         else if(jsonRpcResponse.Error != null)
         {
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Success);
+            _rpcRequestMetrics.Add(method, RpcRequestStatus.Success, startTimestamp);
             return new RpcResult<TResult>.Error(jsonRpcResponse.Error.Code, jsonRpcResponse.Error.Message, jsonRpcResponse.Error.Data);
         }
         else if(jsonRpcResponse.ResultIsNull)
         {
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Success);
+            _rpcRequestMetrics.Add(method, RpcRequestStatus.Success, startTimestamp);
             return RpcResult<TResult>.Null.Instance;
         }
 
         //
-        _rpcRequestMetrics.Add(method, RpcRequestStatus.Success);
+        _rpcRequestMetrics.Add(method, RpcRequestStatus.Success, startTimestamp);
         return new RpcResult<TResult>.Success(jsonRpcResponse.Result!);
     }
 
