@@ -21,17 +21,22 @@ internal sealed partial class PollingTxConfirmationWatcher
     )
     {
         using var subscription = _nonceWatcher.Subscribe(slot.Sender, NonceSubscriptionMode.Active, slot.Nonce);
-        await foreach(var (observedNonce, blockNumber) in subscription.ListenAsync(cancellationToken))
+        await foreach(var observation in subscription.ListenAsync(cancellationToken))
         {
-            if(observedNonce <= slot.Nonce)
+            if(observation.Nonce <= slot.Nonce)
             {
+                // A later transaction in the block of an intermediate observation may use the nonce,
+                // so it is only known to be unused in the block before.
+                ulong unusedBlock = observation.IsIntermediate
+                    ? observation.BlockNumber - 1
+                    : observation.BlockNumber;
                 highestUnusedBlock = highestUnusedBlock is { } prev
-                    ? Math.Max(prev, blockNumber)
-                    : blockNumber;
+                    ? Math.Max(prev, unusedBlock)
+                    : unusedBlock;
                 continue;
             }
 
-            return (highestUnusedBlock, blockNumber);
+            return (highestUnusedBlock, observation.BlockNumber);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -68,7 +73,7 @@ internal sealed partial class PollingTxConfirmationWatcher
                 if(Array.Find(block.Transactions, tx => tx.From == slot.Sender && tx.Nonce == slot.Nonce)
                     is { BlockNumber: ulong blockNumber, BlockHash: Bytes32 blockHash } match)
                 {
-                    slot.Resolve(new TxWatchResult.Confirmed(match.Hash, blockNumber, blockHash));
+                    slot.Resolve(new SlotResolution.Included(match.Hash, blockNumber, blockHash));
                     return;
                 }
 
@@ -91,7 +96,7 @@ internal sealed partial class PollingTxConfirmationWatcher
             if(failedSearchCount >= FAILED_SEARCH_LIMIT)
             {
                 _logger?.TxWatcher.SlotUnconfirmed(slot.Sender, slot.Nonce, failedSearchCount);
-                slot.Resolve(null);
+                slot.Resolve(new SlotResolution.NonceUsed());
                 return;
             }
         }
@@ -255,13 +260,13 @@ internal sealed partial class PollingTxConfirmationWatcher
                     continue;
                 }
 
-                slot.Resolve(new TxWatchResult.Confirmed(hash, blockNumber, blockHash));
+                slot.Resolve(new SlotResolution.Included(hash, blockNumber, blockHash));
                 return;
             }
 
             if(hashes.Length == 0 || attempt == retryCount)
             {
-                slot.Resolve(null);
+                slot.Resolve(new SlotResolution.NonceUsed());
                 return;
             }
 

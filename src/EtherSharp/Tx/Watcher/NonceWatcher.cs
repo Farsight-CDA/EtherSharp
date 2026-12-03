@@ -87,6 +87,24 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
         return handle;
     }
 
+    // Publishes a nonce known to be used, e.g. by a confirmed transaction, as an intermediate observation
+    // so subscribers do not have to wait for the next read.
+    public void ReportUsed(
+        in Address sender,
+        ulong nonce,
+        ulong blockNumber
+    )
+    {
+        using var scope = _stateLock.EnterScope();
+
+        if(_isDisposed || !_senders.TryGetValue(sender, out var tracker))
+        {
+            return;
+        }
+
+        tracker.ObserveUsedLocked(nonce, blockNumber);
+    }
+
     private void Unregister(NonceSubscriptionHandle handle)
     {
         using var scope = _stateLock.EnterScope();
@@ -267,6 +285,7 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
     private sealed class SenderTracker(Address sender, ulong startNonce)
     {
         private int _activeHandleCount;
+        private NonceObservation? _lastObservation;
 
         public Address Sender { get; } = sender;
         public List<NonceSubscriptionHandle> Handles { get; } = [];
@@ -304,15 +323,31 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
         }
 
         public void ObserveNonceLocked(ulong nonce, ulong blockNumber)
-        {
-            LastKnownNonce = nonce;
+            => PublishLocked(new NonceObservation(nonce, blockNumber, IsIntermediate: false));
 
-            var observation = new NonceObservation(nonce, blockNumber);
+        public void ObserveUsedLocked(ulong nonce, ulong blockNumber)
+            => PublishLocked(new NonceObservation(nonce + 1, blockNumber, IsIntermediate: true));
+
+        private void PublishLocked(NonceObservation observation)
+        {
+            if(_lastObservation is { } last && IsOutdated(observation, last))
+            {
+                return;
+            }
+
+            _lastObservation = observation;
+            LastKnownNonce = observation.Nonce;
+
             foreach(var handle in Handles)
             {
                 handle.Publish(observation);
             }
         }
+
+        private static bool IsOutdated(NonceObservation observation, NonceObservation last)
+            => observation.BlockNumber != last.BlockNumber
+                ? observation.BlockNumber < last.BlockNumber
+                : observation.IsIntermediate && (!last.IsIntermediate || observation.Nonce <= last.Nonce);
     }
 
     private sealed class NonceSubscriptionHandle(

@@ -8,13 +8,13 @@ namespace EtherSharp.Tx.Watcher;
 
 internal sealed partial class PollingTxConfirmationWatcher(
     IEthRpcModule ethRpcModule,
-    INonceWatcher nonceWatcher,
+    NonceWatcher nonceWatcher,
     RpcRetryOptions retryOptions,
     ILoggerFactory? loggerFactory = null
     ) : ITxConfirmationWatcher, IAsyncDisposable
 {
     private readonly IEthRpcModule _ethRpcModule = ethRpcModule;
-    private readonly INonceWatcher _nonceWatcher = nonceWatcher;
+    private readonly NonceWatcher _nonceWatcher = nonceWatcher;
     private readonly ILogger<PollingTxConfirmationWatcher>? _logger = loggerFactory?.CreateLogger<PollingTxConfirmationWatcher>();
 
     private readonly RpcRetryOptions _retryOptions = retryOptions;
@@ -93,7 +93,8 @@ internal sealed partial class PollingTxConfirmationWatcher(
         {
             if(_txHashSlots.TryGetValue(txHash, out var slot))
             {
-                slot.Resolve(new TxWatchResult.Confirmed(txHash, blockNumber, blockHash));
+                slot.Resolve(new SlotResolution.Included(txHash, blockNumber, blockHash));
+                _nonceWatcher.ReportUsed(slot.Sender, slot.Nonce, blockNumber);
             }
         }
     }

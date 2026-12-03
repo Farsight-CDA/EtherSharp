@@ -4,6 +4,13 @@ namespace EtherSharp.Tx.Watcher;
 
 internal sealed partial class PollingTxConfirmationWatcher
 {
+    private closed record SlotResolution
+    {
+        public sealed record Included(Bytes32 TransactionHash, ulong BlockNumber, Bytes32 BlockHash) : SlotResolution;
+        // Used by a transaction that could not be located.
+        public sealed record NonceUsed : SlotResolution;
+    }
+
     private sealed class SlotHashEntry(Bytes32 hash)
     {
         public Bytes32 Hash { get; } = hash;
@@ -40,7 +47,16 @@ internal sealed partial class PollingTxConfirmationWatcher
                 return false;
             }
 
-            var entry = FindHashLocked(in txHash);
+            SlotHashEntry? entry = null;
+            foreach(var existing in Hashes)
+            {
+                if(existing.Hash == txHash)
+                {
+                    entry = existing;
+                    break;
+                }
+            }
+
             if(entry is null)
             {
                 Watcher.ThrowIfTrackedByOtherSlotLocked(in txHash, this);
@@ -81,7 +97,7 @@ internal sealed partial class PollingTxConfirmationWatcher
             return false;
         }
 
-        public void Resolve(TxWatchResult.Confirmed? inclusion)
+        public void Resolve(SlotResolution resolution)
         {
             using var scope = Watcher._stateLock.EnterScope();
 
@@ -93,18 +109,18 @@ internal sealed partial class PollingTxConfirmationWatcher
 
             _ = Watcher._slots.Remove((Sender, Nonce));
 
-            var winningEntry = inclusion is not null
-                ? FindHashLocked(inclusion.TransactionHash)
-                : null;
             foreach(var handle in Handles)
             {
-                TxWatchResult result = inclusion is null
-                    ? new TxWatchResult.NonceAlreadyUsed()
-                    : winningEntry is not null && handle.Hashes.Contains(winningEntry)
-                        ? inclusion
-                        : new TxWatchResult.Replaced(inclusion.TransactionHash, inclusion.BlockNumber, inclusion.BlockHash);
-
-                handle.Complete(result);
+                handle.Complete(resolution switch
+                {
+                    SlotResolution.Included(var hash, var blockNumber, var blockHash)
+                        when handle.TracksHash(in hash)
+                        => new TxWatchResult.Confirmed(hash, blockNumber, blockHash),
+                    SlotResolution.Included(var hash, var blockNumber, var blockHash)
+                        => new TxWatchResult.Replaced(hash, blockNumber, blockHash),
+                    SlotResolution.NonceUsed
+                        => new TxWatchResult.NonceAlreadyUsed(),
+                });
             }
 
             Handles.Clear();
@@ -153,19 +169,6 @@ internal sealed partial class PollingTxConfirmationWatcher
                 _ = Watcher._txHashSlots.Remove(entry.Hash);
             }
         }
-
-        private SlotHashEntry? FindHashLocked(in Bytes32 hash)
-        {
-            foreach(var entry in Hashes)
-            {
-                if(entry.Hash == hash)
-                {
-                    return entry;
-                }
-            }
-
-            return null;
-        }
     }
 
     private sealed class TxWatchHandle(SlotTracker slot) : ITxWatch
@@ -175,6 +178,19 @@ internal sealed partial class PollingTxConfirmationWatcher
 
         public List<SlotHashEntry> Hashes { get; } = [];
         public bool IsCompleted => _tcs.Task.IsCompleted;
+
+        public bool TracksHash(in Bytes32 hash)
+        {
+            foreach(var entry in Hashes)
+            {
+                if(entry.Hash == hash)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         Address ITxWatch.Sender => slot.Sender;
         ulong ITxWatch.Nonce => slot.Nonce;

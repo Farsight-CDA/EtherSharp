@@ -83,7 +83,7 @@ public sealed class LocalNonceAllocator : INonceAllocator
 
     private async Task ObserveNoncesAsync()
     {
-        await foreach(var (observedNonce, _) in _subscription.ListenAsync())
+        await foreach(var (observedNonce, _, _) in _subscription.ListenAsync())
         {
             lock(_lock)
             {
