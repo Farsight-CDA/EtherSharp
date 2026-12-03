@@ -162,13 +162,13 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
     IEventsModule<TEvent> IEtherClient.Events<TEvent>()
     {
         AssertReady();
-        return new EventsModule<TEvent>(_ethRpcModule, _subscriptionsManager, _jsonSerializerContext);
+        return new EventsModule<TEvent>(_provider, _ethRpcModule, _subscriptionsManager, _jsonSerializerContext);
     }
 
     IConfiguredEventsModule<TEvent> IEtherClient.Events<TEvent>(in EventFilter eventFilter)
     {
         AssertReady();
-        return new EventsModule<TEvent>(_ethRpcModule, _subscriptionsManager, _jsonSerializerContext, eventFilter);
+        return new EventsModule<TEvent>(_provider, _ethRpcModule, _subscriptionsManager, _jsonSerializerContext, eventFilter);
     }
 
     void IEtherClient.SetDefaultCallGasLimits(ulong? ethCallGasLimit, ulong? flashCallGasLimit)

@@ -12,16 +12,19 @@ using EtherSharp.Types;
 namespace EtherSharp.Client.Modules.Events;
 
 internal sealed class EventsModule<TLog>(
-    IEthRpcModule ethRpcModule, ISubscriptionsManager subscriptionsManager,
-    EtherSharpJsonSerializerContext jsonSerializerContext, EventFilter? eventFilter = null) : IEventsModule<TLog>
+    IServiceProvider provider, IEthRpcModule ethRpcModule, ISubscriptionsManager subscriptionsManager,
+    EtherSharpJsonSerializerContext jsonSerializerContext, EventFilter? eventFilter = null) : IEventsModule<TLog>, IInternalEventsModule
     where TLog : ITxLog<TLog>
 {
+    private readonly IServiceProvider _provider = provider;
     private readonly IEthRpcModule _ethRpcModule = ethRpcModule;
     private readonly ISubscriptionsManager _subscriptionsManager = subscriptionsManager;
     private readonly EtherSharpJsonSerializerContext _jsonSerializerContext = jsonSerializerContext;
 
     private readonly EventFilterBuilder _eventFilterBuilder = new();
     private readonly EventFilter? _eventFilter = eventFilter;
+
+    IServiceProvider IInternalEventsModule.Provider => _provider;
 
     public IEventsModule<TLog> WithContracts(params ReadOnlySpan<IEVMContract> contracts)
     {
