@@ -18,7 +18,7 @@ public sealed record TxSubmissionStorage(
     ulong Nonce,
     Bytes32 TxHash,
     byte[] SignedTx,
-    string? To,
+    Address? To,
     UInt256 Value,
     byte[] CallData,
     byte[] TxParams,
@@ -34,9 +34,9 @@ public sealed record TxSubmissionStorage(
             Sequence,
             TxHash,
             SignedTx,
-            To is null
-                ? new ContractDeployment(new EVMInitCode(CallData), Value)
-                : new TxInput(Address.FromString(To), Value, CallData),
+            To is { } to
+                ? new TxInput(to, Value, CallData)
+                : new ContractDeployment(new EVMInitCode(CallData), Value),
             TTxParams.Decode(TxParams),
             TTxGasParams.Decode(TxGasParams)
         );

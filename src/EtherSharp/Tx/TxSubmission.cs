@@ -45,7 +45,7 @@ public sealed record TxSubmission<TTxParams, TTxGasParams>(
             Nonce,
             TxHash,
             SignedTx.ToArray(),
-            Call.To?.ToString(),
+            Call.To,
             Call.Value,
             Call.Data.ToArray(),
             Params.Encode(),
