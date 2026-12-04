@@ -59,17 +59,15 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// </summary>
     /// <param name="websocketUrl"></param>
     /// <param name="requestTimeout"></param>
-    /// <param name="loggerFactory"></param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
     /// <param name="httpMessageInvoker">Optional caller-owned invoker used for every connection attempt, including reconnects. When provided, connection-level settings such as proxy, credentials, and certificates must be configured on the invoker instead of the socket options.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForWebsocket(
-        string websocketUrl, TimeSpan? requestTimeout = null, ILoggerFactory? loggerFactory = null,
+        string websocketUrl, TimeSpan? requestTimeout = null,
         Action<ClientWebSocketOptions>? configureWebSocketOptions = null, HttpMessageInvoker? httpMessageInvoker = null
     ) => CreateForWebsocket(
         new Uri(websocketUrl, UriKind.Absolute),
         requestTimeout,
-        loggerFactory,
         configureWebSocketOptions,
         httpMessageInvoker
     );
@@ -79,18 +77,17 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// </summary>
     /// <param name="websocketUri"></param>
     /// <param name="requestTimeout"></param>
-    /// <param name="loggerFactory"></param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
     /// <param name="httpMessageInvoker">Optional caller-owned invoker used for every connection attempt, including reconnects. When provided, connection-level settings such as proxy, credentials, and certificates must be configured on the invoker instead of the socket options.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForWebsocket(
-        Uri websocketUri, TimeSpan? requestTimeout = null, ILoggerFactory? loggerFactory = null,
+        Uri websocketUri, TimeSpan? requestTimeout = null,
         Action<ClientWebSocketOptions>? configureWebSocketOptions = null, HttpMessageInvoker? httpMessageInvoker = null
     )
     {
         requestTimeout ??= TimeSpan.FromSeconds(30);
 
-        var builder = new EtherClientBuilder
+        return new EtherClientBuilder
         {
             _transportRegistration = provider => new WssJsonRpcTransport(
                 websocketUri,
@@ -100,22 +97,18 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
                 httpMessageInvoker: httpMessageInvoker
             )
         };
-
-        return ConfigureDefaults(builder, loggerFactory);
     }
 
     /// <summary>
     /// Creates an EtherClientBuilder preconfigured for a HTTP RPC.
     /// </summary>
     /// <param name="rpcUrl"></param>
-    /// <param name="loggerFactory"></param>
     /// <param name="httpMessageHandler">Optional caller-owned handler. When omitted, a handler with gzip, deflate, and Brotli response decompression enabled is created.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForHttpRpc(
-        string rpcUrl, ILoggerFactory? loggerFactory = null, HttpMessageHandler? httpMessageHandler = null
+        string rpcUrl, HttpMessageHandler? httpMessageHandler = null
     ) => CreateForHttpRpc(
         new Uri(rpcUrl, UriKind.Absolute),
-        loggerFactory,
         httpMessageHandler
     );
 
@@ -123,30 +116,17 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// Creates an EtherClientBuilder preconfigured for a HTTP RPC.
     /// </summary>
     /// <param name="rpcUri"></param>
-    /// <param name="loggerFactory"></param>
     /// <param name="httpMessageHandler">Optional caller-owned handler. When omitted, a handler with gzip, deflate, and Brotli response decompression enabled is created.</param>
     /// <returns></returns>
     public static EtherClientBuilder CreateForHttpRpc(
-        Uri rpcUri, ILoggerFactory? loggerFactory = null, HttpMessageHandler? httpMessageHandler = null
+        Uri rpcUri, HttpMessageHandler? httpMessageHandler = null
     )
     {
-        var builder = new EtherClientBuilder()
+        return new EtherClientBuilder()
         {
             _transportRegistration = provider =>
                 new HttpJsonRpcTransport(rpcUri, provider, httpMessageHandler: httpMessageHandler)
         };
-
-        return ConfigureDefaults(builder, loggerFactory);
-    }
-
-    private static EtherClientBuilder ConfigureDefaults(EtherClientBuilder builder, ILoggerFactory? loggerFactory)
-    {
-        if(loggerFactory is not null)
-        {
-            builder.WithLoggerFactory(loggerFactory);
-        }
-
-        return builder;
     }
 
     /// <summary>
