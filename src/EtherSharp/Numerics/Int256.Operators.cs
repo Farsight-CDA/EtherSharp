@@ -1,8 +1,21 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Numerics;
 
-public readonly partial struct Int256
+public readonly partial struct Int256 :
+    IComparisonOperators<Int256, Int256, bool>,
+    IUnaryPlusOperators<Int256, Int256>,
+    IUnaryNegationOperators<Int256, Int256>,
+    IAdditionOperators<Int256, Int256, Int256>,
+    ISubtractionOperators<Int256, Int256, Int256>,
+    IMultiplyOperators<Int256, Int256, Int256>,
+    IDivisionOperators<Int256, Int256, Int256>,
+    IModulusOperators<Int256, Int256, Int256>,
+    IBitwiseOperators<Int256, Int256, Int256>,
+    IShiftOperators<Int256, int, Int256>,
+    IIncrementOperators<Int256>,
+    IDecrementOperators<Int256>
 {
     /// <summary>
     /// Determines whether two values are equal.
@@ -11,12 +24,24 @@ public readonly partial struct Int256
     public static bool operator ==(in Int256 a, in Int256 b)
         => a.Equals(in b);
 
+    /// <inheritdoc cref="operator ==(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator ==(Int256 a, Int256 b)
+        => a == b;
+
     /// <summary>
     /// Determines whether two values are not equal.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator !=(in Int256 a, in Int256 b)
         => !a.Equals(in b);
+
+    /// <inheritdoc cref="operator !=(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator !=(Int256 a, Int256 b)
+        => a != b;
 
     /// <summary>
     /// Determines whether the first value is less than the second value.
@@ -25,12 +50,24 @@ public readonly partial struct Int256
     public static bool operator <(in Int256 a, in Int256 b)
         => AsUpstream(in a) < AsUpstream(in b);
 
+    /// <inheritdoc cref="operator &lt;(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator <(Int256 a, Int256 b)
+        => a < b;
+
     /// <summary>
     /// Determines whether the first value is greater than the second value.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >(in Int256 a, in Int256 b)
         => AsUpstream(in a) > AsUpstream(in b);
+
+    /// <inheritdoc cref="operator >(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator >(Int256 a, Int256 b)
+        => a > b;
 
     /// <summary>
     /// Determines whether the first value is less than or equal to the second value.
@@ -39,6 +76,12 @@ public readonly partial struct Int256
     public static bool operator <=(in Int256 a, in Int256 b)
         => !(AsUpstream(in a) > AsUpstream(in b));
 
+    /// <inheritdoc cref="operator &lt;=(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator <=(Int256 a, Int256 b)
+        => a <= b;
+
     /// <summary>
     /// Determines whether the first value is greater than or equal to the second value.
     /// </summary>
@@ -46,12 +89,24 @@ public readonly partial struct Int256
     public static bool operator >=(in Int256 a, in Int256 b)
         => !(AsUpstream(in a) < AsUpstream(in b));
 
+    /// <inheritdoc cref="operator >=(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static bool operator >=(Int256 a, Int256 b)
+        => a >= b;
+
     /// <summary>
     /// Returns the value unchanged.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator +(in Int256 value)
         => value;
+
+    /// <inheritdoc cref="operator +(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator +(Int256 value)
+        => +value;
 
     /// <summary>
     /// Negates a value, wrapping in two's-complement form on overflow.
@@ -63,6 +118,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator -(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator -(Int256 value)
+        => unchecked(-value);
+
     /// <summary>
     /// Negates a value.
     /// </summary>
@@ -72,6 +133,12 @@ public readonly partial struct Int256
         => value == MinValue
             ? throw new OverflowException()
             : -value;
+
+    /// <inheritdoc cref="operator checked -(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked -(Int256 value)
+        => checked(-value);
 
     /// <summary>
     /// Adds two values, wrapping in two's-complement form on overflow.
@@ -83,6 +150,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator +(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator +(Int256 a, Int256 b)
+        => unchecked(a + b);
+
     /// <summary>
     /// Adds two values.
     /// </summary>
@@ -92,6 +165,12 @@ public readonly partial struct Int256
         => Add(in a, in b, out var result)
             ? throw new OverflowException()
             : result;
+
+    /// <inheritdoc cref="operator checked +(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked +(Int256 a, Int256 b)
+        => checked(a + b);
 
     /// <summary>
     /// Subtracts two values, wrapping in two's-complement form on overflow.
@@ -103,6 +182,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator -(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator -(Int256 a, Int256 b)
+        => unchecked(a - b);
+
     /// <summary>
     /// Subtracts two values.
     /// </summary>
@@ -112,6 +197,12 @@ public readonly partial struct Int256
         => Subtract(in a, in b, out var result)
             ? throw new OverflowException()
             : result;
+
+    /// <inheritdoc cref="operator checked -(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked -(Int256 a, Int256 b)
+        => checked(a - b);
 
     /// <summary>
     /// Multiplies two values, wrapping in two's-complement form on overflow.
@@ -123,6 +214,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator *(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator *(Int256 a, Int256 b)
+        => unchecked(a * b);
+
     /// <summary>
     /// Multiplies two values.
     /// </summary>
@@ -132,6 +229,12 @@ public readonly partial struct Int256
         => MultiplyOverflow(in a, in b, out var result)
             ? throw new OverflowException()
             : result;
+
+    /// <inheritdoc cref="operator checked *(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked *(Int256 a, Int256 b)
+        => checked(a * b);
 
     /// <summary>
     /// Divides two values, returning the quotient truncated toward zero.
@@ -145,6 +248,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator /(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator /(Int256 a, Int256 b)
+        => a / b;
+
     /// <summary>
     /// Computes the remainder of dividing <paramref name="a"/> by <paramref name="b"/>.
     /// </summary>
@@ -157,12 +266,24 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator %(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator %(Int256 a, Int256 b)
+        => a % b;
+
     /// <summary>
     /// Increments a value, wrapping in two's-complement form on overflow.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator ++(in Int256 value)
         => unchecked(value + One);
+
+    /// <inheritdoc cref="operator ++(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator ++(Int256 value)
+        => unchecked(++value);
 
     /// <summary>
     /// Increments a value.
@@ -174,12 +295,24 @@ public readonly partial struct Int256
             ? throw new OverflowException()
             : unchecked(value + One);
 
+    /// <inheritdoc cref="operator checked ++(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked ++(Int256 value)
+        => checked(++value);
+
     /// <summary>
     /// Decrements a value, wrapping in two's-complement form on overflow.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator --(in Int256 value)
         => unchecked(value - One);
+
+    /// <inheritdoc cref="operator --(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator --(Int256 value)
+        => unchecked(--value);
 
     /// <summary>
     /// Decrements a value.
@@ -191,6 +324,12 @@ public readonly partial struct Int256
             ? throw new OverflowException()
             : unchecked(value - One);
 
+    /// <inheritdoc cref="operator checked --(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator checked --(Int256 value)
+        => checked(--value);
+
     /// <summary>
     /// Computes the bitwise AND of two 256-bit two's-complement representations.
     /// </summary>
@@ -200,6 +339,12 @@ public readonly partial struct Int256
         And(in a, in b, out var result);
         return result;
     }
+
+    /// <inheritdoc cref="operator &amp;(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator &(Int256 a, Int256 b)
+        => a & b;
 
     /// <summary>
     /// Computes the bitwise OR of two 256-bit two's-complement representations.
@@ -211,6 +356,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator |(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator |(Int256 a, Int256 b)
+        => a | b;
+
     /// <summary>
     /// Computes the bitwise exclusive OR of two 256-bit two's-complement representations.
     /// </summary>
@@ -220,6 +371,12 @@ public readonly partial struct Int256
         Xor(in a, in b, out var result);
         return result;
     }
+
+    /// <inheritdoc cref="operator ^(in Int256, in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator ^(Int256 a, Int256 b)
+        => a ^ b;
 
     /// <summary>
     /// Complements every bit of the 256-bit two's-complement representation.
@@ -231,6 +388,12 @@ public readonly partial struct Int256
         return result;
     }
 
+    /// <inheritdoc cref="operator ~(in Int256)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator ~(Int256 value)
+        => ~value;
+
     /// <summary>
     /// Shifts left, discarding bits shifted out of the two's-complement representation.
     /// </summary>
@@ -241,6 +404,12 @@ public readonly partial struct Int256
         ShiftLeft(in a, n, out var result);
         return result;
     }
+
+    /// <inheritdoc cref="operator &lt;&lt;(in Int256, Int32)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator <<(Int256 a, int n)
+        => a << n;
 
     /// <summary>
     /// Shifts right, filling the vacated high bits with the sign bit.
@@ -254,6 +423,12 @@ public readonly partial struct Int256
         ShiftRightArithmetic(in a, n, out var result);
         return result;
     }
+
+    /// <inheritdoc cref="operator >>(in Int256, Int32)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator >>(Int256 a, int n)
+        => a >> n;
     // @formatter:on
 
     /// <summary>
@@ -267,5 +442,11 @@ public readonly partial struct Int256
         ShiftRightLogical(in a, n, out var result);
         return result;
     }
+
+    /// <inheritdoc cref="operator >>>(in Int256, Int32)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(-1)]
+    public static Int256 operator >>>(Int256 a, int n)
+        => a >>> n;
     // @formatter:on
 }
