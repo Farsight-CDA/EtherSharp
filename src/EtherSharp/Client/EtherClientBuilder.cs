@@ -12,6 +12,7 @@ using EtherSharp.Client.Services.ResiliencyLayer;
 using EtherSharp.Client.Services.Subscriptions;
 using EtherSharp.Common;
 using EtherSharp.Common.Extensions;
+using EtherSharp.Common.Logging;
 using EtherSharp.RPC;
 using EtherSharp.RPC.Modules.Debug;
 using EtherSharp.RPC.Modules.Eth;
@@ -212,11 +213,23 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// <summary>
     /// Configures the LoggerFactory.
     /// </summary>
-    /// <param name="loggerFactory"></param>
+    /// <param name="loggerFactory">The caller-owned factory. It is not disposed with the client.</param>
+    /// <param name="categorySuffix">
+    /// Optional suffix appended to the category of every logger created by this client, e.g. <c>EtherSharp.Client.EtherTxClient.Ethereum</c>.
+    /// </param>
     /// <returns></returns>
-    public EtherClientBuilder WithLoggerFactory(ILoggerFactory loggerFactory)
+    public EtherClientBuilder WithLoggerFactory(ILoggerFactory loggerFactory, string? categorySuffix = null)
     {
-        _services.AddOrReplaceSingleton(loggerFactory);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
+        if(categorySuffix is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(categorySuffix);
+        }
+
+        _services.AddOrReplaceSingleton(categorySuffix is null
+            ? loggerFactory
+            : new SuffixedLoggerFactory(loggerFactory, categorySuffix)
+        );
         return this;
     }
 
