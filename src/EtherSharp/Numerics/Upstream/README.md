@@ -24,6 +24,10 @@ Local source adaptations:
   `u3`).
 - In `UInt256.divmod.cs`, change `Multiply256To512Bit` from `private` to
   `internal` for the existing full-width multiplication wrappers.
+- In `UInt256.numerics.cs` and `Int256.numerics.cs`, change `ParseCore` and the
+  `TryParseCore` overload without the `overflow` output from `private` to
+  `internal` so the EtherSharp numeric types can implement the parsing interfaces
+  by calling them directly.
 - In `BigIntegerExtensions.cs`, throw (and document) `NotSupportedException`
   instead of `NotImplementedException` for little-endian `ToBytes32(Span<byte>)` output.
 

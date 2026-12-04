@@ -535,7 +535,7 @@ internal readonly partial struct UInt256 : IBinaryInteger<UInt256>, IMinMaxValue
     static bool INumberBase<UInt256>.TryParse(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out UInt256 result) =>
         TryParseCore(s, style, provider, out result);
 
-    private static UInt256 ParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider)
+    internal static UInt256 ParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider)
     {
         if (!TryParseCore(s, style, provider, out UInt256 result, out bool overflow))
         {
@@ -545,7 +545,7 @@ internal readonly partial struct UInt256 : IBinaryInteger<UInt256>, IMinMaxValue
         return result;
     }
 
-    private static bool TryParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out UInt256 result) =>
+    internal static bool TryParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out UInt256 result) =>
         TryParseCore(s, style, provider, out result, out _);
 
     // Hex and binary styles take the limb parser: BigInteger would read a leading digit above 7 (or 1) as a sign.

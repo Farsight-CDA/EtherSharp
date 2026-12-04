@@ -579,7 +579,7 @@ internal readonly partial struct Int256 : IBinaryInteger<Int256>, IMinMaxValue<I
     static bool INumberBase<Int256>.TryParse(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out Int256 result) =>
         TryParseCore(s, style, provider, out result);
 
-    private static Int256 ParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider)
+    internal static Int256 ParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider)
     {
         if (!TryParseCore(s, style, provider, out Int256 result, out bool overflow))
         {
@@ -589,7 +589,7 @@ internal readonly partial struct Int256 : IBinaryInteger<Int256>, IMinMaxValue<I
         return result;
     }
 
-    private static bool TryParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out Int256 result) =>
+    internal static bool TryParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out Int256 result) =>
         TryParseCore(s, style, provider, out result, out _);
 
     private static bool TryParseCore(ReadOnlySpan<char> s, NumberStyles style, IFormatProvider? provider, out Int256 result, out bool overflow)

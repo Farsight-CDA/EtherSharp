@@ -1,6 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using CoreUInt256 = Nethermind.Int256.UInt256;
+
 namespace EtherSharp.Numerics;
 
-public readonly partial struct UInt256 : ISpanFormattable, IUtf8SpanFormattable
+public readonly partial struct UInt256 : ISpanFormattable, IUtf8SpanFormattable, ISpanParsable<UInt256>
 {
     /// <summary>
     /// Parses one to 64 hexadecimal digits with an optional <c>0x</c> or <c>0X</c> prefix.
@@ -63,4 +67,33 @@ public readonly partial struct UInt256 : ISpanFormattable, IUtf8SpanFormattable
     public bool TryFormat(
         Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null
     ) => IntegerFormatter.TryFormat(in this, false, utf8Destination, out bytesWritten, format, provider);
+
+    static UInt256 IParsable<UInt256>.Parse(string s, IFormatProvider? provider)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return FromUpstream(CoreUInt256.ParseCore(s, NumberStyles.Integer, provider));
+    }
+
+    static bool IParsable<UInt256>.TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out UInt256 result)
+    {
+        if(s is null)
+        {
+            result = default;
+            return false;
+        }
+
+        bool success = CoreUInt256.TryParseCore(s, NumberStyles.Integer, provider, out var parsed);
+        result = FromUpstream(parsed);
+        return success;
+    }
+
+    static UInt256 ISpanParsable<UInt256>.Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
+        => FromUpstream(CoreUInt256.ParseCore(s, NumberStyles.Integer, provider));
+
+    static bool ISpanParsable<UInt256>.TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out UInt256 result)
+    {
+        bool success = CoreUInt256.TryParseCore(s, NumberStyles.Integer, provider, out var parsed);
+        result = FromUpstream(parsed);
+        return success;
+    }
 }
