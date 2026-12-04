@@ -227,10 +227,7 @@ public readonly partial struct UInt256
     /// <summary>
     /// Shifts left, discarding bits shifted out of the 256-bit range.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static UInt256 operator <<(in UInt256 a, int n)
     {
@@ -241,10 +238,7 @@ public readonly partial struct UInt256
     /// <summary>
     /// Shifts right, filling the vacated high bits with zero.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     // Rider formats this as 'operator >> (' while dotnet format requires 'operator >>(', keep Rider out of it
     // @formatter:off
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -258,10 +252,7 @@ public readonly partial struct UInt256
     /// <summary>
     /// Shifts right, filling the vacated high bits with zero.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     // @formatter:off
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static UInt256 operator >>>(in UInt256 a, int n)

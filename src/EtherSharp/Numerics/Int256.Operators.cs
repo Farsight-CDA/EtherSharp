@@ -56,7 +56,6 @@ public readonly partial struct Int256
     /// <summary>
     /// Negates a value, wrapping in two's-complement form on overflow.
     /// </summary>
-    /// <remarks>Negating <see cref="MinValue"/> wraps to <see cref="MinValue"/>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator -(in Int256 value)
     {
@@ -149,9 +148,6 @@ public readonly partial struct Int256
     /// <summary>
     /// Computes the remainder of dividing <paramref name="a"/> by <paramref name="b"/>.
     /// </summary>
-    /// <remarks>
-    /// A nonzero remainder has the same sign as <paramref name="a"/>.
-    /// </remarks>
     /// <exception cref="DivideByZeroException"><paramref name="b"/> is zero.</exception>
     /// <exception cref="OverflowException"><paramref name="a"/> is <see cref="MinValue"/> and <paramref name="b"/> is minus one, including in an unchecked context.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -238,10 +234,7 @@ public readonly partial struct Int256
     /// <summary>
     /// Shifts left, discarding bits shifted out of the two's-complement representation.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator <<(in Int256 a, int n)
     {
@@ -252,10 +245,7 @@ public readonly partial struct Int256
     /// <summary>
     /// Shifts right, filling the vacated high bits with the sign bit.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     // Rider formats this as 'operator >> (' while dotnet format requires 'operator >>(', keep Rider out of it
     // @formatter:off
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -269,10 +259,7 @@ public readonly partial struct Int256
     /// <summary>
     /// Shifts right, filling the vacated high bits with zero regardless of the sign.
     /// </summary>
-    /// <remarks>
-    /// Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.
-    /// Shifts behave identically in checked and unchecked contexts.
-    /// </remarks>
+    /// <remarks>Only the low eight bits of the shift count are used: <c>n &amp; 255</c>.</remarks>
     // @formatter:off
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Int256 operator >>>(in Int256 a, int n)
