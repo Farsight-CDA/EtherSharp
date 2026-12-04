@@ -11,6 +11,7 @@
 
   <ItemGroup>
 	  <ProjectReference Include="..\src\EtherSharp\EtherSharp.csproj" />
+	  <ProjectReference Include="..\src\EtherSharp.EFCore.Postgres\EtherSharp.EFCore.Postgres.csproj" />
 	  <ProjectReference Include="..\src\EtherSharp.ERC\EtherSharp.ERC.csproj" />
 	  <ProjectReference Include="..\src\EtherSharp.Interpreter\EtherSharp.Interpreter.csproj" />
     <PackageReference Include="coverlet.collector" Version="10.1.1">

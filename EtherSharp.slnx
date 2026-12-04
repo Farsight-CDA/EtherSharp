@@ -10,6 +10,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/EtherSharp.Tests.csproj" />
   </Folder>
+  <Project Path="src/EtherSharp.EFCore.Postgres/EtherSharp.EFCore.Postgres.csproj" />
   <Project Path="src/EtherSharp.ERC/EtherSharp.ERC.csproj" />
   <Project Path="src/EtherSharp.Generator/EtherSharp.Generator.csproj" />
   <Project Path="src/EtherSharp.Interpreter/EtherSharp.Interpreter.csproj" />

@@ -73,7 +73,7 @@ jobs:
         env:
           PRIVATE_VERSION: ${{ steps.package_version.outputs.version }}
         run: |
-          for project in EtherSharp EtherSharp.ERC EtherSharp.Interpreter; do
+          for project in EtherSharp EtherSharp.ERC EtherSharp.Interpreter EtherSharp.EFCore.Postgres; do
             dotnet pack "src/$project/$project.csproj" --configuration Release --no-build --output ./nupkgs/public
             dotnet pack "src/$project/$project.csproj" --configuration Release --no-build --output ./nupkgs/private "/p:Version=$PRIVATE_VERSION"
           done
