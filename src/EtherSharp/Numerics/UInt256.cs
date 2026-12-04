@@ -17,12 +17,12 @@ public readonly partial struct UInt256 : IAdditiveIdentity<UInt256, UInt256>, IM
     /// <summary>
     /// Represents the value zero.
     /// </summary>
-    public static readonly UInt256 Zero = default;
+    public static UInt256 Zero => default;
 
     /// <summary>
     /// Represents the value one.
     /// </summary>
-    public static readonly UInt256 One = new UInt256(1);
+    public static UInt256 One => new UInt256(1);
 
     /// <summary>
     /// Represents the fixed-point scaling factor 10^18.
