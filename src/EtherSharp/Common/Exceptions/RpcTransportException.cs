@@ -3,7 +3,7 @@ namespace EtherSharp.Common.Exceptions;
 /// <summary>
 /// Thrown when no usable JSON-RPC response was received, e.g. on timeouts, disconnects or malformed responses.
 /// </summary>
-public sealed class RpcTransportException : RpcException
+public class RpcTransportException : RpcException
 {
     /// <summary>
     /// Initializes a new transport exception with a message.
