@@ -34,7 +34,9 @@ public static class ParsingUtils
         {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            // Call traces nest two levels per call frame, so deep transactions exceed the default of 64.
+            MaxDepth = 2048
         };
 
         options.Converters.Add(DateTimeOffsetHexConverter.Instance);

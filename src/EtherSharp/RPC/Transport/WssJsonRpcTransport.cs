@@ -42,6 +42,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     private readonly Action<ClientWebSocketOptions>? _configureWebSocketOptions;
     private readonly HttpMessageInvoker? _httpMessageInvoker;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
+    private readonly JsonReaderOptions _jsonReaderOptions;
     private ClientWebSocket? _socket = null!;
 
     private readonly CancellationTokenSource _connectionHandlerCts = new CancellationTokenSource();
@@ -75,6 +76,12 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         _httpMessageInvoker = httpMessageInvoker;
         _jsonSerializerOptions = provider.GetService<JsonSerializerOptions>()
             ?? ParsingUtils.EvmSerializerOptions;
+        _jsonReaderOptions = new JsonReaderOptions()
+        {
+            AllowTrailingCommas = _jsonSerializerOptions.AllowTrailingCommas,
+            CommentHandling = _jsonSerializerOptions.ReadCommentHandling,
+            MaxDepth = _jsonSerializerOptions.MaxDepth
+        };
         _logger = provider.GetService<ILoggerFactory>()?.CreateLogger<WssJsonRpcTransport>();
 
         _websocketConnectedGauge = provider.CreateOTELObservableGauge("wss_connection_up",
@@ -372,7 +379,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
 
         try
         {
-            var reader = new Utf8JsonReader(jsonSpan);
+            var reader = new Utf8JsonReader(jsonSpan, _jsonReaderOptions);
             bool isSubscriptionMethod = false;
             bool hasSubscriptionId = false;
             string parsedSubscriptionId = null!;
