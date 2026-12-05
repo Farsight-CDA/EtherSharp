@@ -5,32 +5,27 @@ using System.Buffers.Binary;
 
 namespace EtherSharp.Query.Operations;
 
-internal sealed class CallAndMeasureGasQueryOperation<T>(IContractCall<T> txInput) : IQueryOperation, IQuery<(CallResult<T>, ulong)>
+internal sealed class CallAndMeasureGasQueryOperation<T>(IContractCall<T> txInput, ulong? gasLimit) : IQueryOperation, IQuery<(CallResult<T>, ulong)>
 {
     private readonly IContractCall<T> _txInput = txInput;
+    private readonly ulong? _gasLimit = gasLimit;
     private readonly Func<ReadOnlyMemory<byte>, T> _readResultFrom = txInput.ReadResultFrom;
 
-    public QueryOperationId OperationId => QueryOperationId.CallAndMeasureGas;
+    public QueryOperationId OperationId => CallQueryEncoding.GetCallOperationId(_gasLimit, measureGas: true);
     public UInt256 EthValue => _txInput.Value;
 
     public int GetCallDataLength(QueryEncodingContext context)
-        => 4 + 20 + 32 + _txInput.Data.Length;
+        => CallQueryEncoding.GetCallLength(_txInput.Data.Length, _gasLimit);
 
     public void Encode(Span<byte> buffer, QueryEncodingContext context)
-    {
-        BinaryPrimitives.WriteUInt32BigEndian(buffer[0..4], (uint) _txInput.Data.Length);
-
-        if(buffer[0] != 0)
-        {
-            throw new InvalidOperationException("Calldata too large");
-        }
-
-        buffer[0] = (byte) QueryOperationId.CallAndMeasureGas;
-
-        _txInput.To.CopyTo(buffer[4..24]);
-        BinaryPrimitives.WriteUInt256BigEndian(buffer[24..56], EthValue);
-        _txInput.Data.Span.CopyTo(buffer[56..]);
-    }
+        => _txInput.Data.Span.CopyTo(CallQueryEncoding.EncodeCall(
+            _txInput.To,
+            EthValue,
+            _txInput.Data.Length,
+            buffer,
+            _gasLimit,
+            measureGas: true
+        ));
 
     public int ParseResultLength(ReadOnlySpan<byte> resultData)
         => CallQueryEncoding.ParseResultLength(resultData) + sizeof(ulong);

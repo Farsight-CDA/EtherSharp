@@ -178,8 +178,8 @@ Built-in operations include:
 
 | Query Type | Description |
 | :--- | :--- |
-| `IQuery.SafeCall(call)` | Returns a `CallResult<T>` that gracefully handles reverts |
-| `IQuery.CallAndMeasureGas(call)` | Executes a call and returns both result and gas used |
+| `IQuery.SafeCall(call[, gasLimit])` | Returns a `CallResult<T>` that gracefully handles reverts, optionally capping the forwarded gas |
+| `IQuery.CallAndMeasureGas(call[, gasLimit])` | Executes a call and returns both result and gas used |
 | `IQuery.SafeFlashCall(runtimeCode, call)` | Calls runtime code at a temporary account and returns `CallResult<T>` |
 | `IQuery.GetBalance(address)` | Gets the ETH balance of an account |
 | `IQuery.GetCode(address)` | Gets the contract code at an address |

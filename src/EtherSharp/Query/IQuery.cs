@@ -25,6 +25,15 @@ public partial interface IQuery
 
     private static IQuery<ulong> ArbitrumBlockNumberQuery { get; } = Call(ArbitrumBlockNumberCall).Map(x => (ulong) x);
 
+    // ArbSys needs 803 gas; unrelated precompiles at 0x64 can consume all forwarded gas.
+    private static IQuery<ulong> BlockHeightQuery { get; } = Combine(
+        SafeCall(ArbitrumBlockNumberCall, 1000),
+        GetBlockNumber()
+    ).Map(static x => x.Item1 is CallResult<UInt256>.Success arbitrumBlockNumber
+        ? (ulong) arbitrumBlockNumber.Value
+        : x.Item2
+    );
+
     /// <summary>
     /// Gets the number of low-level operations contributed to an execution plan by this query.
     /// </summary>
@@ -54,38 +63,48 @@ public partial interface IQuery
     /// </summary>
     /// <typeparam name="T">The decoded return type of the contract call.</typeparam>
     /// <param name="input">The contract call input to execute.</param>
+    /// <param name="gasLimit">The maximum gas forwarded to the call, or <see langword="null"/> to forward all available gas.</param>
     /// <returns>A query that never throws for EVM reverts or malformed return bytes and returns a <see cref="CallResult{T}"/>.</returns>
-    public static IQuery<CallResult<T>> SafeCall<T>(IContractCall<T> input)
-        => new CallQueryOperation<T>(input);
+    public static IQuery<CallResult<T>> SafeCall<T>(IContractCall<T> input, ulong? gasLimit = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(gasLimit ?? 1, nameof(gasLimit));
+        return new CallQueryOperation<T>(input, gasLimit);
+    }
 
     /// <summary>
     /// Creates a contract-call query that unwraps successful results and throws on EVM revert.
     /// </summary>
     /// <typeparam name="T">The decoded return type of the contract call.</typeparam>
     /// <param name="input">The contract call input to execute.</param>
+    /// <param name="gasLimit">The maximum gas forwarded to the call, or <see langword="null"/> to forward all available gas.</param>
     /// <returns>A query that yields the decoded return value.</returns>
     /// <exception cref="EtherSharp.Common.Exceptions.CallRevertedException">Thrown when the call reverts.</exception>
-    public static IQuery<T> Call<T>(IContractCall<T> input)
-        => SafeCall(input).Map(x => x.Unwrap());
+    public static IQuery<T> Call<T>(IContractCall<T> input, ulong? gasLimit = null)
+        => SafeCall(input, gasLimit).Map(x => x.Unwrap());
 
     /// <summary>
     /// Creates a contract-call query that returns call success/revert information and measured gas usage.
     /// </summary>
     /// <typeparam name="T">The decoded return type of the contract call.</typeparam>
     /// <param name="input">The contract call input to execute.</param>
+    /// <param name="gasLimit">The maximum gas forwarded to the call, or <see langword="null"/> to forward all available gas.</param>
     /// <returns>A query that returns both <see cref="CallResult{T}"/> and gas used.</returns>
-    public static IQuery<(CallResult<T>, ulong)> SafeCallAndMeasureGas<T>(IContractCall<T> input)
-        => new CallAndMeasureGasQueryOperation<T>(input);
+    public static IQuery<(CallResult<T>, ulong)> SafeCallAndMeasureGas<T>(IContractCall<T> input, ulong? gasLimit = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(gasLimit ?? 1, nameof(gasLimit));
+        return new CallAndMeasureGasQueryOperation<T>(input, gasLimit);
+    }
 
     /// <summary>
     /// Creates a contract-call query that unwraps successful results, throws on revert, and returns gas usage.
     /// </summary>
     /// <typeparam name="T">The decoded return type of the contract call.</typeparam>
     /// <param name="input">The contract call input to execute.</param>
+    /// <param name="gasLimit">The maximum gas forwarded to the call, or <see langword="null"/> to forward all available gas.</param>
     /// <returns>A query that yields the decoded return value and gas used.</returns>
     /// <exception cref="EtherSharp.Common.Exceptions.CallRevertedException">Thrown when the call reverts.</exception>
-    public static IQuery<(T, ulong)> CallAndMeasureGas<T>(IContractCall<T> input)
-        => SafeCallAndMeasureGas(input).Map(x =>
+    public static IQuery<(T, ulong)> CallAndMeasureGas<T>(IContractCall<T> input, ulong? gasLimit = null)
+        => SafeCallAndMeasureGas(input, gasLimit).Map(x =>
         {
             var (result, gasUsed) = x;
             return (result.Unwrap(), gasUsed);
@@ -150,7 +169,7 @@ public partial interface IQuery
     /// <c>ArbSys.arbBlockNumber()</c> on Arbitrum-based chains, otherwise EVM NUMBER.
     /// </summary>
     public static IQuery<ulong> GetBlockHeight()
-        => ParameterlessQueryOperations.BlockHeight;
+        => BlockHeightQuery;
 
     /// <summary>
     /// Creates a query that returns the current block timestamp as a <see cref="DateTimeOffset"/>.

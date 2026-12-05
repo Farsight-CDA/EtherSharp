@@ -39,14 +39,14 @@ internal sealed class SafeFlashCallQueryOperation<T> : IQueryOperation, IQuery<C
 
     public int GetCallDataLength(QueryEncodingContext context)
         => context.UsesStateOverrides
-            ? CallQueryEncoding.GetCallDataLength(_txInput.Data.Length)
+            ? CallQueryEncoding.GetCallLength(_txInput.Data.Length)
             : HEADER_LENGTH + _txInput.Data.Length;
 
     public void Encode(Span<byte> buffer, QueryEncodingContext context)
     {
         if(context.UsesStateOverrides)
         {
-            _txInput.Data.Span.CopyTo(CallQueryEncoding.EncodeHeader(
+            _txInput.Data.Span.CopyTo(CallQueryEncoding.EncodeCall(
                 _stateOverrideAddress,
                 EthValue,
                 _txInput.Data.Length,

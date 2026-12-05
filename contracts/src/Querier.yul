@@ -17,45 +17,28 @@ object "Querier" {
                 inputOffset := add(inputOffset, 1)
 
                 // Call
+                // Opcodes 0-3: bit 0 measures gas used, bit 1 limits the forwarded gas.
                 verbatim_0i_0o(hex"012345678900")
-                if eq(opCode, 0) {
-                    let header := calldataload(inputOffset)
-                    let length := shr(232, header)
-                    calldatacopy(outputOffset, add(inputOffset, 55), length)
-                    // CALL uses only the destination's low 160 bits, ignoring the length above them.
-                    let success := call(
-                        sub(gas(), 50000),
-                        shr(72, header),
-                        calldataload(add(inputOffset, 23)),
-                        outputOffset,
-                        length,
-                        0,
-                        0
-                    )
-                    mstore(outputOffset, shl(224, returndatasize()))
-                    mstore8(outputOffset, success)
-                    returndatacopy(add(outputOffset, 4), 0, returndatasize())
-                    outputOffset := add(outputOffset, add(4, returndatasize()))
-                    inputOffset := add(inputOffset, add(55, length))
-                    continue
-                }
-                verbatim_0i_0o(hex"012345678900")
-
-                // CallAndMeasureGas
-                verbatim_0i_0o(hex"012345678901")
-                if eq(opCode, 1) {
+                if lt(opCode, 4) {
                     let length := shr(232, calldataload(inputOffset))
                     let to := shr(96, calldataload(add(inputOffset, 3)))
                     let value := calldataload(add(inputOffset, 23))
+                    let gasLimit := not(0)
 
                     inputOffset := add(inputOffset, 55)
+                    if and(opCode, 2) {
+                        gasLimit := shr(192, calldataload(inputOffset))
+                        inputOffset := add(inputOffset, 8)
+                    }
                     calldatacopy(outputOffset, inputOffset, length)
                     inputOffset := add(inputOffset, length)
 
                     {
+                        let available := sub(gas(), 50000)
+                        if lt(gasLimit, available) { available := gasLimit }
                         let gasBefore := gas()
                         let success := call(
-                            sub(gas(), 50000),
+                            available,
                             to,
                             value,
                             outputOffset,
@@ -63,7 +46,7 @@ object "Querier" {
                             0,
                             0
                         )
-                        let gasUsed := sub(gasBefore, gas())
+                        let gasUsed := mul(and(opCode, 1), sub(gasBefore, gas()))
 
                         mstore(
                             outputOffset,
@@ -73,15 +56,16 @@ object "Querier" {
                             )
                         )
                     }
-                    returndatacopy(add(outputOffset, 12), 0, returndatasize())
-                    outputOffset := add(outputOffset, add(12, returndatasize()))
+                    let resultHeaderLength := add(4, shl(3, and(opCode, 1)))
+                    returndatacopy(add(outputOffset, resultHeaderLength), 0, returndatasize())
+                    outputOffset := add(outputOffset, add(resultHeaderLength, returndatasize()))
                     continue
                 }
-                verbatim_0i_0o(hex"012345678901")
+                verbatim_0i_0o(hex"012345678900")
 
                 // Isolate
-                verbatim_0i_0o(hex"012345678903")
-                if eq(opCode, 3) {
+                verbatim_0i_0o(hex"012345678907")
+                if eq(opCode, 7) {
                     let length := shr(232, calldataload(inputOffset))
                     let value := calldataload(add(inputOffset, 3))
 
@@ -106,7 +90,7 @@ object "Querier" {
                     outputOffset := add(outputOffset, add(4, returndatasize()))
                     continue
                 }
-                verbatim_0i_0o(hex"012345678903")
+                verbatim_0i_0o(hex"012345678907")
 
                 // PartialRange
                 verbatim_0i_0o(hex"012345678904")
@@ -324,22 +308,6 @@ object "Querier" {
                     continue
                 }
                 verbatim_0i_0o(hex"012345678919")
-
-                // GetBlockHeight
-                verbatim_0i_0o(hex"01234567891a")
-                if eq(opCode, 26) {
-                    let height := number()
-                    mstore(outputOffset, shl(224, 0xa3b1b31d)) // ArbSys.arbBlockNumber()
-                    // ArbSys needs 803 gas; unrelated precompiles at 0x64 can consume all forwarded gas.
-                    let success := staticcall(1000, 0x64, outputOffset, 4, outputOffset, 32)
-                    if and(success, eq(returndatasize(), 32)) {
-                        height := mload(outputOffset)
-                    }
-                    mstore(outputOffset, shl(192, height))
-                    outputOffset := add(outputOffset, 8)
-                    continue
-                }
-                verbatim_0i_0o(hex"01234567891a")
 
                 // GetBalance
                 verbatim_0i_0o(hex"01234567891e")

@@ -6,7 +6,6 @@ namespace EtherSharp.Query.Operations;
 internal static class ParameterlessQueryOperations
 {
     public static IQuery<ulong> BlockNumber { get; } = ReadUInt64(QueryOperationId.GetBlockNumber);
-    public static IQuery<ulong> BlockHeight { get; } = ReadUInt64(QueryOperationId.GetBlockHeight);
     public static IQuery<ulong> BlockGasLimit { get; } = ReadUInt64(QueryOperationId.GetBlockGasLimit);
     public static IQuery<ulong> ChainId { get; } = ReadUInt64(QueryOperationId.GetChainId);
 

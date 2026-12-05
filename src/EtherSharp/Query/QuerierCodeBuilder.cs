@@ -79,8 +79,15 @@ internal static partial class QuerierCodeBuilder
         bool usesStateOverrides
     ) => regionOperationId switch
     {
-        // With state overrides flash calls are plain calls to installed code.
-        QueryOperationId.Call => operationIds.Contains(QueryOperationId.Call)
+        // One handler serves all call variants. With state overrides flash calls are plain calls to installed code.
+        QueryOperationId.Call => operationIds.ContainsAny(
+                [
+                    QueryOperationId.Call,
+                    QueryOperationId.CallAndMeasureGas,
+                    QueryOperationId.CallWithGasLimit,
+                    QueryOperationId.CallWithGasLimitAndMeasureGas
+                ]
+            )
             || (usesStateOverrides && operationIds.Contains(QueryOperationId.FlashCall)),
         QueryOperationId.FlashCall or QueryOperationId.DeployFlashCode => !usesStateOverrides
             && operationIds.Contains(QueryOperationId.FlashCall),

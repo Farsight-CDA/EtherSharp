@@ -34,7 +34,7 @@ internal sealed class PartialRangeQuery<T> : IQueryOperation, IQuery<PartialRang
 
         foreach(var call in calls.Span)
         {
-            _innerCallDataLength = checked(_innerCallDataLength + CallQueryEncoding.GetCallDataLength(call.Data.Length, includeOpcode: false));
+            _innerCallDataLength = checked(_innerCallDataLength + CallQueryEncoding.GetCallEntryLength(call.Data.Length));
             EthValue += call.Value;
         }
     }
@@ -52,14 +52,13 @@ internal sealed class PartialRangeQuery<T> : IQueryOperation, IQuery<PartialRang
         var operationBuffer = buffer.Slice(HEADER_LENGTH, _innerCallDataLength);
         foreach(var call in _calls.Span)
         {
-            call.Data.Span.CopyTo(CallQueryEncoding.EncodeHeader(
+            call.Data.Span.CopyTo(CallQueryEncoding.EncodeCallEntry(
                 call.To,
                 call.Value,
                 call.Data.Length,
-                operationBuffer,
-                includeOpcode: false
+                operationBuffer
             ));
-            operationBuffer = operationBuffer[CallQueryEncoding.GetCallDataLength(call.Data.Length, includeOpcode: false)..];
+            operationBuffer = operationBuffer[CallQueryEncoding.GetCallEntryLength(call.Data.Length)..];
         }
     }
 

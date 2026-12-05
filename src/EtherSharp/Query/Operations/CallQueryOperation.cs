@@ -4,24 +4,27 @@ using EtherSharp.Types;
 
 namespace EtherSharp.Query.Operations;
 
-internal sealed class CallQueryOperation<T>(IContractCall<T> txInput) : IQueryOperation, IQuery<CallResult<T>>
+internal sealed class CallQueryOperation<T>(IContractCall<T> txInput, ulong? gasLimit) : IQueryOperation, IQuery<CallResult<T>>
 {
     private readonly IContractCall<T> _txInput = txInput;
+    private readonly ulong? _gasLimit = gasLimit;
     private readonly Func<ReadOnlyMemory<byte>, T> _readResultFrom = txInput.ReadResultFrom;
 
-    public QueryOperationId OperationId => QueryOperationId.Call;
+    public QueryOperationId OperationId => CallQueryEncoding.GetCallOperationId(_gasLimit, measureGas: false);
     public UInt256 EthValue => _txInput.Value;
 
     public int GetCallDataLength(QueryEncodingContext context)
-        => CallQueryEncoding.GetCallDataLength(_txInput.Data.Length);
+        => CallQueryEncoding.GetCallLength(_txInput.Data.Length, _gasLimit);
 
     public void Encode(Span<byte> buffer, QueryEncodingContext context)
-        => _txInput.Data.Span.CopyTo(CallQueryEncoding.EncodeHeader(
+        => _txInput.Data.Span.CopyTo(CallQueryEncoding.EncodeCall(
             _txInput.To,
             EthValue,
             _txInput.Data.Length,
-            buffer)
-        );
+            buffer,
+            _gasLimit,
+            measureGas: false
+        ));
 
     public int ParseResultLength(ReadOnlySpan<byte> resultData)
         => CallQueryEncoding.ParseResultLength(resultData);

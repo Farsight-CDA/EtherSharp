@@ -63,17 +63,18 @@ internal sealed class WithCallerQuery<T> : IQueryOperation, IQuery<T>
     }
 
     public int GetCallDataLength(QueryEncodingContext context)
-        => CallQueryEncoding.GetCallDataLength(
+        => CallQueryEncoding.GetCallLength(
             IQuerierDelegate.Functions.Query.GetCallDataLength(_innerPlan.GetCallDataLength(context))
         );
 
     public void Encode(Span<byte> buffer, QueryEncodingContext context)
     {
-        var callData = CallQueryEncoding.EncodeHeader(
+        var callData = CallQueryEncoding.EncodeCall(
             _caller,
             EthValue,
-            buffer.Length - CallQueryEncoding.GetCallDataLength(0),
-            buffer);
+            buffer.Length - CallQueryEncoding.GetCallLength(0),
+            buffer
+        );
         IQuerierDelegate.Functions.Query.Encode(callData, _innerPlan.Queries, context);
     }
 
