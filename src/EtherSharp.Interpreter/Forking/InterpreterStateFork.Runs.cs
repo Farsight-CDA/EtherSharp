@@ -276,7 +276,6 @@ public sealed partial class InterpreterStateFork
         }
         finally
         {
-            CompleteParticipant(root);
             lock(_lock)
             {
                 _runState = null;
