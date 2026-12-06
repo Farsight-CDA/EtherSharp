@@ -37,13 +37,12 @@ public closed class InterpreterRun<TResult> : InterpreterRun
         internal InterpreterRuntime Interpreter { get; } = interpreter;
 
         internal override InterpreterStateFork.RunParticipant.Lane CreateParticipant(
-            InterpreterStateFork.RunState run,
             InterpreterStateFork.RunParticipant.Program parent
         )
         {
             var participant = new InterpreterStateFork.RunParticipant.Lane(Interpreter)
             {
-                Run = run,
+                Run = parent.Run,
                 Parent = parent,
                 CancellationToken = cancellationToken,
             };
@@ -65,11 +64,10 @@ public closed class InterpreterRun<TResult> : InterpreterRun
     ) : InterpreterRun<TResult>
     {
         internal override InterpreterStateFork.RunParticipant.Program CreateParticipant(
-            InterpreterStateFork.RunState run,
             InterpreterStateFork.RunParticipant.Program parent
         ) => new()
         {
-            Run = run,
+            Run = parent.Run,
             Parent = parent,
         };
 

@@ -8,7 +8,6 @@ public abstract class InterpreterRun
     private protected InterpreterRun() { }
 
     internal abstract InterpreterStateFork.RunParticipant CreateParticipant(
-        InterpreterStateFork.RunState run,
         InterpreterStateFork.RunParticipant.Program parent
     );
 

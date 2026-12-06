@@ -86,12 +86,9 @@ public sealed partial class InterpreterStateFork
                 ?? throw new InvalidOperationException("Interpreter operations must execute through a structured fork run.");
             run = participant.Run;
 
-            ArgumentNullException.ThrowIfNull(requests);
             for(int i = requests.Count - 1; i >= 0; i--)
             {
-                var request = requests[i];
-                ArgumentNullException.ThrowIfNull(request);
-                if(Cache.Contains(request))
+                if(Cache.Contains(requests[i]))
                 {
                     requests.RemoveAt(i);
                 }
@@ -295,7 +292,7 @@ public sealed partial class InterpreterStateFork
             {
                 var definition = definitions[i]
                     ?? throw new ArgumentException("A run cannot be null.", nameof(definitions));
-                switch(definition.CreateParticipant(parent.Run, parent))
+                switch(definition.CreateParticipant(parent))
                 {
                     case RunParticipant.Lane lane when lane.Interpreter.Fork != this:
                         throw new ArgumentException("Every interpreter run must belong to this fork.");
