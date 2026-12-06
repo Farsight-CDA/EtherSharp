@@ -35,32 +35,75 @@ public sealed class InterpreterRunContext
         => _fork.CloneInterpreter(source);
 
     /// <summary>Runs one child run.</summary>
-    public ValueTask<TResult> RunAsync<TResult>(InterpreterRun<TResult> run)
-        => _fork.RunAsync(_participant, run);
+    public async ValueTask<TResult> RunAsync<TResult>(InterpreterRun<TResult> run)
+    {
+        var participants = _fork.AddChildRuns(_participant, run);
+        return await run.ExecuteAsync(_fork, participants[0]);
+    }
 
     /// <summary>Runs two child runs concurrently.</summary>
-    public ValueTask<(T1 First, T2 Second)> RunAsync<T1, T2>(
+    public async ValueTask<(T1 First, T2 Second)> RunAsync<T1, T2>(
         InterpreterRun<T1> first,
         InterpreterRun<T2> second
-    ) => _fork.RunAsync(_participant, first, second);
+    )
+    {
+        var participants = _fork.AddChildRuns(_participant, first, second);
+        var firstTask = first.ExecuteAsync(_fork, participants[0]);
+        var secondTask = second.ExecuteAsync(_fork, participants[1]);
+        await Task.WhenAll(firstTask, secondTask);
+        return (await firstTask, await secondTask);
+    }
 
     /// <summary>Runs three child runs concurrently.</summary>
-    public ValueTask<(T1 First, T2 Second, T3 Third)> RunAsync<T1, T2, T3>(
+    public async ValueTask<(T1 First, T2 Second, T3 Third)> RunAsync<T1, T2, T3>(
         InterpreterRun<T1> first,
         InterpreterRun<T2> second,
         InterpreterRun<T3> third
-    ) => _fork.RunAsync(_participant, first, second, third);
+    )
+    {
+        var participants = _fork.AddChildRuns(_participant, first, second, third);
+        var firstTask = first.ExecuteAsync(_fork, participants[0]);
+        var secondTask = second.ExecuteAsync(_fork, participants[1]);
+        var thirdTask = third.ExecuteAsync(_fork, participants[2]);
+        await Task.WhenAll(firstTask, secondTask, thirdTask);
+        return (await firstTask, await secondTask, await thirdTask);
+    }
 
     /// <summary>Runs four child runs concurrently.</summary>
-    public ValueTask<(T1 First, T2 Second, T3 Third, T4 Fourth)> RunAsync<T1, T2, T3, T4>(
+    public async ValueTask<(T1 First, T2 Second, T3 Third, T4 Fourth)> RunAsync<T1, T2, T3, T4>(
         InterpreterRun<T1> first,
         InterpreterRun<T2> second,
         InterpreterRun<T3> third,
         InterpreterRun<T4> fourth
-    ) => _fork.RunAsync(_participant, first, second, third, fourth);
+    )
+    {
+        var participants = _fork.AddChildRuns(_participant, first, second, third, fourth);
+        var firstTask = first.ExecuteAsync(_fork, participants[0]);
+        var secondTask = second.ExecuteAsync(_fork, participants[1]);
+        var thirdTask = third.ExecuteAsync(_fork, participants[2]);
+        var fourthTask = fourth.ExecuteAsync(_fork, participants[3]);
+        await Task.WhenAll(firstTask, secondTask, thirdTask, fourthTask);
+        return (await firstTask, await secondTask, await thirdTask, await fourthTask);
+    }
 
     /// <summary>Runs an arbitrary number of homogeneous child runs concurrently.</summary>
-    public ValueTask<TResult[]> RunAsync<TResult>(
+    public async ValueTask<TResult[]> RunAsync<TResult>(
         params InterpreterRun<TResult>[] runs
-    ) => _fork.RunAsync(_participant, runs);
+    )
+    {
+        ArgumentNullException.ThrowIfNull(runs);
+        if(runs.Length == 0)
+        {
+            return [];
+        }
+
+        var participants = _fork.AddChildRuns(_participant, runs);
+        var tasks = new Task<TResult>[runs.Length];
+        for(int i = 0; i < tasks.Length; i++)
+        {
+            tasks[i] = runs[i].ExecuteAsync(_fork, participants[i]);
+        }
+
+        return await Task.WhenAll(tasks);
+    }
 }
