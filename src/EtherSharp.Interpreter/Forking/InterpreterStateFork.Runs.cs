@@ -8,7 +8,7 @@ public sealed partial class InterpreterStateFork
 {
     internal sealed class RunState
     {
-        public List<RunParticipant> Participants { get; } = [];
+        public HashSet<RunParticipant> Participants { get; } = [];
         public bool IsFetching { get; set; }
     }
 
@@ -243,7 +243,7 @@ public sealed partial class InterpreterStateFork
 
             runState = new RunState();
             participant = program.CreateParticipant(runState, parent: null);
-            runState.Participants.Add(participant);
+            _ = runState.Participants.Add(participant);
             _runState = runState;
         }
 
@@ -333,7 +333,7 @@ public sealed partial class InterpreterStateFork
             foreach(var participant in participants)
             {
                 participant.Attach();
-                parent.Run.Participants.Add(participant);
+                _ = parent.Run.Participants.Add(participant);
             }
 
             parent.RemainingChildren = participants.Length;
@@ -346,19 +346,17 @@ public sealed partial class InterpreterStateFork
         HostRequest[]? batch = null;
         lock(_lock)
         {
-            if(!participant.Run.Participants.Contains(participant))
-            {
-                throw new InvalidOperationException("The participant is not active in this run.");
-            }
-
             if(participant is RunParticipant.Lane { Requests: not null }
                 || participant is RunParticipant.Program { RemainingChildren: not 0 })
             {
                 throw new InvalidOperationException("A waiting structured run participant cannot complete.");
             }
 
-            bool removed = participant.Run.Participants.Remove(participant);
-            Debug.Assert(removed);
+            if(!participant.Run.Participants.Remove(participant))
+            {
+                throw new InvalidOperationException("The participant is not active in this run.");
+            }
+
             participant.Detach();
 
             if(participant.Parent is { } parent)
