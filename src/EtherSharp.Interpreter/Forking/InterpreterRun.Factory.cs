@@ -9,7 +9,7 @@ public abstract class InterpreterRun
 
     internal abstract InterpreterStateFork.RunParticipant CreateParticipant(
         InterpreterStateFork.RunState run,
-        InterpreterStateFork.RunParticipant.Program? parent
+        InterpreterStateFork.RunParticipant.Program parent
     );
 
     /// <summary>Creates a lane bound to an interpreter.</summary>

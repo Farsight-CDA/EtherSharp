@@ -222,18 +222,41 @@ public sealed partial class InterpreterStateFork
     }
 
     /// <summary>Runs one composable run in a structured batching scope.</summary>
-    public async Task<TResult> RunAsync<TResult>(InterpreterRun<TResult> run)
+    public Task<TResult> RunAsync<TResult>(InterpreterRun<TResult> run)
     {
         ArgumentNullException.ThrowIfNull(run);
-        var program = run switch
-        {
-            InterpreterRun<TResult>.Program value => value,
-            InterpreterRun<TResult>.Lane => new InterpreterRun<TResult>.Program(context => context.RunAsync(run)
-            ),
-        };
+        return RunRootAsync(context => context.RunAsync(run));
+    }
 
-        RunState runState;
-        RunParticipant participant;
+    /// <summary>Runs an arbitrary number of homogeneous composable runs concurrently.</summary>
+    public Task<TResult[]> RunAsync<TResult>(
+        params InterpreterRun<TResult>[] runs
+    ) => RunRootAsync(context => context.RunAsync(runs));
+
+    /// <summary>Runs two composable runs concurrently in a structured batching scope.</summary>
+    public Task<(T1 First, T2 Second)> RunAsync<T1, T2>(
+        InterpreterRun<T1> first,
+        InterpreterRun<T2> second
+    ) => RunRootAsync(context => context.RunAsync(first, second));
+
+    /// <summary>Runs three composable runs concurrently in a structured batching scope.</summary>
+    public Task<(T1 First, T2 Second, T3 Third)> RunAsync<T1, T2, T3>(
+        InterpreterRun<T1> first,
+        InterpreterRun<T2> second,
+        InterpreterRun<T3> third
+    ) => RunRootAsync(context => context.RunAsync(first, second, third));
+
+    /// <summary>Runs four composable runs concurrently in a structured batching scope.</summary>
+    public Task<(T1 First, T2 Second, T3 Third, T4 Fourth)> RunAsync<T1, T2, T3, T4>(
+        InterpreterRun<T1> first,
+        InterpreterRun<T2> second,
+        InterpreterRun<T3> third,
+        InterpreterRun<T4> fourth
+    ) => RunRootAsync(context => context.RunAsync(first, second, third, fourth));
+
+    private async Task<TResult> RunRootAsync<TResult>(Func<InterpreterRunContext, ValueTask<TResult>> execute)
+    {
+        RunParticipant.Program root;
         lock(_lock)
         {
             if(_runState is not null)
@@ -241,56 +264,25 @@ public sealed partial class InterpreterStateFork
                 throw new InvalidOperationException("Another interpreter run is already active on this fork.");
             }
 
-            runState = new RunState();
-            participant = program.CreateParticipant(runState, parent: null);
-            _ = runState.Participants.Add(participant);
+            var runState = new RunState();
+            root = new RunParticipant.Program { Run = runState };
+            _ = runState.Participants.Add(root);
             _runState = runState;
         }
 
         try
         {
-            return await program.ExecuteAsync(this, participant);
+            return await execute(new InterpreterRunContext(this, root));
         }
         finally
         {
+            CompleteParticipant(root);
             lock(_lock)
             {
                 _runState = null;
             }
         }
     }
-
-    /// <summary>Runs an arbitrary number of homogeneous composable runs concurrently.</summary>
-    public Task<TResult[]> RunAsync<TResult>(
-        params InterpreterRun<TResult>[] runs
-    ) => RunAsync(InterpreterRun.Create(context => context.RunAsync(runs)));
-
-    /// <summary>Runs two composable runs concurrently in a structured batching scope.</summary>
-    public async Task<(T1 First, T2 Second)> RunAsync<T1, T2>(
-        InterpreterRun<T1> first,
-        InterpreterRun<T2> second
-    ) => await RunAsync(
-        InterpreterRun.Create(context => context.RunAsync(first, second))
-    );
-
-    /// <summary>Runs three composable runs concurrently in a structured batching scope.</summary>
-    public async Task<(T1 First, T2 Second, T3 Third)> RunAsync<T1, T2, T3>(
-        InterpreterRun<T1> first,
-        InterpreterRun<T2> second,
-        InterpreterRun<T3> third
-    ) => await RunAsync(
-        InterpreterRun.Create(context => context.RunAsync(first, second, third))
-    );
-
-    /// <summary>Runs four composable runs concurrently in a structured batching scope.</summary>
-    public async Task<(T1 First, T2 Second, T3 Third, T4 Fourth)> RunAsync<T1, T2, T3, T4>(
-        InterpreterRun<T1> first,
-        InterpreterRun<T2> second,
-        InterpreterRun<T3> third,
-        InterpreterRun<T4> fourth
-    ) => await RunAsync(
-        InterpreterRun.Create(context => context.RunAsync(first, second, third, fourth))
-    );
 
     internal RunParticipant[] AddChildRuns(
         RunParticipant.Program parent,
