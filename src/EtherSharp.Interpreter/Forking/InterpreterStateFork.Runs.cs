@@ -299,11 +299,13 @@ public sealed partial class InterpreterStateFork
     {
         lock(_lock)
         {
-            if(_runState != parent.Run
-                || !_runState.Participants.Contains(parent)
-                || parent.RemainingChildren != 0)
+            if(_runState != parent.Run || !_runState.Participants.Contains(parent))
             {
-                throw new InvalidOperationException("The run context already has child work in progress or is no longer active.");
+                throw new InvalidOperationException("The run context is no longer active.");
+            }
+            if(parent.RemainingChildren != 0)
+            {
+                throw new InvalidOperationException("The run context already has child work in progress.");
             }
 
             var participants = new RunParticipant[definitions.Length];
