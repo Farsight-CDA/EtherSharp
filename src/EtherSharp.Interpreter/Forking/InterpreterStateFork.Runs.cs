@@ -36,12 +36,6 @@ public sealed partial class InterpreterStateFork
 
             public TaskCompletionSource SetRequests(List<HostRequest> requests)
             {
-                ArgumentNullException.ThrowIfNull(requests);
-                if(requests.Count == 0)
-                {
-                    throw new ArgumentException("At least one upstream request is required.", nameof(requests));
-                }
-
                 if(Requests is not null || _completion is not null)
                 {
                     throw new InvalidOperationException("An interpreter cannot have multiple concurrent upstream requests.");
