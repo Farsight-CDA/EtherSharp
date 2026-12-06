@@ -263,11 +263,7 @@ public sealed partial class InterpreterStateFork
     /// <summary>Runs an arbitrary number of homogeneous composable runs concurrently.</summary>
     public Task<TResult[]> RunAsync<TResult>(
         params InterpreterRun<TResult>[] runs
-    )
-    {
-        ArgumentNullException.ThrowIfNull(runs);
-        return RunAsync(InterpreterRun.Create(context => context.RunAsync(runs)));
-    }
+    ) => RunAsync(InterpreterRun.Create(context => context.RunAsync(runs)));
 
     /// <summary>Runs two composable runs concurrently in a structured batching scope.</summary>
     public async Task<(T1 First, T2 Second)> RunAsync<T1, T2>(
