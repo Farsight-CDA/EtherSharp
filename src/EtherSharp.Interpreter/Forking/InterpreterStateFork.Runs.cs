@@ -429,7 +429,7 @@ public sealed partial class InterpreterStateFork
         {
             if(!participant.Run.Participants.Contains(participant))
             {
-                throw new InvalidOperationException("A structured run participant completed while it had active children.");
+                throw new InvalidOperationException("The participant is not active in this run.");
             }
 
             if(participant is RunParticipant.Lane { Requests: not null }
