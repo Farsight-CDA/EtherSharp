@@ -1,6 +1,5 @@
 using EtherSharp.Interpreter.Runtime;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 
 namespace EtherSharp.Interpreter.Forking;
 
@@ -79,7 +78,7 @@ public sealed partial class InterpreterStateFork
     )
     {
         TaskCompletionSource completion;
-        HostRequest[]? batch = null;
+        HostRequest[]? batch;
         RunState run;
         lock(_lock)
         {
@@ -105,28 +104,19 @@ public sealed partial class InterpreterStateFork
 
             participant.CancellationToken.ThrowIfCancellationRequested();
             completion = participant.SetRequests(requests);
-            if(TakeBatchIfReady(out var readyBatch))
-            {
-                batch = readyBatch;
-            }
+            batch = TakeBatchIfReady(run);
         }
 
-        if(batch is not null)
-        {
-            _ = ResolveAsync(run, batch);
-        }
-
+        Dispatch(run, batch);
         return new ValueTask(completion.Task);
     }
 
-    private bool TakeBatchIfReady(
-        [MaybeNullWhen(false)] out HostRequest[] batch
-    )
+    // Must be called while holding the lock. Returns the pending requests once every participant is blocked.
+    private static HostRequest[]? TakeBatchIfReady(RunState run)
     {
-        if(_runState is not { IsFetching: false } run)
+        if(run.IsFetching)
         {
-            batch = null;
-            return false;
+            return null;
         }
 
         HashSet<HostRequest> requests = [];
@@ -140,20 +130,26 @@ public sealed partial class InterpreterStateFork
                     requests.UnionWith(pending);
                     break;
                 default:
-                    batch = null;
-                    return false;
+                    return null;
             }
         }
 
         if(requests.Count == 0)
         {
-            batch = null;
-            return false;
+            return null;
         }
 
         run.IsFetching = true;
-        batch = [.. requests];
-        return true;
+        return [.. requests];
+    }
+
+    // Must be called without holding the lock
+    private void Dispatch(RunState run, HostRequest[]? batch)
+    {
+        if(batch is not null)
+        {
+            _ = ResolveAsync(run, batch);
+        }
     }
 
     private async Task ResolveAsync(RunState run, HostRequest[] batch)
@@ -193,10 +189,7 @@ public sealed partial class InterpreterStateFork
                 // Unanswered requests remain pending. Retry immediately if every lane is still blocked;
                 // otherwise a released interpreter will trigger the next batch when it blocks or completes.
                 run.IsFetching = false;
-                if(TakeBatchIfReady(out var readyBatch))
-                {
-                    nextBatch = readyBatch;
-                }
+                nextBatch = TakeBatchIfReady(run);
             }
         }
         catch(Exception exception)
@@ -215,10 +208,7 @@ public sealed partial class InterpreterStateFork
             }
         }
 
-        if(nextBatch is not null)
-        {
-            _ = ResolveAsync(run, nextBatch);
-        }
+        Dispatch(run, nextBatch);
     }
 
     /// <summary>Runs one composable run in a structured batching scope.</summary>
@@ -332,7 +322,7 @@ public sealed partial class InterpreterStateFork
 
     internal void CompleteParticipant(RunParticipant participant)
     {
-        HostRequest[]? batch = null;
+        HostRequest[]? batch;
         lock(_lock)
         {
             if(participant is RunParticipant.Lane { Requests: not null }
@@ -354,15 +344,9 @@ public sealed partial class InterpreterStateFork
                 parent.RemainingChildren--;
             }
 
-            if(TakeBatchIfReady(out var readyBatch))
-            {
-                batch = readyBatch;
-            }
+            batch = TakeBatchIfReady(participant.Run);
         }
 
-        if(batch is not null)
-        {
-            _ = ResolveAsync(participant.Run, batch);
-        }
+        Dispatch(participant.Run, batch);
     }
 }
