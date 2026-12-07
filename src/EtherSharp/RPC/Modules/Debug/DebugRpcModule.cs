@@ -44,6 +44,8 @@ internal sealed class DebugRpcModule(RpcClient rpcClient) : IDebugRpcModule
         Address? To,
         ulong? Gas,
         UInt256? GasPrice,
+        UInt256? MaxFeePerGas,
+        UInt256? MaxPriorityFeePerGas,
         UInt256 Value,
         ReadOnlyMemory<byte> Data);
 
@@ -59,12 +61,14 @@ internal sealed class DebugRpcModule(RpcClient rpcClient) : IDebugRpcModule
     private sealed record CallTracerConfig(bool? OnlyTopCall);
 
     public Task<CallTrace> TraceCallCallsAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool onlyTopCall, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     )
     {
-        var request = new TraceCallRequest(options.From, to, options.GasLimit, gasPrice, value, data);
+        var request = new TraceCallRequest(
+            options.From, to, options.GasLimit, options.GasPrice, options.MaxFeePerGas, options.MaxPriorityFeePerGas, value, data
+        );
         var targetHeight = options.TargetHeight;
         var config = new TraceCallConfig<CallTracerConfig>(
             "callTracer",
@@ -89,12 +93,14 @@ internal sealed class DebugRpcModule(RpcClient rpcClient) : IDebugRpcModule
     private sealed record PrestateTracerConfig(bool? DisableCode, bool? DisableStorage);
 
     public Task<PrestateTrace> TraceCallPrestateAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool disableCode, bool disableStorage, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     )
     {
-        var request = new TraceCallRequest(options.From, to, options.GasLimit, gasPrice, value, data);
+        var request = new TraceCallRequest(
+            options.From, to, options.GasLimit, options.GasPrice, options.MaxFeePerGas, options.MaxPriorityFeePerGas, value, data
+        );
         var targetHeight = options.TargetHeight;
         var config = new TraceCallConfig<PrestateTracerConfig>(
             "prestateTracer",
@@ -118,12 +124,14 @@ internal sealed class DebugRpcModule(RpcClient rpcClient) : IDebugRpcModule
     private sealed record PrestateDiffTracerConfig(bool DiffMode, bool? DisableCode, bool? DisableStorage);
 
     public Task<PrestateDiffTrace> TraceCallPrestateDiffAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool disableCode, bool disableStorage, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     )
     {
-        var request = new TraceCallRequest(options.From, to, options.GasLimit, gasPrice, value, data);
+        var request = new TraceCallRequest(
+            options.From, to, options.GasLimit, options.GasPrice, options.MaxFeePerGas, options.MaxPriorityFeePerGas, value, data
+        );
         var targetHeight = options.TargetHeight;
         var config = new TraceCallConfig<PrestateDiffTracerConfig>(
             "prestateTracer",
@@ -145,12 +153,14 @@ internal sealed class DebugRpcModule(RpcClient rpcClient) : IDebugRpcModule
     }
 
     public Task<TResult> TraceCallJavaScriptAsync<TTracerConfig, TResult>(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, JavaScriptTracer tracer, TTracerConfig tracerConfig,
         RpcRequestOptions requestOptions, CancellationToken cancellationToken
     )
     {
-        var request = new TraceCallRequest(options.From, to, options.GasLimit, gasPrice, value, data);
+        var request = new TraceCallRequest(
+            options.From, to, options.GasLimit, options.GasPrice, options.MaxFeePerGas, options.MaxPriorityFeePerGas, value, data
+        );
         var targetHeight = options.TargetHeight;
         var config = new TraceCallConfig<TTracerConfig>(
             tracer.Source,

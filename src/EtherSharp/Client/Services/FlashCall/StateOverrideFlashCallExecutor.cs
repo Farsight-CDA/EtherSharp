@@ -46,7 +46,6 @@ internal sealed class StateOverrideFlashCallExecutor(
 
         return _ethRpcModule.CallAsync(
             address,
-            null,
             call.Value,
             call.Data,
             options with { StateOverrides = stateOverrides },

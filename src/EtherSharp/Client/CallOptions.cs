@@ -1,3 +1,4 @@
+using EtherSharp.Numerics;
 using EtherSharp.Tx;
 using EtherSharp.Types;
 
@@ -22,6 +23,21 @@ public readonly record struct CallOptions
     /// Gets the optional gas limit for the outer transaction simulation.
     /// </summary>
     public ulong? GasLimit { get; init; }
+
+    /// <summary>
+    /// Gets the optional legacy gas price. Cannot be combined with the EIP-1559 fees.
+    /// </summary>
+    public UInt256? GasPrice { get; init; }
+
+    /// <summary>
+    /// Gets the optional EIP-1559 maximum fee per gas.
+    /// </summary>
+    public UInt256? MaxFeePerGas { get; init; }
+
+    /// <summary>
+    /// Gets the optional EIP-1559 maximum priority fee per gas.
+    /// </summary>
+    public UInt256? MaxPriorityFeePerGas { get; init; }
 
     /// <summary>
     /// Gets the optional transaction access list.

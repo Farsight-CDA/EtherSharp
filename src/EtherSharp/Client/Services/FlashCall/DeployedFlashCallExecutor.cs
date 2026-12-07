@@ -59,7 +59,6 @@ internal sealed class DeployedFlashCallExecutor(
 
             var result = await _ethRpcModule.CallAsync(
                 IFlashCaller.Address,
-                null,
                 call.Value,
                 payload,
                 options,

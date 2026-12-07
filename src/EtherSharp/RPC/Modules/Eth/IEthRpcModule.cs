@@ -97,7 +97,7 @@ public interface IEthRpcModule
     /// Executes a read-only call, optionally applying state and block overrides.
     /// </summary>
     public Task<TxCallResult> CallAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in CallOptions options,
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
 

@@ -1,3 +1,4 @@
+using EtherSharp.Numerics;
 using EtherSharp.Types;
 
 namespace EtherSharp.Client;
@@ -21,6 +22,21 @@ public readonly record struct TraceCallOptions
     /// Gets the optional gas limit for the simulated call.
     /// </summary>
     public ulong? GasLimit { get; init; }
+
+    /// <summary>
+    /// Gets the optional legacy gas price. Cannot be combined with the EIP-1559 fees.
+    /// </summary>
+    public UInt256? GasPrice { get; init; }
+
+    /// <summary>
+    /// Gets the optional EIP-1559 maximum fee per gas.
+    /// </summary>
+    public UInt256? MaxFeePerGas { get; init; }
+
+    /// <summary>
+    /// Gets the optional EIP-1559 maximum priority fee per gas.
+    /// </summary>
+    public UInt256? MaxPriorityFeePerGas { get; init; }
 
     /// <summary>
     /// Gets the optional account state overrides.
@@ -51,6 +67,9 @@ public readonly record struct TraceCallOptions
             TargetHeight = options.TargetHeight,
             From = options.From,
             GasLimit = options.GasLimit,
+            GasPrice = options.GasPrice,
+            MaxFeePerGas = options.MaxFeePerGas,
+            MaxPriorityFeePerGas = options.MaxPriorityFeePerGas,
             StateOverrides = options.StateOverrides,
             BlockOverrides = options.BlockOverrides
         };

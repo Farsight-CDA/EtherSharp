@@ -51,7 +51,6 @@ internal sealed class ConstructorFlashCallExecutor(
 
             var result = await _ethRpcModule.CallAsync(
                 null,
-                null,
                 call.Value,
                 payload,
                 options,

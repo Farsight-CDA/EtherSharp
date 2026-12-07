@@ -446,7 +446,7 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
         AssertReady();
 
         var resultTask = _ethRpcModule.CallAsync(
-            call.To, null, call.Value, call.Data, options, requestOptions, cancellationToken);
+            call.To, call.Value, call.Data, options, requestOptions, cancellationToken);
 
         return ParseAsync(call, resultTask);
 

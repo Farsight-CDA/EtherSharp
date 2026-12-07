@@ -23,34 +23,34 @@ internal sealed class DebugModule(IDebugRpcModule debugRpcModule) : IDebugModule
     );
 
     public Task<CallTrace> TraceCallCallsAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool onlyTopCall, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     ) => _debugRpcModule.TraceCallCallsAsync(
-        to, gasPrice, value, data, in options, onlyTopCall, requestOptions, cancellationToken
+        to, value, data, in options, onlyTopCall, requestOptions, cancellationToken
     );
 
     public Task<PrestateTrace> TraceCallPrestateAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool disableCode, bool disableStorage, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     ) => _debugRpcModule.TraceCallPrestateAsync(
-        to, gasPrice, value, data, in options, disableCode, disableStorage, requestOptions, cancellationToken
+        to, value, data, in options, disableCode, disableStorage, requestOptions, cancellationToken
     );
 
     public Task<PrestateDiffTrace> TraceCallPrestateDiffAsync(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, bool disableCode, bool disableStorage, RpcRequestOptions requestOptions,
         CancellationToken cancellationToken
     ) => _debugRpcModule.TraceCallPrestateDiffAsync(
-        to, gasPrice, value, data, in options, disableCode, disableStorage, requestOptions, cancellationToken
+        to, value, data, in options, disableCode, disableStorage, requestOptions, cancellationToken
     );
 
     public Task<TResult> TraceCallJavaScriptAsync<TTracerConfig, TResult>(
-        Address? to, UInt256? gasPrice, UInt256 value, ReadOnlyMemory<byte> data,
+        Address? to, UInt256 value, ReadOnlyMemory<byte> data,
         in TraceCallOptions options, JavaScriptTracer tracer, TTracerConfig tracerConfig,
         RpcRequestOptions requestOptions, CancellationToken cancellationToken
     ) => _debugRpcModule.TraceCallJavaScriptAsync<TTracerConfig, TResult>(
-        to, gasPrice, value, data, in options, tracer, tracerConfig, requestOptions, cancellationToken
+        to, value, data, in options, tracer, tracerConfig, requestOptions, cancellationToken
     );
 }

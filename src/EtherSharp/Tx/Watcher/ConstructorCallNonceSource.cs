@@ -54,7 +54,6 @@ public sealed class ConstructorCallNonceSource(
         ulong searchStart = startNonce - Math.Min(startNonce, NONCE_SEARCH_BELOW);
         var callResult = await _ethRpcModule.CallAsync(
             null,
-            null,
             UInt256.Zero,
             _probeInitCode,
             new CallOptions { From = firstSender, TargetHeight = TargetHeight.Latest },
