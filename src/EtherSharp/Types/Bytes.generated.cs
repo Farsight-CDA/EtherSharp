@@ -96,6 +96,11 @@ public readonly struct Bytes1 : IEquatable<Bytes1>, IComparable<Bytes1>, IFixedB
     public const int BYTE_LENGTH = 1;
 
     /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
+
+    /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
     /// </summary>
     public const int STRING_LENGTH = 4;
@@ -473,6 +478,11 @@ public readonly struct Bytes2 : IEquatable<Bytes2>, IComparable<Bytes2>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 2;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -863,6 +873,11 @@ public readonly struct Bytes3 : IEquatable<Bytes3>, IComparable<Bytes3>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 3;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -1263,6 +1278,11 @@ public readonly struct Bytes4 : IEquatable<Bytes4>, IComparable<Bytes4>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 4;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -1667,6 +1687,11 @@ public readonly struct Bytes5 : IEquatable<Bytes5>, IComparable<Bytes5>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 5;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -2081,6 +2106,11 @@ public readonly struct Bytes6 : IEquatable<Bytes6>, IComparable<Bytes6>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 6;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -2502,6 +2532,11 @@ public readonly struct Bytes7 : IEquatable<Bytes7>, IComparable<Bytes7>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 7;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -2932,6 +2967,11 @@ public readonly struct Bytes8 : IEquatable<Bytes8>, IComparable<Bytes8>, IFixedB
     public const int BYTE_LENGTH = 8;
 
     /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
+
+    /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
     /// </summary>
     public const int STRING_LENGTH = 18;
@@ -3311,6 +3351,11 @@ public readonly struct Bytes9 : IEquatable<Bytes9>, IComparable<Bytes9>, IFixedB
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 9;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -3702,6 +3747,11 @@ public readonly struct Bytes10 : IEquatable<Bytes10>, IComparable<Bytes10>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 10;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -4100,6 +4150,11 @@ public readonly struct Bytes11 : IEquatable<Bytes11>, IComparable<Bytes11>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 11;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -4507,6 +4562,11 @@ public readonly struct Bytes12 : IEquatable<Bytes12>, IComparable<Bytes12>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 12;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -4919,6 +4979,11 @@ public readonly struct Bytes13 : IEquatable<Bytes13>, IComparable<Bytes13>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 13;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -5338,6 +5403,11 @@ public readonly struct Bytes14 : IEquatable<Bytes14>, IComparable<Bytes14>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 14;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -5764,6 +5834,11 @@ public readonly struct Bytes15 : IEquatable<Bytes15>, IComparable<Bytes15>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 15;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -6199,6 +6274,11 @@ public readonly struct Bytes16 : IEquatable<Bytes16>, IComparable<Bytes16>, IFix
     public const int BYTE_LENGTH = 16;
 
     /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
+
+    /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
     /// </summary>
     public const int STRING_LENGTH = 34;
@@ -6600,6 +6680,11 @@ public readonly struct Bytes17 : IEquatable<Bytes17>, IComparable<Bytes17>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 17;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -7014,6 +7099,11 @@ public readonly struct Bytes18 : IEquatable<Bytes18>, IComparable<Bytes18>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 18;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -7435,6 +7525,11 @@ public readonly struct Bytes19 : IEquatable<Bytes19>, IComparable<Bytes19>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 19;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -7865,6 +7960,11 @@ public readonly struct Bytes20 : IEquatable<Bytes20>, IComparable<Bytes20>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 20;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -8300,6 +8400,11 @@ public readonly struct Bytes21 : IEquatable<Bytes21>, IComparable<Bytes21>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 21;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -8744,6 +8849,11 @@ public readonly struct Bytes22 : IEquatable<Bytes22>, IComparable<Bytes22>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 22;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -9195,6 +9305,11 @@ public readonly struct Bytes23 : IEquatable<Bytes23>, IComparable<Bytes23>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 23;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -9657,6 +9772,11 @@ public readonly struct Bytes24 : IEquatable<Bytes24>, IComparable<Bytes24>, IFix
     public const int BYTE_LENGTH = 24;
 
     /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
+
+    /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
     /// </summary>
     public const int STRING_LENGTH = 50;
@@ -10071,6 +10191,11 @@ public readonly struct Bytes25 : IEquatable<Bytes25>, IComparable<Bytes25>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 25;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -10495,6 +10620,11 @@ public readonly struct Bytes26 : IEquatable<Bytes26>, IComparable<Bytes26>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 26;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -10926,6 +11056,11 @@ public readonly struct Bytes27 : IEquatable<Bytes27>, IComparable<Bytes27>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 27;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -11364,6 +11499,11 @@ public readonly struct Bytes28 : IEquatable<Bytes28>, IComparable<Bytes28>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 28;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -11809,6 +11949,11 @@ public readonly struct Bytes29 : IEquatable<Bytes29>, IComparable<Bytes29>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 29;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -12261,6 +12406,11 @@ public readonly struct Bytes30 : IEquatable<Bytes30>, IComparable<Bytes30>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 30;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -12720,6 +12870,11 @@ public readonly struct Bytes31 : IEquatable<Bytes31>, IComparable<Bytes31>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 31;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
@@ -13186,6 +13341,11 @@ public readonly struct Bytes32 : IEquatable<Bytes32>, IComparable<Bytes32>, IFix
     /// Gets the fixed length of the value, in bytes.
     /// </summary>
     public const int BYTE_LENGTH = 32;
+
+    /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
 
     /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.

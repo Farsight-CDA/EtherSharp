@@ -101,6 +101,11 @@ public readonly struct Bytes<#= i #> : IEquatable<Bytes<#= i #>>, IComparable<By
     public const int BYTE_LENGTH = <#= i #>;
 
     /// <summary>
+    /// Gets the fixed length of the value, in bits.
+    /// </summary>
+    public const int BIT_LENGTH = BYTE_LENGTH * 8;
+
+    /// <summary>
     /// Gets the number of characters in the <c>0x</c>-prefixed hexadecimal representation.
     /// </summary>
     public const int STRING_LENGTH = <#= (i * 2) + 2 #>;
