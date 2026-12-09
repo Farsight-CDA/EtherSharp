@@ -3,7 +3,6 @@ using EtherSharp.Numerics;
 using EtherSharp.Query.Operations;
 using EtherSharp.Tx;
 using EtherSharp.Types;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
@@ -79,17 +78,20 @@ public partial interface IQuery
         var target = FlashCallEncoding.GetStateOverrideAddress(FlashCallEncoding.GetInitCodeHash(runtime));
         plan.AddStateOverride(target, new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime.ByteCode));
 
-        byte[] pooledPayload = IQuerier.Functions.Query.Encode(
-            plan.Queries,
-            plan.FlashCodes,
-            new QueryEncodingContext(usesStateOverrides: true),
-            out int payloadSize,
-            out var ethValue
-        );
-        byte[] payload = pooledPayload.AsSpan(0, payloadSize).ToArray();
-        ArrayPool<byte>.Shared.Return(pooledPayload);
+        var encodingContext = new QueryEncodingContext(usesStateOverrides: true);
+        byte[] payload = new byte[IQuerier.Functions.Query.GetPayloadLength(plan.Queries, plan.FlashCodes, encodingContext)];
+        IQuerier.Functions.Query.Encode(payload, plan.Queries, plan.FlashCodes, encodingContext);
 
-        return new CompiledQuery<T>(new CompiledQueryInput<T>(target, ethValue, payload, query, plan), plan.StateOverrides!);
+        return new CompiledQuery<T>(
+            new CompiledQueryInput<T>(
+                target,
+                plan.EthValue,
+                payload,
+                query,
+                plan
+            ),
+            plan.StateOverrides!
+        );
     }
 
     /// <summary>

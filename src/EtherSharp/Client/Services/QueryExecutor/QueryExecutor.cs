@@ -29,21 +29,20 @@ internal sealed class QueryExecutor(FlashCallExecutor flashCallExecutor)
         bool usesStateOverrides = _flashCallExecutor is StateOverrideFlashCallExecutor;
         var encodingContext = new QueryEncodingContext(usesStateOverrides);
 
-        byte[] payloadBytes = IQuerier.Functions.Query.Encode(
-            plan.Queries,
-            plan.FlashCodes,
-            encodingContext,
-            out int payloadSize,
-            out var ethValue
-        );
+        int payloadLength = IQuerier.Functions.Query.GetPayloadLength(plan.Queries, plan.FlashCodes, encodingContext);
+        byte[] payloadBytes = ArrayPool<byte>.Shared.Rent(payloadLength);
 
         try
         {
+            var payload = payloadBytes.AsSpan(0, payloadLength);
+            payload.Clear();
+            IQuerier.Functions.Query.Encode(payload, plan.Queries, plan.FlashCodes, encodingContext);
+
             var runtime = plan.CreateRuntime(usesStateOverrides);
 
             var callResult = await _flashCallExecutor.ExecuteAsync(
                 runtime,
-                IFlashCall.ForRawFlashCall(ethValue, payloadBytes.AsMemory(0, payloadSize)),
+                IFlashCall.ForRawFlashCall(plan.EthValue, payloadBytes.AsMemory(0, payloadLength)),
                 gasLimit,
                 options with { StateOverrides = plan.StateOverrides },
                 requestOptions,

@@ -1,7 +1,5 @@
 using EtherSharp.Contract;
-using EtherSharp.Numerics;
 using EtherSharp.Types;
-using System.Buffers;
 using System.Buffers.Binary;
 
 namespace EtherSharp.Query;
@@ -36,42 +34,45 @@ public partial interface IQuerier
             private const int DEPLOYMENT_HEADER_LENGTH = 3;
 
             /// <summary>
-            /// Encodes all supplied operations into one query payload.
+            /// Gets the length of the payload encoding all supplied operations.
             /// </summary>
-            /// <remarks>
-            /// Without state overrides the payload starts by deploying <paramref name="flashCodes"/>, which state overrides
-            /// install instead.
-            /// </remarks>
-            public static byte[] Encode(
+            public static int GetPayloadLength(
                 IReadOnlyList<IQueryOperation> queries,
                 IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
-                QueryEncodingContext context,
-                out int payloadSize,
-                out UInt256 ethValue)
+                QueryEncodingContext context
+            )
             {
-                ethValue = 0;
-                payloadSize = 0;
+                int payloadLength = 0;
 
-                var deployments = context.UsesStateOverrides || flashCodes is null
-                    ? []
-                    : flashCodes.Values;
-
-                foreach(var runtimeCode in deployments)
+                foreach(var runtimeCode in GetDeployments(flashCodes, context))
                 {
-                    payloadSize += DEPLOYMENT_HEADER_LENGTH + EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
+                    payloadLength += DEPLOYMENT_HEADER_LENGTH + EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
                 }
 
                 foreach(var query in queries)
                 {
-                    payloadSize += query.GetCallDataLength(context);
-                    ethValue += query.EthValue;
+                    payloadLength += query.GetCallDataLength(context);
                 }
 
-                byte[] result = ArrayPool<byte>.Shared.Rent(payloadSize);
-                result.AsSpan(0, payloadSize).Clear();
+                return payloadLength;
+            }
 
-                var buffer = result.AsSpan(0, payloadSize);
-                foreach(var runtimeCode in deployments)
+            /// <summary>
+            /// Encodes all supplied operations into one query payload.
+            /// </summary>
+            /// <remarks>
+            /// <paramref name="buffer"/> must be zeroed and exactly <see cref="GetPayloadLength"/> bytes long.
+            /// Without state overrides the payload starts by deploying <paramref name="flashCodes"/>, which state overrides
+            /// install instead.
+            /// </remarks>
+            public static void Encode(
+                Span<byte> buffer,
+                IReadOnlyList<IQueryOperation> queries,
+                IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+                QueryEncodingContext context
+            )
+            {
+                foreach(var runtimeCode in GetDeployments(flashCodes, context))
                 {
                     int initCodeLength = EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
                     buffer[0] = (byte) QueryOperationId.DeployFlashCode;
@@ -87,8 +88,18 @@ public partial interface IQuerier
                     buffer = buffer[length..];
                 }
 
-                return result;
+                if(!buffer.IsEmpty)
+                {
+                    throw new ArgumentException("Buffer is longer than the encoded payload.", nameof(buffer));
+                }
             }
+
+            private static IEnumerable<EVMRuntimeCode> GetDeployments(
+                IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+                QueryEncodingContext context
+            ) => context.UsesStateOverrides || flashCodes is null
+                ? []
+                : flashCodes.Values;
         }
     }
 }

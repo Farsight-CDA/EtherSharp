@@ -32,6 +32,8 @@ internal sealed class QueryPlan(
 
     public bool RequiresQuerierStateOverride { get; private set; }
 
+    public UInt256 EthValue { get; private set; }
+
     public ReadOnlySpan<QueryOperationId> RequiredOperationIds
         => CollectionsMarshal.AsSpan(_requiredOperationIds);
 
@@ -39,6 +41,7 @@ internal sealed class QueryPlan(
     {
         AddRequiredOperation(query.OperationId);
         _queries.Add(query);
+        EthValue += query.EthValue;
     }
 
     public void Add(IQuery query)
