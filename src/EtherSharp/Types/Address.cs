@@ -30,15 +30,10 @@ public readonly struct Address : IEquatable<Address>, IComparable<Address>, ISta
     internal readonly Bytes20 _bytes;
 
     static Address IStackValue<Address>.FromStackWord(in Bytes32 value)
-        => FromBytes(value.DangerousGetReadOnlySpan()[^BYTES_LENGTH..]);
+        => FromRightAligned(value);
 
     static Bytes32 IStackValue<Address>.ToStackWord(in Address value)
-    {
-        Span<byte> bytes = stackalloc byte[Bytes32.BYTE_LENGTH];
-        bytes[..(Bytes32.BYTE_LENGTH - BYTES_LENGTH)].Clear();
-        value.CopyTo(bytes[(Bytes32.BYTE_LENGTH - BYTES_LENGTH)..]);
-        return Bytes32.FromBytes(bytes);
-    }
+        => value.ToRightAligned();
 
     private Address(in Bytes20 bytes)
     {
@@ -158,6 +153,46 @@ public readonly struct Address : IEquatable<Address>, IComparable<Address>, ISta
     /// <returns>The address represented by <paramref name="value"/>.</returns>
     public static Address FromBytes(in Bytes20 value)
         => new(value);
+
+    /// <summary>
+    /// Creates an <see cref="Address"/> from the last 20 bytes of a 32-byte value.
+    /// </summary>
+    /// <param name="value">The value to read the address from.</param>
+    /// <returns>The address in the last 20 bytes of <paramref name="value"/>.</returns>
+    public static Address FromRightAligned(in Bytes32 value)
+        => FromBytes(value.DangerousGetReadOnlySpan()[^BYTES_LENGTH..]);
+
+    /// <summary>
+    /// Creates an <see cref="Address"/> from the first 20 bytes of a 32-byte value.
+    /// </summary>
+    /// <param name="value">The value to read the address from.</param>
+    /// <returns>The address in the first 20 bytes of <paramref name="value"/>.</returns>
+    public static Address FromLeftAligned(in Bytes32 value)
+        => FromBytes(value.DangerousGetReadOnlySpan()[..BYTES_LENGTH]);
+
+    /// <summary>
+    /// Creates a 32-byte value holding this address in its last 20 bytes, with the first 12 bytes zeroed.
+    /// </summary>
+    /// <returns>The right-aligned address.</returns>
+    public readonly Bytes32 ToRightAligned()
+    {
+        Span<byte> bytes = stackalloc byte[Bytes32.BYTE_LENGTH];
+        bytes[..^BYTES_LENGTH].Clear();
+        CopyTo(bytes[^BYTES_LENGTH..]);
+        return Bytes32.FromBytes(bytes);
+    }
+
+    /// <summary>
+    /// Creates a 32-byte value holding this address in its first 20 bytes, with the last 12 bytes zeroed.
+    /// </summary>
+    /// <returns>The left-aligned address.</returns>
+    public readonly Bytes32 ToLeftAligned()
+    {
+        Span<byte> bytes = stackalloc byte[Bytes32.BYTE_LENGTH];
+        CopyTo(bytes[..BYTES_LENGTH]);
+        bytes[BYTES_LENGTH..].Clear();
+        return Bytes32.FromBytes(bytes);
+    }
 
     /// <summary>
     /// Derives the address created by the CREATE opcode.
