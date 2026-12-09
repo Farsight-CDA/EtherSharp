@@ -62,13 +62,17 @@ public partial interface IQuery
     /// <summary>
     /// Compiles a query into a call and its required state overrides.
     /// </summary>
-    public static (ITxInput<T> Input, IReadOnlyDictionary<Address, AccountOverride> StateOverrides) CompileStateOverrideCall<T>(
-        IQuery<T> query
+    /// <param name="query">The query to compile.</param>
+    /// <param name="stateOverrides">Optional state overrides to merge into the result.</param>
+    /// <exception cref="InvalidOperationException">The query requires state overrides that conflict with <paramref name="stateOverrides"/>.</exception>
+    public static CompiledQuery<T> CompileStateOverrideCall<T>(
+        IQuery<T> query,
+        IReadOnlyDictionary<Address, AccountOverride>? stateOverrides = null
     )
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var plan = new QueryPlan(query.OperationCount);
+        var plan = new QueryPlan(query.OperationCount, stateOverrides);
         plan.Add(query);
 
         var runtime = plan.CreateRuntime(usesStateOverrides: true);
@@ -85,7 +89,7 @@ public partial interface IQuery
         byte[] payload = pooledPayload.AsSpan(0, payloadSize).ToArray();
         ArrayPool<byte>.Shared.Return(pooledPayload);
 
-        return (new CompiledQueryInput<T>(target, ethValue, payload, query, plan), plan.StateOverrides!);
+        return new CompiledQuery<T>(new CompiledQueryInput<T>(target, ethValue, payload, query, plan), plan.StateOverrides!);
     }
 
     /// <summary>
