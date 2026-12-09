@@ -15,6 +15,10 @@ namespace EtherSharp.Types;
 /// <param name="Topics">Indexed log topics; topic 0 is typically the event signature hash.</param>
 /// <param name="Data">ABI-encoded non-indexed event data payload.</param>
 /// <param name="Removed"><see langword="true"/> when this log was removed due to a chain reorganization.</param>
+/// <param name="BlockTimestamp">
+/// Timestamp of the block that emitted this log, when provided by the node.
+/// Some nodes return zero (<see cref="DateTimeOffset.UnixEpoch"/>) when the timestamp is unavailable.
+/// </param>
 public sealed record Log(
     [property: JsonRequired] Address Address,
     [property: JsonRequired] Bytes32 BlockHash,
@@ -24,7 +28,8 @@ public sealed record Log(
     [property: JsonRequired] uint TransactionIndex,
     [property: JsonRequired] Bytes32[] Topics,
     [property: JsonRequired] byte[] Data,
-    bool Removed
+    bool Removed,
+    DateTimeOffset? BlockTimestamp = null
 ) : ITxLog<Log>
 {
     /// <inheritdoc/>
