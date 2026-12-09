@@ -3,6 +3,7 @@ using EtherSharp.Numerics;
 using EtherSharp.Query.Operations;
 using EtherSharp.Tx;
 using EtherSharp.Types;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
@@ -56,6 +57,35 @@ public partial interface IQuery
         }
 
         plan.AddOperation(operation);
+    }
+
+    /// <summary>
+    /// Compiles a query into a call and its required state overrides.
+    /// </summary>
+    public static (ITxInput<T> Input, IReadOnlyDictionary<Address, AccountOverride> StateOverrides) CompileStateOverrideCall<T>(
+        IQuery<T> query
+    )
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var plan = new QueryPlan(query.OperationCount);
+        plan.Add(query);
+
+        var runtime = plan.CreateRuntime(usesStateOverrides: true);
+        var target = FlashCallEncoding.GetStateOverrideAddress(FlashCallEncoding.GetInitCodeHash(runtime));
+        plan.AddStateOverride(target, new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime.ByteCode));
+
+        byte[] pooledPayload = IQuerier.Functions.Query.Encode(
+            plan.Queries,
+            plan.FlashCodes,
+            new QueryEncodingContext(usesStateOverrides: true),
+            out int payloadSize,
+            out var ethValue
+        );
+        byte[] payload = pooledPayload.AsSpan(0, payloadSize).ToArray();
+        ArrayPool<byte>.Shared.Return(pooledPayload);
+
+        return (new CompiledQueryInput<T>(target, ethValue, payload, query, plan), plan.StateOverrides!);
     }
 
     /// <summary>
