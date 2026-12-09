@@ -75,13 +75,9 @@ public sealed class EtherHdWallet : BaseWeierstrassHdWallet<Secp256k1>, IEtherSi
         Address = GenerateAddress();
     }
 
+    // Uncompressed public keys are SEC1 encoded: 0x04 || X || Y
     private Address GenerateAddress()
-    {
-        // Uncompressed public keys are SEC1 encoded: 0x04 || X || Y
-        Span<byte> hashBuffer = stackalloc byte[32];
-        _ = Keccak256.TryHashData(_uncompressedPublicKey.AsSpan(1), hashBuffer);
-        return Address.FromBytes(hashBuffer[^20..]);
-    }
+        => Address.FromRightAligned(Keccak256.HashData(_uncompressedPublicKey.AsSpan(1)));
 
     ValueTask<EtherSignature> IEtherSigner.SignAsync(Bytes32 hash, CancellationToken cancellationToken)
     {

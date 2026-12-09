@@ -112,8 +112,5 @@ internal sealed class WithCallerQuery<T> : IQueryOperation, IQuery<T>
     }
 
     private static Address GetTransientAddress(ReadOnlySpan<byte> code)
-    {
-        var codeHash = Keccak256.HashData(code);
-        return Address.FromBytes(codeHash.DangerousGetReadOnlySpan()[^Address.BYTES_LENGTH..]);
-    }
+        => Address.FromRightAligned(Keccak256.HashData(code));
 }

@@ -42,5 +42,5 @@ internal static class FlashCallEncoding
     /// Gets the account flash code is installed at through a state override, the low 20 bytes of its initcode hash.
     /// </summary>
     public static Address GetStateOverrideAddress(in Bytes32 initCodeHash)
-        => Address.FromBytes(initCodeHash.DangerousGetReadOnlySpan()[^Address.BYTES_LENGTH..]);
+        => Address.FromRightAligned(initCodeHash);
 }

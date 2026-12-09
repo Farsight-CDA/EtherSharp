@@ -206,13 +206,11 @@ public readonly struct Address : IEquatable<Address>, IComparable<Address>, ISta
         int payloadLength = RLPEncoder.GetListSize(contentLength);
 
         Span<byte> payload = stackalloc byte[payloadLength];
-        Span<byte> hash = stackalloc byte[Bytes32.BYTE_LENGTH];
         new RLPEncoder(payload)
             .EncodeList(contentLength)
             .EncodeAddress(creator)
             .EncodeInt(oldNonce);
-        _ = Keccak256.TryHashData(payload, hash);
-        return FromBytes(hash[^BYTES_LENGTH..]);
+        return FromRightAligned(Keccak256.HashData(payload));
     }
 
     /// <summary>
@@ -257,9 +255,7 @@ public readonly struct Address : IEquatable<Address>, IComparable<Address>, ISta
         salt.CopyTo(payload[(1 + BYTES_LENGTH)..]);
         initCodeHash.CopyTo(payload[^Bytes32.BYTE_LENGTH..]);
 
-        Span<byte> hash = stackalloc byte[Bytes32.BYTE_LENGTH];
-        _ = Keccak256.TryHashData(payload, hash);
-        return FromBytes(hash[^BYTES_LENGTH..]);
+        return FromRightAligned(Keccak256.HashData(payload));
     }
 
     /// <inheritdoc/>

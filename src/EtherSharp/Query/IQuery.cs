@@ -3,7 +3,6 @@ using EtherSharp.Numerics;
 using EtherSharp.Query.Operations;
 using EtherSharp.Tx;
 using EtherSharp.Types;
-using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Query;
@@ -283,19 +282,19 @@ public partial interface IQuery
     /// Creates a query that reads an address from the low 20 bytes of a local storage slot.
     /// </summary>
     public static IQuery<Address> ReadStorageAddress(in Bytes32 slot)
-        => ReadStorage(in slot).Map(static value => Address.FromBytes(value.DangerousGetReadOnlySpan()[^Address.BYTES_LENGTH..]));
+        => ReadStorage(in slot).Map(static value => Address.FromRightAligned(value));
 
     /// <summary>
     /// Creates a query that reads an unsigned 256-bit integer from a local storage slot.
     /// </summary>
     public static IQuery<UInt256> ReadStorageUInt256(in Bytes32 slot)
-        => ReadStorage(in slot).Map(static value => BinaryPrimitives.ReadUInt256BigEndian(value.DangerousGetReadOnlySpan()));
+        => ReadStorage(in slot).Map(static value => (UInt256) value);
 
     /// <summary>
     /// Creates a query that reads a signed 256-bit integer from a local storage slot.
     /// </summary>
     public static IQuery<Int256> ReadStorageInt256(in Bytes32 slot)
-        => ReadStorage(in slot).Map(static value => BinaryPrimitives.ReadInt256BigEndian(value.DangerousGetReadOnlySpan()));
+        => ReadStorage(in slot).Map(static value => (Int256) value);
 
     /// <summary>
     /// Creates a query that returns the current chain id.

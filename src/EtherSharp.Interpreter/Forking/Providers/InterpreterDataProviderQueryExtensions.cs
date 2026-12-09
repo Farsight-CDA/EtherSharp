@@ -21,7 +21,7 @@ internal static class InterpreterDataProviderQueryExtensions
             [
                 new InterpreterDataResult.Storage(storageAddress, storageKey, value.Value),
                 new InterpreterDataResult.Code(
-                    Address.FromBytes(value.Value.DangerousGetReadOnlySpan()[^Address.BYTES_LENGTH..]),
+                    Address.FromRightAligned(value.Value),
                     new EVMRuntimeCode(value.Code)
                 ),
             ]);
