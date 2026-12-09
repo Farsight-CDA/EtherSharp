@@ -380,6 +380,17 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
         return _ethRpcModule.GetStorageAtAsync(contract.Address, slot, targetHeight, requestOptions, cancellationToken);
     }
 
+    Task<TxCallResult[]> IEtherClient.SimulateV1Async(
+        IReadOnlyList<(ITxInput Input, SimulateCallOptions Options)> calls,
+        TargetHeight parentBlock,
+        RpcRequestOptions requestOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        AssertReady();
+        return _ethRpcModule.SimulateV1Async(calls, parentBlock, requestOptions, cancellationToken);
+    }
+
     Task<FeeHistory> IEtherClient.GetFeeHistoryAsync(int blockCount, TargetHeight newestBlock,
         double[] rewardPercentiles, RpcRequestOptions requestOptions, CancellationToken cancellationToken)
     {

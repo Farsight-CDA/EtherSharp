@@ -102,6 +102,17 @@ public interface IEthRpcModule
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Simulates calls in order in one <c>eth_simulateV1</c> request.
+    /// Each call runs in its own block and may set state overrides.
+    /// </summary>
+    public Task<TxCallResult[]> SimulateV1Async(
+        IReadOnlyList<(ITxInput Input, SimulateCallOptions Options)> calls,
+        TargetHeight parentBlock = default,
+        RpcRequestOptions requestOptions = default,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Gets transaction count (nonce) at a target block.
     /// </summary>
     public Task<ulong> GetTransactionCountAsync(

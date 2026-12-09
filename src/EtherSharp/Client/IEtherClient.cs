@@ -224,6 +224,21 @@ public interface IEtherClient : IAsyncDisposable
     public Task<byte[]> GetStorageAtAsync(IEVMContract contract, byte[] slot, TargetHeight targetHeight = default, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Simulates calls in order in one <c>eth_simulateV1</c> request, one call per block.
+    /// </summary>
+    /// <param name="calls">Calls and their options, including optional state overrides.</param>
+    /// <param name="parentBlock">Starting block for the simulation. Defaults to latest.</param>
+    /// <param name="requestOptions">Transport-specific request options.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>One execution result per call, in input order.</returns>
+    public Task<TxCallResult[]> SimulateV1Async(
+        IReadOnlyList<(ITxInput Input, SimulateCallOptions Options)> calls,
+        TargetHeight parentBlock = default,
+        RpcRequestOptions requestOptions = default,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Binds a contract interface to a specific on-chain address.
     /// </summary>
     /// <typeparam name="TContract">Contract interface/type implementing <see cref="IEVMContract"/>.</typeparam>

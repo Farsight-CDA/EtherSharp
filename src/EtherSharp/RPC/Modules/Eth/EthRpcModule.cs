@@ -3,6 +3,7 @@ using EtherSharp.Client.Services.TxPublisher;
 using EtherSharp.Common.Exceptions;
 using EtherSharp.Numerics;
 using EtherSharp.RPC.Transport;
+using EtherSharp.RPC.Transport.Json;
 using EtherSharp.Tx;
 using EtherSharp.Types;
 using System.Text.Json.Serialization;
@@ -108,6 +109,71 @@ internal sealed class EthRpcModule(RpcClient rpcClient, IRPCTransport rpcTranspo
 
             return TxCallResult.ParseFrom(result);
         }
+    }
+
+    private sealed record SimulationBlockPayload(
+        TransactionCall[] Calls,
+        IReadOnlyDictionary<Address, AccountOverride>? StateOverrides
+    );
+
+    private sealed record SimulationPayload(SimulationBlockPayload[] BlockStateCalls);
+
+    private sealed record SimulatedBlock([property: JsonRequired] SimulatedCall[] Calls);
+
+    private sealed record SimulatedCall(
+        [property: JsonRequired] ulong Status,
+        [property: JsonRequired] ReadOnlyMemory<byte> ReturnData,
+        RpcError? Error
+    );
+
+    public async Task<TxCallResult[]> SimulateV1Async(
+        IReadOnlyList<(ITxInput Input, SimulateCallOptions Options)> calls,
+        TargetHeight parentBlock,
+        RpcRequestOptions requestOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(calls);
+        ArgumentOutOfRangeException.ThrowIfZero(calls.Count, nameof(calls));
+
+        var request = new SimulationPayload([.. calls.Select(static call => CreateSimulationBlock(call.Input, call.Options))]);
+        var response = await _rpcClient.SendRpcRequestAsync<SimulationPayload, TargetHeight, SimulatedBlock[]>(
+            "eth_simulateV1", request, parentBlock, parentBlock, requestOptions, cancellationToken
+        );
+        return response switch
+        {
+            RpcResult<SimulatedBlock[]>.Success result when result.Result.Length == request.BlockStateCalls.Length
+                => [.. result.Result.Select(static block => block?.Calls is [{ } call]
+                    ? ReadSimulationResult(call)
+                    : throw new RpcTransportException("eth_simulateV1 did not return exactly one call per block."))],
+            RpcResult<SimulatedBlock[]>.Success => throw new RpcTransportException("eth_simulateV1 returned an unexpected number of blocks."),
+            RpcResult<SimulatedBlock[]>.Error error => throw RpcErrorException.FromRpcError(error),
+            RpcResult<SimulatedBlock[]>.Null => throw new RpcNullResultException("eth_simulateV1")
+        };
+    }
+
+    private static SimulationBlockPayload CreateSimulationBlock(ITxInput input, in SimulateCallOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var call = new TransactionCall(
+            options.From, input.To, options.GasLimit,
+            options.GasPrice, options.MaxFeePerGas, options.MaxPriorityFeePerGas,
+            input.Value, input.Data, options.AccessList
+        );
+        return new SimulationBlockPayload([call], options.StateOverrides);
+    }
+
+    private static TxCallResult ReadSimulationResult(SimulatedCall call)
+    {
+        if(call.Status == 1 || call.Error is not { } error)
+        {
+            return new TxCallResult(call.Status == 1, call.ReturnData);
+        }
+
+        var result = TxCallResult.ParseFrom(new RpcResult<byte[]>.Error(error.Code, error.Message, error.Data));
+        return result.Data.IsEmpty
+            ? new TxCallResult(false, call.ReturnData)
+            : result;
     }
 
     public async Task<TxSubmissionResult> SendRawTransactionAsync(ReadOnlyMemory<byte> transaction, RpcRequestOptions requestOptions, CancellationToken cancellationToken)

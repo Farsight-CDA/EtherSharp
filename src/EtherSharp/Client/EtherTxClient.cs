@@ -92,6 +92,13 @@ internal sealed class EtherTxClient(EtherClient baseClient, TxSender sender) : I
         IEVMContract contract, byte[] slot, TargetHeight targetHeight, RpcRequestOptions requestOptions, CancellationToken cancellationToken
     ) => BaseClient.GetStorageAtAsync(contract, slot, targetHeight, requestOptions, cancellationToken);
 
+    Task<TxCallResult[]> IEtherClient.SimulateV1Async(
+        IReadOnlyList<(ITxInput Input, SimulateCallOptions Options)> calls,
+        TargetHeight parentBlock,
+        RpcRequestOptions requestOptions,
+        CancellationToken cancellationToken
+    ) => BaseClient.SimulateV1Async(calls, parentBlock, requestOptions, cancellationToken);
+
     TContract IEtherClient.Contract<TContract>(in Address address)
         => BaseClient.Contract<TContract>(in address);
 
