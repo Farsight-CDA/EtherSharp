@@ -3,6 +3,7 @@ using EtherSharp.Common.Extensions;
 using EtherSharp.Realtime;
 using EtherSharp.Realtime.Blocks;
 using EtherSharp.Realtime.Blocks.Subscription;
+using EtherSharp.RPC.Transport;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 
@@ -14,6 +15,7 @@ internal closed class NonceReadTrigger : IAsyncDisposable
         bool useNewHeads,
         TimeSpan pollInterval,
         TimeSpan minHeadSpacing,
+        RpcRequestOptions requestOptions,
         IBlocksModule blocksModule,
         ILogger? logger,
         CancellationToken cancellationToken
@@ -26,7 +28,7 @@ internal closed class NonceReadTrigger : IAsyncDisposable
 
         try
         {
-            var subscription = await blocksModule.SubscribeNewHeadsAsync(cancellationToken: cancellationToken);
+            var subscription = await blocksModule.SubscribeNewHeadsAsync(requestOptions, cancellationToken);
             return new NewHeads(subscription, minHeadSpacing);
         }
         catch(Exception ex) when(!cancellationToken.IsCancellationRequested)

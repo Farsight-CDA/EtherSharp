@@ -157,7 +157,7 @@ internal sealed partial class PollingTxConfirmationWatcher
         {
             ulong midBlock = lowBlock + ((highBlock - lowBlock) / 2);
             ulong midNonce = await _ethRpcModule.GetTransactionCountAsync(
-                slot.Sender, TargetHeight.Height(midBlock), cancellationToken: cancellationToken
+                slot.Sender, TargetHeight.Height(midBlock), _requestOptions, cancellationToken
             );
 
             if(midNonce <= slot.Nonce)
@@ -180,7 +180,7 @@ internal sealed partial class PollingTxConfirmationWatcher
         for(int attempt = 0; true; attempt++)
         {
             var block = await _ethRpcModule.GetFullBlockByNumberAsync(
-                TargetHeight.Height(blockNumber), cancellationToken: cancellationToken
+                TargetHeight.Height(blockNumber), _requestOptions, cancellationToken
             );
             if(block is not null || attempt == BLOCK_FETCH_RETRY_COUNT)
             {
@@ -213,7 +213,7 @@ internal sealed partial class PollingTxConfirmationWatcher
         {
             ulong probeBlock = observedBlock > distance ? observedBlock - distance : 0;
             ulong probeNonce = await _ethRpcModule.GetTransactionCountAsync(
-                slot.Sender, TargetHeight.Height(probeBlock), cancellationToken: cancellationToken
+                slot.Sender, TargetHeight.Height(probeBlock), _requestOptions, cancellationToken
             );
 
             if(probeNonce <= slot.Nonce)
@@ -247,7 +247,7 @@ internal sealed partial class PollingTxConfirmationWatcher
             for(int i = hashes.Length - 1; i >= 0; i--)
             {
                 var hash = hashes[i].Hash;
-                var tx = await _ethRpcModule.TransactionByHashAsync(in hash, cancellationToken: cancellationToken);
+                var tx = await _ethRpcModule.TransactionByHashAsync(in hash, _requestOptions, cancellationToken);
                 if(tx is not { BlockNumber: ulong blockNumber, BlockHash: Bytes32 blockHash })
                 {
                     continue;

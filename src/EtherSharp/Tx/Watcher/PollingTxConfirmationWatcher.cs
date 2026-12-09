@@ -1,6 +1,7 @@
 using EtherSharp.Common.Extensions;
 using EtherSharp.RPC;
 using EtherSharp.RPC.Modules.Eth;
+using EtherSharp.RPC.Transport;
 using EtherSharp.Types;
 using Microsoft.Extensions.Logging;
 
@@ -9,12 +10,14 @@ namespace EtherSharp.Tx.Watcher;
 internal sealed partial class PollingTxConfirmationWatcher(
     IEthRpcModule ethRpcModule,
     NonceWatcher nonceWatcher,
+    NonceWatcherOptions watcherOptions,
     RpcRetryOptions retryOptions,
     ILoggerFactory? loggerFactory = null
     ) : ITxConfirmationWatcher, IAsyncDisposable
 {
     private readonly IEthRpcModule _ethRpcModule = ethRpcModule;
     private readonly NonceWatcher _nonceWatcher = nonceWatcher;
+    private readonly RpcRequestOptions _requestOptions = watcherOptions.RequestOptions;
     private readonly ILogger<PollingTxConfirmationWatcher>? _logger = loggerFactory?.CreateLogger<PollingTxConfirmationWatcher>();
 
     private readonly RpcRetryOptions _retryOptions = retryOptions;

@@ -1,3 +1,5 @@
+using EtherSharp.RPC.Transport;
+
 namespace EtherSharp.Tx.Watcher;
 
 /// <summary>
@@ -19,6 +21,11 @@ public sealed class NonceWatcherOptions
     /// Minimum time between the starts of two reads triggered by new heads. Zero reads on every head.
     /// </summary>
     public TimeSpan MinHeadSpacing { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// Request options used for nonce reads, newHeads subscriptions, and confirmation lookups.
+    /// </summary>
+    public RpcRequestOptions RequestOptions { get; set; }
 
     internal void Validate(string paramName)
     {

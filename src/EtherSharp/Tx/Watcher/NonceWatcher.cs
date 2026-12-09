@@ -140,6 +140,7 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
                 _options.UseNewHeads && _transport.SupportsSubscriptions,
                 _options.PollInterval,
                 _options.MinHeadSpacing,
+                _options.RequestOptions,
                 _blocksModule,
                 _logger,
                 cancellationToken

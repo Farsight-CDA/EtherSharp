@@ -10,13 +10,9 @@ using System.Buffers.Binary;
 
 namespace EtherSharp.Tx.Watcher;
 
-/// <summary>
-/// Reads the block number and the first sender's nonce with one constructor <c>eth_call</c>,
-/// then the remaining nonces with <c>eth_getTransactionCount</c> at that block.
-/// </summary>
-public sealed class ConstructorCallNonceSource(
+internal sealed class ConstructorCallNonceSource(
     IEthRpcModule ethRpcModule,
-    RpcRequestOptions requestOptions = default,
+    NonceWatcherOptions options,
     ILogger<ConstructorCallNonceSource>? logger = null
 ) : NonceSource
 {
@@ -42,10 +38,9 @@ public sealed class ConstructorCallNonceSource(
     };
 
     private readonly IEthRpcModule _ethRpcModule = ethRpcModule ?? throw new ArgumentNullException(nameof(ethRpcModule));
-    private readonly RpcRequestOptions _requestOptions = requestOptions;
+    private readonly RpcRequestOptions _requestOptions = options.RequestOptions;
     private readonly ILogger<ConstructorCallNonceSource>? _logger = logger;
 
-    /// <inheritdoc/>
     public override async Task<Snapshot> ReadAsync(ReadOnlyMemory<Request> requests, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfZero(requests.Length);
