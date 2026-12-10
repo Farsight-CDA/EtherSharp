@@ -431,7 +431,7 @@ public readonly struct Bytes1 : IEquatable<Bytes1>, IComparable<Bytes1>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 0)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 0))));
         return result;
     }
 
@@ -447,7 +447,7 @@ public readonly struct Bytes1 : IEquatable<Bytes1>, IComparable<Bytes1>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 0)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 0))));
         return result;
     }
 
@@ -822,7 +822,7 @@ public readonly struct Bytes2 : IEquatable<Bytes2>, IComparable<Bytes2>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0))));
         return result;
     }
 
@@ -838,7 +838,7 @@ public readonly struct Bytes2 : IEquatable<Bytes2>, IComparable<Bytes2>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0))));
         return result;
     }
 
@@ -1225,8 +1225,8 @@ public readonly struct Bytes3 : IEquatable<Bytes3>, IComparable<Bytes3>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 2), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 2)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 2)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 2), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 2)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 2))));
         return result;
     }
 
@@ -1242,8 +1242,8 @@ public readonly struct Bytes3 : IEquatable<Bytes3>, IComparable<Bytes3>, IFixedB
         ref byte destination = ref Unsafe.AsRef(in result._bytes[0]);
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 2), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 2)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 2)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 0))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 2), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 2)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 2))));
         return result;
     }
 
@@ -2054,7 +2054,7 @@ public readonly struct Bytes5 : IEquatable<Bytes5>, IComparable<Bytes5>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 4)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 4)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 4)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 4))));
         return result;
     }
 
@@ -2071,7 +2071,7 @@ public readonly struct Bytes5 : IEquatable<Bytes5>, IComparable<Bytes5>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 4)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 4)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 4)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 4))));
         return result;
     }
 
@@ -2480,7 +2480,7 @@ public readonly struct Bytes6 : IEquatable<Bytes6>, IComparable<Bytes6>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 4)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 4)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 4)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 4))));
         return result;
     }
 
@@ -2497,7 +2497,7 @@ public readonly struct Bytes6 : IEquatable<Bytes6>, IComparable<Bytes6>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 4)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 4)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 4), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 4)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 4))));
         return result;
     }
 
@@ -3699,7 +3699,7 @@ public readonly struct Bytes9 : IEquatable<Bytes9>, IComparable<Bytes9>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 8)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 8))));
         return result;
     }
 
@@ -3716,7 +3716,7 @@ public readonly struct Bytes9 : IEquatable<Bytes9>, IComparable<Bytes9>, IFixedB
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 8)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 8))));
         return result;
     }
 
@@ -4102,7 +4102,7 @@ public readonly struct Bytes10 : IEquatable<Bytes10>, IComparable<Bytes10>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8))));
         return result;
     }
 
@@ -4119,7 +4119,7 @@ public readonly struct Bytes10 : IEquatable<Bytes10>, IComparable<Bytes10>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8))));
         return result;
     }
 
@@ -4512,8 +4512,8 @@ public readonly struct Bytes11 : IEquatable<Bytes11>, IComparable<Bytes11>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 10), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 10)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 10)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 10), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 10)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 10))));
         return result;
     }
 
@@ -4530,8 +4530,8 @@ public readonly struct Bytes11 : IEquatable<Bytes11>, IComparable<Bytes11>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 10), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 10)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 10)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 8), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 8)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 8))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 10), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 10)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 10))));
         return result;
     }
 
@@ -7047,7 +7047,7 @@ public readonly struct Bytes17 : IEquatable<Bytes17>, IComparable<Bytes17>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 16)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 16))));
         return result;
     }
 
@@ -7064,7 +7064,7 @@ public readonly struct Bytes17 : IEquatable<Bytes17>, IComparable<Bytes17>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 16)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 16))));
         return result;
     }
 
@@ -7473,7 +7473,7 @@ public readonly struct Bytes18 : IEquatable<Bytes18>, IComparable<Bytes18>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16))));
         return result;
     }
 
@@ -7490,7 +7490,7 @@ public readonly struct Bytes18 : IEquatable<Bytes18>, IComparable<Bytes18>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16))));
         return result;
     }
 
@@ -7906,8 +7906,8 @@ public readonly struct Bytes19 : IEquatable<Bytes19>, IComparable<Bytes19>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 18), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 18)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 18)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 18), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 18)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 18))));
         return result;
     }
 
@@ -7924,8 +7924,8 @@ public readonly struct Bytes19 : IEquatable<Bytes19>, IComparable<Bytes19>, IFix
         ref byte leftSource = ref Unsafe.AsRef(in left._bytes[0]);
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 18), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 18)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 18)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 16))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 18), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 18)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 18))));
         return result;
     }
 
@@ -8796,7 +8796,7 @@ public readonly struct Bytes21 : IEquatable<Bytes21>, IComparable<Bytes21>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 20)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 20))));
         return result;
     }
 
@@ -8814,7 +8814,7 @@ public readonly struct Bytes21 : IEquatable<Bytes21>, IComparable<Bytes21>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 20)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 20))));
         return result;
     }
 
@@ -9252,7 +9252,7 @@ public readonly struct Bytes22 : IEquatable<Bytes22>, IComparable<Bytes22>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20))));
         return result;
     }
 
@@ -9270,7 +9270,7 @@ public readonly struct Bytes22 : IEquatable<Bytes22>, IComparable<Bytes22>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20))));
         return result;
     }
 
@@ -9715,8 +9715,8 @@ public readonly struct Bytes23 : IEquatable<Bytes23>, IComparable<Bytes23>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) | Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) | Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 22), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 22)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 22)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) | Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 22), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 22)) | Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 22))));
         return result;
     }
 
@@ -9734,8 +9734,8 @@ public readonly struct Bytes23 : IEquatable<Bytes23>, IComparable<Bytes23>, IFix
         ref byte rightSource = ref Unsafe.AsRef(in right._bytes[0]);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 0), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref leftSource, 0)) & Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref rightSource, 0)));
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 16), Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref leftSource, 16)) & Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref rightSource, 16)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20)));
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 22), Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 22)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 22)));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 20), (ushort) (Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref leftSource, 20)) & Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref rightSource, 20))));
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, 22), (byte) (Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref leftSource, 22)) & Unsafe.ReadUnaligned<byte>(ref Unsafe.Add(ref rightSource, 22))));
         return result;
     }
 

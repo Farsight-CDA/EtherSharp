@@ -690,7 +690,19 @@ private static string BuildBitwiseOperationLines(int length, string operation)
 }
 
 private static string BuildBitwiseWriteLine(int offset, string storageType, string operation)
-    => $"        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, {offset}), Unsafe.ReadUnaligned<{storageType}>(ref Unsafe.Add(ref leftSource, {offset})) {operation} Unsafe.ReadUnaligned<{storageType}>(ref Unsafe.Add(ref rightSource, {offset})));";
+{
+    string left = $"Unsafe.ReadUnaligned<{storageType}>(ref Unsafe.Add(ref leftSource, {offset}))";
+    string right = $"Unsafe.ReadUnaligned<{storageType}>(ref Unsafe.Add(ref rightSource, {offset}))";
+    string value = $"{left} {operation} {right}";
+
+    // Narrow operands are promoted to int; write only the original storage width.
+    if(storageType is "byte" or "ushort")
+    {
+        value = $"({storageType}) ({value})";
+    }
+
+    return $"        Unsafe.WriteUnaligned(ref Unsafe.Add(ref destination, {offset}), {value});";
+}
 
 private static string GetBitwiseStorageType(int width)
     => width switch
