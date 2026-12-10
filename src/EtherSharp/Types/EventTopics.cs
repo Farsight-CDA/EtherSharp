@@ -1,4 +1,5 @@
 using EtherSharp.Common.Converters.Json;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 
@@ -129,6 +130,77 @@ public readonly struct EventTopics : IEquatable<EventTopics>
             3 => Topic3.Span,
             _ => throw new ArgumentOutOfRangeException(nameof(index), index, "EVM topic index must be between 0 and 3."),
         };
+
+    /// <summary>
+    /// Creates the narrowest topic conditions matching every log any of the provided conditions match.
+    /// </summary>
+    /// <remarks>
+    /// Slots configured by all conditions allow the union of their values. The result can match additional logs.
+    /// </remarks>
+    /// <param name="topics">Topic conditions to cover.</param>
+    [OverloadResolutionPriority(1)]
+    public static EventTopics Cover(params ReadOnlySpan<EventTopics> topics)
+        => topics.IsEmpty
+            ? throw new ArgumentException("At least one topic condition is required.", nameof(topics))
+            : new EventTopics(
+                CoverSlot(topics, 0),
+                CoverSlot(topics, 1),
+                CoverSlot(topics, 2),
+                CoverSlot(topics, 3)
+            );
+
+    /// <inheritdoc cref="Cover(ReadOnlySpan{EventTopics})"/>
+    public static EventTopics Cover(IEnumerable<EventTopics> topics)
+        => Cover([.. topics]);
+
+    private static ReadOnlyMemory<Bytes32> CoverSlot(ReadOnlySpan<EventTopics> topics, int index)
+    {
+        int valueCount = 0;
+        foreach(var condition in topics)
+        {
+            int slotLength = condition[index].Length;
+            if(slotLength == 0)
+            {
+                return default;
+            }
+
+            valueCount += slotLength;
+        }
+
+        var values = new Bytes32[valueCount];
+        int offset = 0;
+        foreach(var condition in topics)
+        {
+            var slot = condition[index];
+            slot.CopyTo(values.AsSpan(offset));
+            offset += slot.Length;
+        }
+
+        return FilterNormalization.Normalize(values);
+    }
+
+    /// <summary>
+    /// Gets whether a log with the provided topics satisfies these conditions, like node-side filtering.
+    /// </summary>
+    /// <param name="topics">Topics of the log.</param>
+    public bool Matches(ReadOnlySpan<Bytes32> topics)
+    {
+        for(int i = 0; i < MAX_TOPIC_COUNT; i++)
+        {
+            var allowed = this[i];
+            if(allowed.IsEmpty)
+            {
+                continue;
+            }
+
+            if(i >= topics.Length || !allowed.Contains(topics[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <inheritdoc/>
     public bool Equals(EventTopics other)
