@@ -1,4 +1,5 @@
 using EtherSharp.ABI;
+using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
@@ -86,7 +87,11 @@ public static partial class SolidityErrors
         /// <returns><see langword="true" /> when the selector matches and the error was decoded; otherwise <see langword="false" />.</returns>
         public static bool TryDecode(ReadOnlyMemory<byte> errorData, [MaybeNullWhen(false)] out Error parsedError)
         {
-            if(!IsMatchingSelector(errorData.Span))
+            // Error(string) has one offset word followed by the string length and UTF-8 bytes.
+            var data = errorData.Span;
+            if(data.Length < 68 || !IsMatchingSelector(data)
+                || BinaryPrimitives.ReadUInt256BigEndian(data[4..36]) != 32
+                || BinaryPrimitives.ReadUInt256BigEndian(data[36..68]) > (uint) (data.Length - 68))
             {
                 parsedError = null;
                 return false;

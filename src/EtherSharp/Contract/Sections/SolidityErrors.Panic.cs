@@ -76,7 +76,7 @@ public static partial class SolidityErrors
         /// <returns><see langword="true" /> when the selector matches and the panic was decoded; otherwise <see langword="false" />.</returns>
         public static bool TryDecode(ReadOnlyMemory<byte> errorData, [MaybeNullWhen(false)] out Panic parsedError)
         {
-            if(!IsMatchingSelector(errorData.Span))
+            if(errorData.Length < 36 || !IsMatchingSelector(errorData.Span))
             {
                 parsedError = null;
                 return false;
