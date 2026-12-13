@@ -7,7 +7,8 @@ public readonly record struct InterpreterForkOptions
 {
     /// <summary>
     /// The execution gas budget for calls executed or simulated by this fork's interpreters.
-    /// Defaults to the block context's gas limit when unspecified.
+    /// Defaults to the block context's gas limit when unspecified. Calls throw
+    /// <see cref="InvalidOperationException"/> if the resulting limit is zero.
     /// </summary>
     /// <remarks>
     /// Does not change the block gas limit exposed by <c>GASLIMIT</c> or the gas limit of explicit transactions.

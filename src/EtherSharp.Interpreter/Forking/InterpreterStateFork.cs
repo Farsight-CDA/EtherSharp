@@ -16,13 +16,21 @@ public sealed partial class InterpreterStateFork(
 )
 {
     private readonly IInterpreterDataProvider _dataProvider = dataProvider ?? throw new ArgumentNullException(nameof(dataProvider));
+    private readonly ulong? _callGasLimit = options.CallGasLimit;
     private readonly Lock _lock = new();
 
     internal InterpreterStateCache Cache { get; } = new(options.InitialState);
-    internal ulong? CallGasLimit { get; } = options.CallGasLimit;
 
     /// <summary>The block context shared by this fork's interpreters.</summary>
     public InterpreterContext Context { get; } = context ?? throw new ArgumentNullException(nameof(context));
+
+    internal ulong GetCallGasLimit()
+    {
+        ulong gasLimit = _callGasLimit ?? (ulong) Context.GasLimit;
+        return gasLimit == 0
+            ? throw new InvalidOperationException("The interpreter call gas limit is zero. Set InterpreterForkOptions.CallGasLimit to a positive value.")
+            : gasLimit;
+    }
 
     /// <summary>
     /// Creates an independent interpreter over this state fork.
