@@ -28,7 +28,7 @@
 	<ItemGroup>
 		<PackageReference Include="Keysmith.Net" Version="2.0.0" />
 		<PackageReference Include="Keysmith.Net.Secp256k1" Version="2.0.0" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
 	</ItemGroup>
 
 	<ItemGroup>
