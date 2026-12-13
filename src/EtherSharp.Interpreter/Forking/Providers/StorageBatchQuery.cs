@@ -1,5 +1,6 @@
 using EtherSharp.Common.Exceptions;
 using EtherSharp.Contract;
+using EtherSharp.Numerics;
 using EtherSharp.Query;
 using EtherSharp.Tx;
 using EtherSharp.Types;
@@ -9,20 +10,21 @@ namespace EtherSharp.Interpreter.Forking.Providers;
 
 internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
 {
-    public readonly record struct Group(Address Account, Bytes32[] Keys, int PrefetchCount);
+    public readonly record struct Read(HostRequest.Storage Slot, bool Prefetch);
 
-    private const int GROUP_HEADER_LENGTH = Address.BYTES_LENGTH + (2 * sizeof(int));
-    private const int READ_STORAGE_LENGTH = 1 + Bytes32.BYTE_LENGTH;
+    private const int READ_LENGTH = Address.BYTES_LENGTH + 1 + Bytes32.BYTE_LENGTH;
     private static readonly AccountOverride _delegate = new AccountOverride(code: IQuerierDelegate.Code.Runtime.ByteCode);
 
-    private readonly List<Group> _groups;
+    private readonly List<Read> _reads;
+    private readonly byte _distance;
     private readonly IQuery<List<InterpreterDataResult>> _query;
 
     int IQuery.OperationCount => _query.OperationCount;
 
-    public StorageBatchQuery(List<Group> groups)
+    public StorageBatchQuery(List<Read> reads, byte distance)
     {
-        _groups = groups;
+        _reads = reads;
+        _distance = distance;
         _query = IQuery.FlashCall(
             IInterpreterDataProviderContract.Code.Runtime,
             IFlashCall.ForRawFlashCall(0, Encode(), Decode)
@@ -33,9 +35,9 @@ internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
     {
         // The delegate calls inside the flash call aren't visible to the Querier trimmer.
         plan.AddRequirements(null, null, true, [QueryOperationId.ReadStorage]);
-        foreach(var group in _groups)
+        foreach(var read in _reads)
         {
-            plan.AddStateOverride(group.Account, _delegate);
+            plan.AddStateOverride(read.Slot.Address, _delegate);
         }
         plan.Add(_query);
     }
@@ -44,32 +46,18 @@ internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
         params scoped ReadOnlySpan<ReadOnlyMemory<byte>> queryResults
     ) => _query.ReadResultFrom(queryResults);
 
+    // See InterpreterDataProvider.yul for the packed request and response layouts.
     private byte[] Encode()
     {
-        int length = 0;
-        foreach(var group in _groups)
+        byte[] data = new byte[checked(1 + (_reads.Count * READ_LENGTH))];
+        data[0] = _distance;
+        var buffer = data.AsSpan(1);
+        foreach(var (slot, prefetch) in _reads)
         {
-            length = checked(length + GROUP_HEADER_LENGTH
-                + IQuerierDelegate.Functions.Query.GetCallDataLength(group.Keys.Length * READ_STORAGE_LENGTH));
-        }
-
-        byte[] data = new byte[length];
-        var buffer = data.AsSpan();
-        foreach(var (account, keys, prefetchCount) in _groups)
-        {
-            account.CopyTo(buffer);
-            BinaryPrimitives.WriteInt32BigEndian(buffer[Address.BYTES_LENGTH..], keys.Length);
-            BinaryPrimitives.WriteInt32BigEndian(buffer[(Address.BYTES_LENGTH + sizeof(int))..], prefetchCount);
-            buffer = buffer[GROUP_HEADER_LENGTH..];
-
-            var operations = new IQueryOperation[keys.Length];
-            for(int i = 0; i < keys.Length; i++)
-            {
-                operations[i] = (IQueryOperation) IQuery.ReadStorage(keys[i]);
-            }
-            int size = IQuerierDelegate.Functions.Query.GetCallDataLength(keys.Length * READ_STORAGE_LENGTH);
-            IQuerierDelegate.Functions.Query.Encode(buffer[..size], operations, default);
-            buffer = buffer[size..];
+            slot.Address.CopyTo(buffer);
+            buffer[Address.BYTES_LENGTH] = prefetch ? (byte) 1 : (byte) 0;
+            slot.Key.CopyTo(buffer[(Address.BYTES_LENGTH + 1)..]);
+            buffer = buffer[READ_LENGTH..];
         }
         return data;
     }
@@ -77,33 +65,53 @@ internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
     private List<InterpreterDataResult> Decode(ReadOnlyMemory<byte> data)
     {
         List<InterpreterDataResult> results = [];
+        List<EVMRuntimeCode> runtimes = [];
         var buffer = data;
-        foreach(var (account, keys, prefetchCount) in _groups)
+        foreach(var (slot, prefetch) in _reads)
         {
-            var values = buffer.Span[..(keys.Length * Bytes32.BYTE_LENGTH)];
-            buffer = buffer[values.Length..];
-            for(int i = 0; i < keys.Length; i++)
+            var first = ReadWord(ref buffer);
+            results.Add(new InterpreterDataResult.Storage(slot.Address, slot.Key, first));
+            for(int offset = 1; offset <= _distance; offset++)
             {
-                var value = Bytes32.FromBytes(values.Slice(i * Bytes32.BYTE_LENGTH, Bytes32.BYTE_LENGTH));
-                results.Add(new InterpreterDataResult.Storage(account, keys[i], value));
-                if(i >= prefetchCount)
-                {
-                    continue;
-                }
+                var key = (Bytes32) unchecked((UInt256) slot.Key + (uint) offset);
+                results.Add(new InterpreterDataResult.Storage(slot.Address, key, ReadWord(ref buffer)));
+            }
 
-                int length = BinaryPrimitives.ReadInt32BigEndian(buffer.Span);
-                buffer = buffer[sizeof(int)..];
-                if(length == -1)
-                {
-                    continue;
-                }
-                results.Add(new InterpreterDataResult.Code(Address.FromRightAligned(value), new EVMRuntimeCode(buffer[..length])));
-                buffer = buffer[length..];
+            if(prefetch && ReadCode(ref buffer, runtimes) is { } code)
+            {
+                results.Add(new InterpreterDataResult.Code(Address.FromRightAligned(first), code));
             }
         }
 
         return !buffer.IsEmpty
             ? throw new CallParsingException.RemainingReturnDataException(data, data.Length - buffer.Length)
             : results;
+    }
+
+    private static Bytes32 ReadWord(ref ReadOnlyMemory<byte> buffer)
+    {
+        var value = Bytes32.FromBytes(buffer.Span[..Bytes32.BYTE_LENGTH]);
+        buffer = buffer[Bytes32.BYTE_LENGTH..];
+        return value;
+    }
+
+    private static EVMRuntimeCode? ReadCode(ref ReadOnlyMemory<byte> buffer, List<EVMRuntimeCode> runtimes)
+    {
+        int length = BinaryPrimitives.ReadInt32BigEndian(buffer.Span);
+        buffer = buffer[sizeof(int)..];
+        switch(length)
+        {
+            case 0:
+                return EVMRuntimeCode.Empty;
+            case -1:
+                return null;
+            case < -1:
+                return runtimes[-2 - length];
+        }
+
+        var code = new EVMRuntimeCode(buffer[..length]);
+        buffer = buffer[length..];
+        runtimes.Add(code);
+        return code;
     }
 }

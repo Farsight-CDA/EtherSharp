@@ -5,6 +5,7 @@ public readonly record struct InterpreterDataProviderOptions
 {
     /// <summary>
     /// The number of subsequent storage slots to fetch alongside each requested slot, from zero to 255.
+    /// These additional slots do not trigger code prefetching.
     /// Defaults to zero (disabled).
     /// </summary>
     public byte ForwardPrefetchDistance { get; init; }

@@ -1,7 +1,6 @@
 using EtherSharp.Client;
 using EtherSharp.Client.Modules.Query;
 using EtherSharp.Interpreter.Runtime;
-using EtherSharp.Numerics;
 using EtherSharp.Query;
 using EtherSharp.RPC.Transport;
 using EtherSharp.Tx;
@@ -81,7 +80,7 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
         }
 
         List<IQuery<List<InterpreterDataResult>>> batch = [];
-        List<StorageBatchQuery.Group> storageGroups = [];
+        List<StorageBatchQuery.Read> storageReads = [];
         List<Address> nonceFallbacks = [];
 
         foreach(var (address, group) in requestsByAddress)
@@ -91,8 +90,6 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
                 HostRequest.Code or HostRequest.CodeHash or HostRequest.PrecompileCall
             );
             var queries = new QueryBuilder<InterpreterDataResult[]>();
-            HashSet<Bytes32> storageKeys = [];
-            HashSet<Bytes32> codeKeys = [];
             foreach(var request in group)
             {
                 switch(request)
@@ -121,20 +118,9 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
                             continue;
                         }
 
-                        if(_storageCodePrefetchMode == StorageCodePrefetchMode.Full
-                            || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy
-                                && ProxyUtils.CodeStorageSlots.Contains(slot.Key)))
-                        {
-                            codeKeys.Add(slot.Key);
-                        }
-
-                        var key = (UInt256) slot.Key;
-                        for(int offset = 0; offset <= _forwardPrefetchDistance; offset++)
-                        {
-                            storageKeys.Add((Bytes32) key);
-                            key = unchecked(key + UInt256.One);
-                        }
-
+                        bool prefetch = _storageCodePrefetchMode == StorageCodePrefetchMode.Full
+                            || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy && ProxyUtils.CodeStorageSlots.Contains(slot.Key));
+                        storageReads.Add(new StorageBatchQuery.Read(slot, prefetch));
                         break;
                     case HostRequest.Nonce nonce:
                         if(_nonceProbeMisses.Contains(nonce.Address))
@@ -190,23 +176,6 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
                 }
             }
 
-            if(codeKeys.Count != 0)
-            {
-                // Explicit requests take precedence over overlapping forward-prefetched slots.
-                storageKeys.ExceptWith(codeKeys);
-                storageGroups.Add(new StorageBatchQuery.Group(address, [.. codeKeys, .. storageKeys], codeKeys.Count));
-            }
-            else
-            {
-                foreach(var key in storageKeys)
-                {
-                    queries.AddQuery(
-                        IQuery.ReadStorage(key),
-                        value => [new InterpreterDataResult.Storage(address, key, value)]
-                    );
-                }
-            }
-
             if(queries.Queries.Count != 0)
             {
                 var query = requiresOriginalCode ? queries : IQuery.WithCaller(address, queries);
@@ -214,9 +183,9 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
             }
         }
 
-        if(storageGroups.Count != 0)
+        if(storageReads.Count != 0)
         {
-            batch.Add(new StorageBatchQuery(storageGroups));
+            batch.Add(new StorageBatchQuery(storageReads, _forwardPrefetchDistance));
         }
 
         List<InterpreterDataResult> resolved = [];
