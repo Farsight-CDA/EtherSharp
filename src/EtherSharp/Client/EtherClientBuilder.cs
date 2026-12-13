@@ -120,14 +120,11 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     /// <returns></returns>
     public static EtherClientBuilder CreateForHttpRpc(
         Uri rpcUri, HttpMessageHandler? httpMessageHandler = null
-    )
+    ) => new EtherClientBuilder()
     {
-        return new EtherClientBuilder()
-        {
-            _transportRegistration = provider =>
-                new HttpJsonRpcTransport(rpcUri, provider, httpMessageHandler: httpMessageHandler)
-        };
-    }
+        _transportRegistration = provider =>
+            new HttpJsonRpcTransport(rpcUri, provider, httpMessageHandler: httpMessageHandler)
+    };
 
     /// <summary>
     /// Configures the RPC transport.

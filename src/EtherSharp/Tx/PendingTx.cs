@@ -174,6 +174,19 @@ internal sealed class PendingTx<TTransaction, TTxParams, TTxGasParams> : IPendin
         }
     }
 
+    public async Task<TxInclusionCheckResult> WaitForInclusionCheckAsync(
+        ulong minBlockNumber = 0,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        _sender.ThrowIfDisposed();
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            _disposalCts.Token, _sender.DisposalToken, cancellationToken
+        );
+        return await _watch.WaitForInclusionCheckAsync(minBlockNumber, linkedCts.Token);
+    }
+
     public async Task<TxWatchResult> WaitForInclusionAsync(
         CancellationToken cancellationToken = default
     )

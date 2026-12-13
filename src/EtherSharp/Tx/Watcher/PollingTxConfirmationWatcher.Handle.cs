@@ -27,6 +27,9 @@ internal sealed partial class PollingTxConfirmationWatcher
 
         private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
         private Task _runTask = Task.CompletedTask;
+        private ulong? _pendingAtBlock;
+        private TaskCompletionSource? _checkChanged;
+        private ulong _minCheckBlock = UInt64.MaxValue;
 
         public void Start(Func<CancellationToken, Task> run)
             => _runTask = Task.Run(() => run(_cancellation.Token));
@@ -36,6 +39,49 @@ internal sealed partial class PollingTxConfirmationWatcher
             // Flags the token synchronously but runs its callbacks on the thread pool, so this is safe under the lock.
             _ = _cancellation.CancelAsync();
             return _runTask;
+        }
+
+        public void SetPendingBlock(ulong? blockNumber)
+        {
+            using var scope = Watcher._stateLock.EnterScope();
+            _pendingAtBlock = blockNumber;
+            if(blockNumber >= _minCheckBlock)
+            {
+                _checkChanged?.SetResult();
+                _checkChanged = null;
+                _minCheckBlock = UInt64.MaxValue;
+            }
+        }
+
+        public async Task<TxInclusionCheckResult> WaitForInclusionCheckAsync(
+            Task<TxWatchResult> resolution, ulong minBlockNumber, CancellationToken cancellationToken
+        )
+        {
+            while(true)
+            {
+                Task changed;
+                lock(Watcher._stateLock)
+                {
+                    if(resolution.IsCompleted)
+                    {
+                        break;
+                    }
+
+                    if(_pendingAtBlock is { } block && block >= minBlockNumber)
+                    {
+                        return new TxInclusionCheckResult.Pending(block);
+                    }
+
+                    // Share one signal across heights and handles. Each waiter rechecks its own outcome on wakeup.
+                    _minCheckBlock = Math.Min(_minCheckBlock, minBlockNumber);
+                    _checkChanged ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    changed = _checkChanged.Task;
+                }
+
+                _ = await Task.WhenAny(changed, resolution).WaitAsync(cancellationToken);
+            }
+
+            return new TxInclusionCheckResult.Resolved(await resolution);
         }
 
         public bool TryAddHash(TxWatchHandle handle, in Bytes32 txHash)
@@ -200,6 +246,10 @@ internal sealed partial class PollingTxConfirmationWatcher
 
         bool ITxWatch.TryRemoveHash(in Bytes32 txHash)
             => slot.TryRemoveHash(this, in txHash);
+
+        Task<TxInclusionCheckResult> ITxWatch.WaitForInclusionCheckAsync(
+            ulong minBlockNumber, CancellationToken cancellationToken
+        ) => slot.WaitForInclusionCheckAsync(_tcs.Task, minBlockNumber, cancellationToken);
 
         Task<TxWatchResult> ITxWatch.WaitAsync(CancellationToken cancellationToken)
             => _tcs.Task.WaitAsync(cancellationToken);

@@ -33,9 +33,17 @@ internal sealed partial class PollingTxConfirmationWatcher
                 highestUnusedBlock = highestUnusedBlock is { } prev
                     ? Math.Max(prev, unusedBlock)
                     : unusedBlock;
+
+                if(!observation.IsIntermediate)
+                {
+                    slot.SetPendingBlock(observation.BlockNumber);
+                }
+
                 continue;
             }
 
+            // A previous pending observation is no longer valid while we locate the consuming transaction.
+            slot.SetPendingBlock(null);
             return (highestUnusedBlock, observation.BlockNumber);
         }
 

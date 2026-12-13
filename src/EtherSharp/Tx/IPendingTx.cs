@@ -40,8 +40,18 @@ public interface IPendingTx : IAsyncDisposable
     );
 
     /// <summary>
+    /// Waits for an inclusion check on this transaction's nonce slot.
+    /// </summary>
+    /// <param name="minBlockNumber">Minimum block number for a pending result.</param>
+    /// <param name="cancellationToken">Token used to cancel waiting.</param>
+    /// <returns>The inclusion outcome or the latest block at which the nonce was unused.</returns>
+    public Task<TxInclusionCheckResult> WaitForInclusionCheckAsync(
+        ulong minBlockNumber = 0,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Waits for this transaction's nonce slot to resolve on-chain as confirmed or replaced.
-    /// Cancelling <paramref name="cancellationToken"/> only cancels this wait operation.
     /// </summary>
     /// <param name="cancellationToken">Token used to cancel waiting.</param>
     /// <returns>The inclusion outcome for this transaction's nonce slot.</returns>
@@ -51,7 +61,6 @@ public interface IPendingTx : IAsyncDisposable
 
     /// <summary>
     /// Waits up to <paramref name="timeout"/> for this transaction's nonce slot to resolve on-chain as confirmed or replaced.
-    /// Timing out or cancelling <paramref name="cancellationToken"/> only ends this wait operation.
     /// </summary>
     /// <param name="timeout">Maximum duration to wait before returning <see langword="null"/>.</param>
     /// <param name="cancellationToken">Token used to cancel waiting.</param>
@@ -65,7 +74,6 @@ public interface IPendingTx : IAsyncDisposable
 
     /// <summary>
     /// Waits for inclusion and, if one of this transaction's submissions was included, fetches its receipt.
-    /// Cancelling <paramref name="cancellationToken"/> only cancels this wait operation.
     /// </summary>
     /// <param name="requestOptions">Transport-specific request options used when fetching the receipt.</param>
     /// <param name="cancellationToken">Token used to cancel waiting or receipt retrieval.</param>
@@ -77,7 +85,6 @@ public interface IPendingTx : IAsyncDisposable
 
     /// <summary>
     /// Waits up to <paramref name="timeout"/> for inclusion and, if one of this transaction's submissions was included, fetches its receipt.
-    /// Timing out or cancelling <paramref name="cancellationToken"/> only ends this wait operation.
     /// </summary>
     /// <param name="timeout">Maximum duration to wait before returning <see langword="null"/>.</param>
     /// <param name="requestOptions">Transport-specific request options used when fetching the receipt.</param>

@@ -39,6 +39,19 @@ public interface ITxWatch : IDisposable
     public bool TryRemoveHash(in Bytes32 txHash);
 
     /// <summary>
+    /// Waits for an inclusion check on the watched <c>(sender, nonce)</c> slot.
+    /// </summary>
+    /// <param name="minBlockNumber">Minimum block number for a pending result.</param>
+    /// <param name="cancellationToken">
+    /// Token that cancels only this wait operation; the underlying watch remains active until resolved or disposed.
+    /// </param>
+    /// <returns>The resolution outcome or the latest block at which the nonce was unused.</returns>
+    public Task<TxInclusionCheckResult> WaitForInclusionCheckAsync(
+        ulong minBlockNumber = 0,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Waits for the watched <c>(sender, nonce)</c> slot to resolve.
     /// </summary>
     /// <param name="cancellationToken">
