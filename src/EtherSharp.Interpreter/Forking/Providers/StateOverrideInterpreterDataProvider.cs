@@ -81,6 +81,7 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
         }
 
         List<IQuery<List<InterpreterDataResult>>> batch = [];
+        List<StorageBatchQuery.Group> storageGroups = [];
         List<Address> nonceFallbacks = [];
 
         foreach(var (address, group) in requestsByAddress)
@@ -91,7 +92,7 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
             );
             var queries = new QueryBuilder<InterpreterDataResult[]>();
             HashSet<Bytes32> storageKeys = [];
-            bool usesDataProviderUtilities = false;
+            HashSet<Bytes32> codeKeys = [];
             foreach(var request in group)
             {
                 switch(request)
@@ -120,32 +121,18 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
                             continue;
                         }
 
+                        if(_storageCodePrefetchMode == StorageCodePrefetchMode.Full
+                            || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy
+                                && ProxyUtils.CodeStorageSlots.Contains(slot.Key)))
+                        {
+                            codeKeys.Add(slot.Key);
+                        }
+
                         var key = (UInt256) slot.Key;
                         for(int offset = 0; offset <= _forwardPrefetchDistance; offset++)
                         {
-                            var storageKey = (Bytes32) key;
+                            storageKeys.Add((Bytes32) key);
                             key = unchecked(key + UInt256.One);
-                            if(!storageKeys.Add(storageKey))
-                            {
-                                continue;
-                            }
-
-                            bool shouldPrefetchCode = offset == 0
-                                && (_storageCodePrefetchMode == StorageCodePrefetchMode.Full
-                                    || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy
-                                        && ProxyUtils.CodeStorageSlots.Contains(storageKey)));
-
-                            if(!shouldPrefetchCode)
-                            {
-                                queries.AddQuery(
-                                    IQuery.ReadStorage(storageKey),
-                                    value => [new InterpreterDataResult.Storage(slot.Address, storageKey, value)]
-                                );
-                                continue;
-                            }
-
-                            usesDataProviderUtilities = true;
-                            queries.AddQuery(IQuery.ReadStorageAndReferencedCode(slot.Address, storageKey));
                         }
 
                         break;
@@ -203,21 +190,33 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
                 }
             }
 
+            if(codeKeys.Count != 0)
+            {
+                // Explicit requests take precedence over overlapping forward-prefetched slots.
+                storageKeys.ExceptWith(codeKeys);
+                storageGroups.Add(new StorageBatchQuery.Group(address, [.. codeKeys, .. storageKeys], codeKeys.Count));
+            }
+            else
+            {
+                foreach(var key in storageKeys)
+                {
+                    queries.AddQuery(
+                        IQuery.ReadStorage(key),
+                        value => [new InterpreterDataResult.Storage(address, key, value)]
+                    );
+                }
+            }
+
             if(queries.Queries.Count != 0)
             {
-                batch.Add(
-                    (requiresOriginalCode
-                        ? queries
-                        : usesDataProviderUtilities
-                            ? IQuery.WithCaller(
-                                address,
-                                queries,
-                                IInterpreterDataProviderContract.Code.Runtime
-                            )
-                            : IQuery.WithCaller(address, queries))
-                    .Map(static results => results.SelectMany(static result => result).ToList())
-                );
+                var query = requiresOriginalCode ? queries : IQuery.WithCaller(address, queries);
+                batch.Add(query.Map(static results => results.SelectMany(static result => result).ToList()));
             }
+        }
+
+        if(storageGroups.Count != 0)
+        {
+            batch.Add(new StorageBatchQuery(storageGroups));
         }
 
         List<InterpreterDataResult> resolved = [];

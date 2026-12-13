@@ -1,63 +1,6 @@
 using EtherSharp.Contract;
-using EtherSharp.Crypto;
-using EtherSharp.Numerics;
-using EtherSharp.Tx;
-using EtherSharp.Types;
-using System.Buffers.Binary;
 
 namespace EtherSharp.Interpreter.Forking.Providers;
 
-[Bytecode(runtimeCode: "0x5f3560e01c63772ceff3146011575f80fd5b602360043554805f525f813b9283928360e81b6020523c6023015ff3")]
-internal partial interface IInterpreterDataProviderContract : IEVMContract
-{
-    private const int STORAGE_AND_CODE_HEADER_LENGTH = Bytes32.BYTE_LENGTH + 3;
-
-    public readonly record struct StorageAndReferencedCode(
-        Bytes32 Value,
-        ReadOnlyMemory<byte> Code
-    );
-
-    public partial class Functions
-    {
-        public static class ReadStorageAndReferencedCode
-        {
-            private static Bytes4 Selector { get; } = Bytes4.FromBytes(
-                Keccak256.HashData("readStorageAndReferencedCode(bytes32)"u8)
-                    .DangerousGetReadOnlySpan()[..Bytes4.BYTE_LENGTH]
-            );
-
-            public static IContractCall<StorageAndReferencedCode> Create(
-                Address contractAddress,
-                Bytes32 slot
-            )
-            {
-                byte[] input = new byte[Bytes4.BYTE_LENGTH + Bytes32.BYTE_LENGTH];
-                Selector.CopyTo(input);
-                slot.CopyTo(input.AsSpan(Bytes4.BYTE_LENGTH));
-                return IContractCall.ForRawContractCall(
-                    contractAddress,
-                    UInt256.Zero,
-                    input,
-                    Decode
-                );
-            }
-
-            private static StorageAndReferencedCode Decode(ReadOnlyMemory<byte> result)
-            {
-                var value = Bytes32.FromBytes(result.Span[..Bytes32.BYTE_LENGTH]);
-                int codeLength = ReadCodeLength(result.Span);
-                return new StorageAndReferencedCode(
-                    value,
-                    result.Slice(STORAGE_AND_CODE_HEADER_LENGTH, codeLength)
-                );
-            }
-
-            private static int ReadCodeLength(ReadOnlySpan<byte> result)
-            {
-                Span<byte> lengthBuffer = stackalloc byte[4];
-                result.Slice(Bytes32.BYTE_LENGTH, 3).CopyTo(lengthBuffer[1..]);
-                return (int) BinaryPrimitives.ReadUInt32BigEndian(lengthBuffer);
-            }
-        }
-    }
-}
+[Bytecode(runtimeCode: "0x3660041c600281600101910160051b9081905f905b3682106100215782840383f35b813563ffffffff8160401c1692602184029360208560040195830101903682119063ffffffff8560201c1611176100e85784601c889301833793641fffffffe083603b1c16918291818560601c5afa156100e857803d036100e85785019490601b1c641fffffffe01681015b80821061009b575050610014565b8151919590916020916004916001600160a01b03166100ba86826100ec565b6100dc5790815f923b9283918260e01b8452858401903c0101955b019061008d565b505f19815201956100d5565b5f80fd5b909160018201805f528360205f20065b6001810160051b80519081156101285750821461011e576001859101066100fc565b5050915050600190565b92939550505052803f333f8114905f3560601c3f1417903014179056")]
+internal partial interface IInterpreterDataProviderContract : IEVMContract;
