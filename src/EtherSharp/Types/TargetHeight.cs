@@ -1,6 +1,7 @@
 using EtherSharp.Common.Converters.Json;
 using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace EtherSharp.Types;
@@ -12,18 +13,30 @@ namespace EtherSharp.Types;
 /// Not all available TargetHeights are supported on every blockchain network.
 /// </remarks>
 [JsonConverter(typeof(TargetHeightConverter))]
-public readonly struct TargetHeight(ulong? value, string rawValue) : IEquatable<TargetHeight>
+public readonly struct TargetHeight : IEquatable<TargetHeight>
 {
     /// <summary>
     /// The block height, or <see langword="null"/> if this is a named block selector.
     /// </summary>
-    public ulong? Value { get; } = value;
+    public ulong? Value { get; }
 
     /// <summary>
     /// Whether this target specifies a numeric block height.
     /// </summary>
     public bool IsNumeric
         => Value.HasValue;
+
+    /// <summary>
+    /// The JSON-RPC block parameter: a hex quantity or a block tag. The default value targets the latest block.
+    /// </summary>
+    internal string RpcValue
+        => field ?? "latest";
+
+    private TargetHeight(ulong? value, string rpcValue)
+    {
+        Value = value;
+        RpcValue = rpcValue;
+    }
 
     /// <summary>
     /// Targets the latest block.
@@ -76,16 +89,15 @@ public readonly struct TargetHeight(ulong? value, string rawValue) : IEquatable<
         return new TargetHeight(value, hexBuffer.ToString());
     }
 
-    /// <inheritdoc/>
-    private readonly string RawValueOrLatest { get => field ?? "latest"; } = rawValue;
-
-    /// <inheritdoc/>
+    /// <summary>
+    /// Returns the block height in decimal, or the block tag name such as <c>latest</c>.
+    /// </summary>
     public readonly override string ToString()
-        => RawValueOrLatest;
+        => Value?.ToString(CultureInfo.InvariantCulture) ?? RpcValue;
 
     /// <inheritdoc/>
     public readonly bool Equals(TargetHeight other)
-        => StringComparer.Ordinal.Equals(RawValueOrLatest, other.RawValueOrLatest);
+        => StringComparer.Ordinal.Equals(RpcValue, other.RpcValue);
 
     /// <inheritdoc/>
     public readonly override bool Equals([NotNullWhen(true)] object? obj)
@@ -93,7 +105,7 @@ public readonly struct TargetHeight(ulong? value, string rawValue) : IEquatable<
 
     /// <inheritdoc/>
     public readonly override int GetHashCode()
-        => StringComparer.Ordinal.GetHashCode(RawValueOrLatest);
+        => StringComparer.Ordinal.GetHashCode(RpcValue);
 
     /// <inheritdoc/>
     public static bool operator ==(TargetHeight left, TargetHeight right)

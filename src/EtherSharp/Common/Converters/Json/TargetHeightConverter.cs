@@ -20,5 +20,5 @@ public sealed class TargetHeightConverter : JsonConverter<TargetHeight>
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, TargetHeight value, JsonSerializerOptions options)
-        => writer.WriteStringValue(value.ToString());
+        => writer.WriteStringValue(value.RpcValue);
 }
