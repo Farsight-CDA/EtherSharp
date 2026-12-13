@@ -48,6 +48,7 @@ public enum QueryOperationId : byte
     ReadStorage = 31,
     /// <summary>Probes the nonce in the current execution context through contract creation.</summary>
     GetNonce = 32,
+    // 33 is reserved for the interpreter's internal ReadStorageBatch operation.
 
     /// <summary>Reads the remaining execution gas.</summary>
     GetRemainingGas = 40

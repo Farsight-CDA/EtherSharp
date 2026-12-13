@@ -2,56 +2,49 @@ using EtherSharp.Common.Exceptions;
 using EtherSharp.Contract;
 using EtherSharp.Numerics;
 using EtherSharp.Query;
-using EtherSharp.Tx;
 using EtherSharp.Types;
 using System.Buffers.Binary;
 
 namespace EtherSharp.Interpreter.Forking.Providers;
 
-internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
+// One operation per eth_call: transient code references are local to this result.
+internal sealed class StorageBatchQuery(List<StorageBatchQuery.Read> reads, byte distance)
+    : IQueryOperation, IQuery<List<InterpreterDataResult>>
 {
     public readonly record struct Read(HostRequest.Storage Slot, bool Prefetch);
 
+    private const QueryOperationId READ_STORAGE_BATCH = (QueryOperationId) 33;
+    private const int HEADER_LENGTH = 2 + sizeof(int);
     private const int READ_LENGTH = Address.BYTES_LENGTH + 1 + Bytes32.BYTE_LENGTH;
     private static readonly AccountOverride _delegate = new AccountOverride(code: IQuerierDelegate.Code.Runtime.ByteCode);
 
-    private readonly List<Read> _reads;
-    private readonly byte _distance;
-    private readonly IQuery<List<InterpreterDataResult>> _query;
+    private readonly List<Read> _reads = reads;
+    private readonly byte _distance = distance;
 
-    int IQuery.OperationCount => _query.OperationCount;
-
-    public StorageBatchQuery(List<Read> reads, byte distance)
-    {
-        _reads = reads;
-        _distance = distance;
-        _query = IQuery.FlashCall(
-            IInterpreterDataProviderContract.Code.Runtime,
-            IFlashCall.ForRawFlashCall(0, Encode(), Decode)
-        );
-    }
+    public QueryOperationId OperationId => READ_STORAGE_BATCH;
+    public UInt256 EthValue => UInt256.Zero;
 
     void IQuery.AddTo(IQueryPlan plan)
     {
-        // The delegate calls inside the flash call aren't visible to the Querier trimmer.
+        // The delegate calls inside ReadStorageBatch aren't visible to the Querier trimmer.
         plan.AddRequirements(null, null, true, [QueryOperationId.ReadStorage]);
         foreach(var read in _reads)
         {
             plan.AddStateOverride(read.Slot.Address, _delegate);
         }
-        plan.Add(_query);
+        plan.AddOperation(this);
     }
 
-    List<InterpreterDataResult> IQuery<List<InterpreterDataResult>>.ReadResultFrom(
-        params scoped ReadOnlySpan<ReadOnlyMemory<byte>> queryResults
-    ) => _query.ReadResultFrom(queryResults);
+    public int GetCallDataLength(QueryEncodingContext context)
+        => checked(HEADER_LENGTH + (_reads.Count * READ_LENGTH));
 
-    // See InterpreterDataProvider.yul for the packed request and response layouts.
-    private byte[] Encode()
+    // See ReadStorageBatch in Querier.yul for the packed request and response layouts.
+    public void Encode(Span<byte> buffer, QueryEncodingContext context)
     {
-        byte[] data = new byte[checked(1 + (_reads.Count * READ_LENGTH))];
-        data[0] = _distance;
-        var buffer = data.AsSpan(1);
+        buffer[0] = (byte) OperationId;
+        buffer[1] = _distance;
+        BinaryPrimitives.WriteInt32BigEndian(buffer[2..], _reads.Count);
+        buffer = buffer[HEADER_LENGTH..];
         foreach(var (slot, prefetch) in _reads)
         {
             slot.Address.CopyTo(buffer);
@@ -59,11 +52,16 @@ internal sealed class StorageBatchQuery : IQuery<List<InterpreterDataResult>>
             slot.Key.CopyTo(buffer[(Address.BYTES_LENGTH + 1)..]);
             buffer = buffer[READ_LENGTH..];
         }
-        return data;
     }
 
-    private List<InterpreterDataResult> Decode(ReadOnlyMemory<byte> data)
+    public int ParseResultLength(ReadOnlySpan<byte> resultData)
+        => checked(sizeof(int) + BinaryPrimitives.ReadInt32BigEndian(resultData));
+
+    List<InterpreterDataResult> IQuery<List<InterpreterDataResult>>.ReadResultFrom(
+        params scoped ReadOnlySpan<ReadOnlyMemory<byte>> queryResults
+    )
     {
+        var data = queryResults[0][sizeof(int)..];
         List<InterpreterDataResult> results = [];
         List<EVMRuntimeCode> runtimes = [];
         var buffer = data;

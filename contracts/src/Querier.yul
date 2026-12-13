@@ -341,6 +341,69 @@ object "Querier" {
                 }
                 verbatim_0i_0o(hex"012345678920")
 
+                // ReadStorageBatch (interpreter only, once per eth_call).
+                // In:  [distance:1][read count:4] ([account:20][prefetch:1][slot:32])*
+                // Out: [length:4] then 1 + distance words per read, followed by
+                // [tag:4][code?] for prefetched reads. Only the first word supplies an address.
+                verbatim_0i_0o(hex"012345678921")
+                if eq(opCode, 33) {
+                    let size := mul(32, add(1, byte(0, calldataload(inputOffset))))
+                    let end := add(add(inputOffset, 5), mul(53, shr(224, calldataload(add(inputOffset, 1)))))
+                    inputOffset := add(inputOffset, 5)
+                    let start := outputOffset
+                    outputOffset := add(outputOffset, 4)
+                    let nextRef := not(1)
+
+                    for {} lt(inputOffset, end) { inputOffset := add(inputOffset, 53) } {
+                        let header := calldataload(inputOffset)
+                        let account := shr(96, header)
+                        {
+                            // IQuerierDelegate.Query, reusing the call buffer for the storage words.
+                            let slot := calldataload(add(inputOffset, 21))
+                            mstore(outputOffset, shl(224, 0xea41597b))
+                            let ptr := add(outputOffset, 4)
+                            for { let i := 0 } lt(i, size) { i := add(i, 32) } {
+                                mstore8(ptr, 31) // ReadStorage
+                                mstore(add(ptr, 1), add(slot, shr(5, i)))
+                                ptr := add(ptr, 33)
+                            }
+                            if iszero(staticcall(gas(), account, outputOffset, sub(ptr, outputOffset), outputOffset, size)) { revert(0, 0) }
+                            if iszero(eq(returndatasize(), size)) { revert(0, 0) }
+                        }
+                        outputOffset := add(outputOffset, size)
+                        if iszero(byte(20, header)) { continue }
+
+                        let target := mload(sub(outputOffset, size))
+                        let tag := extcodesize(target)
+                        if tag {
+                            let hash := extcodehash(target)
+                            // TLOAD / TSTORE live only in this removable region of the London template.
+                            let ref := verbatim_1i_1o(hex"5c", hash)
+                            if ref { tag := ref }
+                            // -1 skips overridden delegates and both copies of the Querier.
+                            if or(eq(hash, extcodehash(account)), eq(hash, extcodehash(address()))) { tag := not(0) }
+                            if sgt(tag, 0) {
+                                // -2, -3, ... refer to the first, second, ... inline runtime.
+                                verbatim_2i_0o(hex"5d", hash, nextRef)
+                                nextRef := sub(nextRef, 1)
+                            }
+                        }
+                        mstore(outputOffset, shl(224, tag))
+                        outputOffset := add(outputOffset, 4)
+                        if sgt(tag, 0) {
+                            extcodecopy(target, outputOffset, 0, tag)
+                            outputOffset := add(outputOffset, tag)
+                        }
+                    }
+                    let length := sub(outputOffset, add(start, 4))
+                    mstore8(start, shr(24, length))
+                    mstore8(add(start, 1), shr(16, length))
+                    mstore8(add(start, 2), shr(8, length))
+                    mstore8(add(start, 3), length)
+                    continue
+                }
+                verbatim_0i_0o(hex"012345678921")
+
                 // GetRemainingGas
                 verbatim_0i_0o(hex"012345678928")
                 if eq(opCode, 40) {

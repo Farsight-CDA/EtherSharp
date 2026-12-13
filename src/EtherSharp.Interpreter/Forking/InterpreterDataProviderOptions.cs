@@ -12,6 +12,7 @@ public readonly record struct InterpreterDataProviderOptions
 
     /// <summary>
     /// Gets the strategy for prefetching code referenced by storage values.
+    /// Code prefetching requires transient storage support at the target block.
     /// Defaults to <see cref="StorageCodePrefetchMode.Proxy"/>.
     /// </summary>
     public StorageCodePrefetchMode PrefetchCodeFromStorage { get; init; }
