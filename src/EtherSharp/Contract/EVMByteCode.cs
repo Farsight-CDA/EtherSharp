@@ -1,4 +1,5 @@
 using EtherSharp.Contract.Sections;
+using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Buffers.Binary;
 using System.Numerics;
@@ -16,7 +17,7 @@ namespace EtherSharp.Contract;
 public closed class EVMByteCode(ReadOnlyMemory<byte> byteCode) : IEquatable<EVMByteCode>
 {
     private byte[]? _pushDataBits;
-    internal PushDataMap PushDataMap => new(
+    private PushDataMap PushDataMap => new(
         Volatile.Read(ref _pushDataBits)
         ?? Interlocked.CompareExchange(ref _pushDataBits, PushDataMap.BuildBits(ByteCode.Span), null)
         ?? _pushDataBits!
@@ -31,6 +32,19 @@ public closed class EVMByteCode(ReadOnlyMemory<byte> byteCode) : IEquatable<EVMB
     /// The length of the bytecode.
     /// </summary>
     public int Length => ByteCode.Length;
+
+    /// <summary>
+    /// Checks whether a <c>JUMP</c> or <c>JUMPI</c> instruction can target the given byte offset.
+    /// </summary>
+    /// <param name="destination">The zero-based byte offset in the bytecode.</param>
+    /// <returns>
+    /// <see langword="true"/> if the offset is in bounds and points to a <c>JUMPDEST</c> opcode
+    /// outside <c>PUSH</c> data; otherwise, <see langword="false"/>.
+    /// </returns>
+    public bool IsValidJumpDestination(in UInt256 destination)
+        => destination < (UInt256) Length
+            && ByteCode.Span[(int) destination] == (byte) EvmOpcode.JumpDest
+            && !PushDataMap.IsPushData((int) destination);
 
     /// <inheritdoc/>
     public bool Equals(EVMByteCode? other)

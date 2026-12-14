@@ -637,9 +637,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(destination >= (UInt256) callFrame.Code.Length
-                        || callFrame.Code.ByteCode.Span[(int) destination] != (byte) EvmOpcode.JumpDest
-                        || callFrame.Code.PushDataMap.IsPushData((int) destination))
+                    if(!callFrame.Code.IsValidJumpDestination(in destination))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidJumpDestination);
                     }
@@ -659,9 +657,7 @@ internal sealed partial class InterpreterRuntime
                         break;
                     }
 
-                    if(destination >= (UInt256) callFrame.Code.Length
-                        || callFrame.Code.ByteCode.Span[(int) destination] != (byte) EvmOpcode.JumpDest
-                        || callFrame.Code.PushDataMap.IsPushData((int) destination))
+                    if(!callFrame.Code.IsValidJumpDestination(in destination))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidJumpDestination);
                     }
