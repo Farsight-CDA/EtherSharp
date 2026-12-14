@@ -8,7 +8,8 @@ internal sealed partial class InterpreterStorage
     // A null request means the value is ready; only misses enter the host batch.
     private HostRequest<TValue>? Resolve<TValue>(StateRequest<TValue> request, out TValue value)
         => request.TryResolve(out value)
-            || GetAccountStorage(request.Address).TryGetLocal(request, out value)
+            || (_accountStorages.TryGetValue(request.Address, out var account)
+                && account.TryGetLocal(request, out value))
             || _host.Fork.TryGetCached(request, out value)
                 ? null
                 : request.CreateHostRequest();
@@ -62,19 +63,18 @@ internal sealed partial class InterpreterStorage
 
     public async ValueTask<Bytes32> GetExtCodeHashAsync(Address address)
     {
-        bool hasLocalPresence = GetAccountStorage(address).TryGetLocalPresence(out bool isPresent);
-        if(hasLocalPresence && !isPresent)
+        if(!_accountStorages.TryGetValue(address, out var account)
+            || !account.TryGetLocalPresence(out bool isPresent))
+        {
+            return await GetAsync(StateRequest.CodeHash(address)) ?? Bytes32.Zero;
+        }
+
+        if(!isPresent)
         {
             return Bytes32.Zero;
         }
 
-        var codeHash = await GetAsync(StateRequest.CodeHash(address));
-        if(!hasLocalPresence)
-        {
-            return codeHash ?? Bytes32.Zero;
-        }
-
-        var effectiveCodeHash = codeHash ?? Bytes32.EmptyCodeHash;
+        var effectiveCodeHash = await GetAsync(StateRequest.CodeHash(address)) ?? Bytes32.EmptyCodeHash;
         if(effectiveCodeHash != Bytes32.EmptyCodeHash)
         {
             return effectiveCodeHash;

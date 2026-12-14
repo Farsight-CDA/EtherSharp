@@ -111,5 +111,7 @@ internal sealed partial class InterpreterStorage : IInterpreterStorage
         => GetAsync(StateRequest.Storage(address, key));
 
     Bytes32 IInterpreterStorage.GetTransientStorage(Address address, Bytes32 key)
-        => GetAccountStorage(address).TLoad(in key);
+        => _accountStorages.TryGetValue(address, out var account)
+            ? account.TLoad(in key)
+            : Bytes32.Zero;
 }
