@@ -348,6 +348,9 @@ object "Querier" {
                 verbatim_0i_0o(hex"012345678921")
                 if eq(opCode, 33) {
                     let size := mul(32, add(1, byte(0, calldataload(inputOffset))))
+                    // This operation runs last. Budget for the delegate and code lookup per
+                    // remaining read, plus a cold SLOAD and output per slot (including forward slots).
+                    let gasPerRead := add(7000, mul(3000, shr(5, size)))
                     let end := add(add(inputOffset, 5), mul(53, shr(224, calldataload(add(inputOffset, 1)))))
                     inputOffset := add(inputOffset, 5)
                     let start := outputOffset
@@ -383,9 +386,16 @@ object "Querier" {
                             // -1 skips overridden delegates and both copies of the Querier.
                             if or(eq(hash, extcodehash(account)), eq(hash, extcodehash(address()))) { tag := not(0) }
                             if sgt(tag, 0) {
-                                // -2, -3, ... refer to the first, second, ... inline runtime.
-                                verbatim_2i_0o(hex"5d", hash, nextRef)
-                                nextRef := sub(nextRef, 1)
+                                // Allow the last speculative copy to eat into the 5M cushion.
+                                // Only assign references to runtimes actually emitted.
+                                let remaining := div(sub(end, add(inputOffset, 53)), 53)
+                                switch gt(gas(), add(5000000, mul(remaining, gasPerRead)))
+                                case 0 { tag := not(0) }
+                                default {
+                                    // -2, -3, ... refer to the first, second, ... inline runtime.
+                                    verbatim_2i_0o(hex"5d", hash, nextRef)
+                                    nextRef := sub(nextRef, 1)
+                                }
                             }
                         }
                         mstore(outputOffset, shl(224, tag))
