@@ -242,7 +242,12 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(await _storage.GetAsync(StateRequest.Balance(address)));
+                    if(_storage.Resolve(StateRequest.Balance(address), out var balance) is { } missing)
+                    {
+                        balance = await GetAsync(missing);
+                    }
+
+                    callFrame.Stack.Push(in balance);
                     break;
                 }
                 case EvmOpcode.Origin:
@@ -348,7 +353,11 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var byteCode = await _storage.GetAsync(StateRequest.Code(address));
+                    if(_storage.Resolve(StateRequest.Code(address), out var byteCode) is { } missing)
+                    {
+                        byteCode = await GetAsync(missing);
+                    }
+
                     callFrame.Stack.Push((UInt256) byteCode.Length);
                     break;
                 }
@@ -364,7 +373,11 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var byteCode = await _storage.GetAsync(StateRequest.Code(address));
+                    if(_storage.Resolve(StateRequest.Code(address), out var byteCode) is { } missing)
+                    {
+                        byteCode = await GetAsync(missing);
+                    }
+
                     var externalCode = new ZeroPaddedData(byteCode.ByteCode);
                     if(!callFrame.Memory.TryAccess(destinationOffset, length, out var destination))
                     {
@@ -479,14 +492,19 @@ internal sealed partial class InterpreterRuntime
 
                     break;
                 case EvmOpcode.SelfBalance:
-                    if(!callFrame.Stack.TryPush(await _storage.GetAsync(
-                        StateRequest.Balance(callFrame.Call.Address)
-                    )))
+                {
+                    if(_storage.Resolve(StateRequest.Balance(callFrame.Call.Address), out var balance) is { } missing)
+                    {
+                        balance = await GetAsync(missing);
+                    }
+
+                    if(!callFrame.Stack.TryPush(in balance))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
                     }
 
                     break;
+                }
                 case EvmOpcode.BaseFee:
                     if(!_context.BaseFee.HasValue)
                     {
@@ -587,9 +605,13 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(await _storage.GetAsync(
-                        StateRequest.Storage(callFrame.Call.Address, key)
-                    ));
+                    var request = StateRequest.Storage(callFrame.Call.Address, key);
+                    if(_storage.Resolve(request, out var value) is { } missing)
+                    {
+                        value = await GetAsync(missing);
+                    }
+
+                    callFrame.Stack.Push(in value);
                     break;
                 }
                 case EvmOpcode.SStore:

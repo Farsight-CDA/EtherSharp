@@ -6,7 +6,7 @@ namespace EtherSharp.Interpreter.Runtime.Storage;
 internal sealed partial class InterpreterStorage
 {
     // A null request means the value is ready; only misses enter the host batch.
-    private HostRequest<TValue>? Resolve<TValue>(StateRequest<TValue> request, out TValue value)
+    public HostRequest<TValue>? Resolve<TValue>(StateRequest<TValue> request, out TValue value)
         => request.TryResolve(out value)
             || (_accountStorages.TryGetValue(request.Address, out var account)
                 && account.TryGetLocal(request, out value))
