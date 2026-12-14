@@ -378,4 +378,22 @@ public readonly partial struct Int256
         result = new Int256(bits);
         return (aNegative != bNegative) && (aNegative != result.IsNegative);
     }
+
+    /// <summary>
+    /// Adds two values, returning <see cref="MaxValue"/> or <see cref="MinValue"/> when the sum overflows in that direction.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Int256 SaturatingAdd(in Int256 a, in Int256 b)
+        => Add(in a, in b, out var sum)
+            ? a.IsNegative ? MinValue : MaxValue
+            : sum;
+
+    /// <summary>
+    /// Subtracts two values, returning <see cref="MaxValue"/> or <see cref="MinValue"/> when the difference overflows in that direction.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Int256 SaturatingSubtract(in Int256 a, in Int256 b)
+        => Subtract(in a, in b, out var difference)
+            ? a.IsNegative ? MinValue : MaxValue
+            : difference;
 }

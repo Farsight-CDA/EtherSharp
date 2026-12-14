@@ -195,4 +195,22 @@ public readonly partial struct UInt256
         result = FromUpstream(coreResult);
         return overflow;
     }
+
+    /// <summary>
+    /// Adds two values, returning <see cref="MaxValue"/> when the sum overflows.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static UInt256 SaturatingAdd(in UInt256 a, in UInt256 b)
+        => Add(in a, in b, out var sum)
+            ? MaxValue
+            : sum;
+
+    /// <summary>
+    /// Subtracts two values, returning zero when the difference underflows.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static UInt256 SaturatingSubtract(in UInt256 a, in UInt256 b)
+        => Subtract(in a, in b, out var difference)
+            ? Zero
+            : difference;
 }
