@@ -12,7 +12,7 @@ public sealed class ContractFactoryTests
     {
         var factory = new ContractFactory(null!);
 
-        IEVMContract contract = factory.Create<IERC20>(Address.Zero);
+        IEvmContract contract = factory.Create<IERC20>(Address.Zero);
 
         Assert.IsType<IERC20>(contract, exactMatch: false);
     }

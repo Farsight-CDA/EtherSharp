@@ -6,4 +6,4 @@ namespace EtherSharp.ERC.ERC20;
 /// ERC-20 token contract interface.
 /// </summary>
 [AbiFile("erc20.abi.json")]
-public partial interface IERC20 : IEVMContract;
+public partial interface IERC20 : IEvmContract;

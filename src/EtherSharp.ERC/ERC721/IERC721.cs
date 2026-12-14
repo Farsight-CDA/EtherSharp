@@ -6,4 +6,4 @@ namespace EtherSharp.ERC.ERC721;
 /// ERC-721 token contract interface.
 /// </summary>
 [AbiFile("erc721.abi.json")]
-public partial interface IERC721 : IEVMContract;
+public partial interface IERC721 : IEvmContract;

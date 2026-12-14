@@ -7,7 +7,7 @@ namespace EtherSharp.Contract;
 /// Code read from an account is not required to be deployable. For example, EIP-7702 delegation designators start with <c>0xEF</c>.
 /// </remarks>
 /// <param name="byteCode">The bytecode bytes. The backing memory must not be modified while the bytecode is in use.</param>
-public sealed class EVMRuntimeCode(ReadOnlyMemory<byte> byteCode) : EVMByteCode(byteCode)
+public sealed class EvmRuntimeCode(ReadOnlyMemory<byte> byteCode) : EvmByteCode(byteCode)
 {
     /// <summary>
     /// The maximum length of runtime code deployed by contract creation.
@@ -17,5 +17,5 @@ public sealed class EVMRuntimeCode(ReadOnlyMemory<byte> byteCode) : EVMByteCode(
     /// <summary>
     /// Gets empty runtime code.
     /// </summary>
-    public static EVMRuntimeCode Empty { get; } = new(ReadOnlyMemory<byte>.Empty);
+    public static EvmRuntimeCode Empty { get; } = new(ReadOnlyMemory<byte>.Empty);
 }

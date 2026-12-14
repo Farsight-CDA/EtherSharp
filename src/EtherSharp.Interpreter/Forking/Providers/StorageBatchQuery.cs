@@ -63,7 +63,7 @@ internal sealed class StorageBatchQuery(List<StorageBatchQuery.Read> reads, byte
     {
         var data = queryResults[0][sizeof(int)..];
         List<InterpreterDataResult> results = [];
-        List<EVMRuntimeCode> runtimes = [];
+        List<EvmRuntimeCode> runtimes = [];
         var buffer = data;
         foreach(var (slot, prefetch) in _reads)
         {
@@ -93,21 +93,21 @@ internal sealed class StorageBatchQuery(List<StorageBatchQuery.Read> reads, byte
         return value;
     }
 
-    private static EVMRuntimeCode? ReadCode(ref ReadOnlyMemory<byte> buffer, List<EVMRuntimeCode> runtimes)
+    private static EvmRuntimeCode? ReadCode(ref ReadOnlyMemory<byte> buffer, List<EvmRuntimeCode> runtimes)
     {
         int length = BinaryPrimitives.ReadInt32BigEndian(buffer.Span);
         buffer = buffer[sizeof(int)..];
         switch(length)
         {
             case 0:
-                return EVMRuntimeCode.Empty;
+                return EvmRuntimeCode.Empty;
             case -1:
                 return null;
             case < -1:
                 return runtimes[-2 - length];
         }
 
-        var code = new EVMRuntimeCode(buffer[..length]);
+        var code = new EvmRuntimeCode(buffer[..length]);
         buffer = buffer[length..];
         runtimes.Add(code);
         return code;

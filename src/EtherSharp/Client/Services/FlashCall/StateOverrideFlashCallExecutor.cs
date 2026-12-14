@@ -15,7 +15,7 @@ internal sealed class StateOverrideFlashCallExecutor(
     private readonly IEthRpcModule _ethRpcModule = ethRpcModule;
 
     public override Task<TxCallResult> ExecuteAsync(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall call,
         ulong? flashCallGasLimit,
         CallOptions options,

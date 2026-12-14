@@ -96,12 +96,12 @@ public interface IEventsModule<TLog> : IConfiguredEventsModule<TLog>
     /// <param name="contracts">Contract instances whose addresses will be matched.</param>
     /// <returns>The same module instance for fluent chaining.</returns>
     [OverloadResolutionPriority(1)]
-    public IEventsModule<TLog> WithContracts(params ReadOnlySpan<IEVMContract> contracts);
+    public IEventsModule<TLog> WithContracts(params ReadOnlySpan<IEvmContract> contracts);
 
     /// <summary>
     /// Restricts logs to any of the provided emitting contracts.
     /// </summary>
     /// <param name="contracts">Contract instances whose addresses will be matched.</param>
     /// <returns>The same module instance for fluent chaining.</returns>
-    public IEventsModule<TLog> WithContracts(params IEnumerable<IEVMContract> contracts);
+    public IEventsModule<TLog> WithContracts(params IEnumerable<IEvmContract> contracts);
 }

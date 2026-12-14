@@ -6,7 +6,7 @@ namespace EtherSharp.Contract;
 /// Represents initcode, the code executed by contract creation that returns the runtime code to deploy.
 /// </summary>
 /// <param name="byteCode">The bytecode bytes. The backing memory must not be modified while the bytecode is in use.</param>
-public sealed class EVMInitCode(ReadOnlyMemory<byte> byteCode) : EVMByteCode(byteCode)
+public sealed class EvmInitCode(ReadOnlyMemory<byte> byteCode) : EvmByteCode(byteCode)
 {
     /// <summary>
     /// The maximum initcode length accepted by contract creation.
@@ -17,18 +17,18 @@ public sealed class EVMInitCode(ReadOnlyMemory<byte> byteCode) : EVMByteCode(byt
     /// <summary>
     /// Creates minimal initcode that deploys <paramref name="runtimeCode"/>.
     /// </summary>
-    public static EVMInitCode FromRuntimeCode(EVMRuntimeCode runtimeCode)
+    public static EvmInitCode FromRuntimeCode(EvmRuntimeCode runtimeCode)
     {
         byte[] initCode = new byte[GetLengthFromRuntimeCode(runtimeCode)];
         WriteFromRuntimeCode(runtimeCode, initCode);
-        return new EVMInitCode(initCode);
+        return new EvmInitCode(initCode);
     }
 
     /// <summary>
     /// Gets the length of the initcode <see cref="FromRuntimeCode"/> creates for <paramref name="runtimeCode"/>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="runtimeCode"/> exceeds 65535 bytes.</exception>
-    public static int GetLengthFromRuntimeCode(EVMRuntimeCode runtimeCode)
+    public static int GetLengthFromRuntimeCode(EvmRuntimeCode runtimeCode)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(runtimeCode.Length, UInt16.MaxValue);
         return RUNTIME_OFFSET + runtimeCode.Length;
@@ -40,7 +40,7 @@ public sealed class EVMInitCode(ReadOnlyMemory<byte> byteCode) : EVMByteCode(byt
     /// <param name="runtimeCode">The runtime code to deploy.</param>
     /// <param name="destination">Destination buffer of at least <see cref="GetLengthFromRuntimeCode"/> bytes.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="runtimeCode"/> exceeds 65535 bytes.</exception>
-    public static void WriteFromRuntimeCode(EVMRuntimeCode runtimeCode, Span<byte> destination)
+    public static void WriteFromRuntimeCode(EvmRuntimeCode runtimeCode, Span<byte> destination)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(runtimeCode.Length, UInt16.MaxValue);
 

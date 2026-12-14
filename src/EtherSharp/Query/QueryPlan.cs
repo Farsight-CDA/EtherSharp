@@ -16,7 +16,7 @@ internal sealed class QueryPlan(
     private readonly IReadOnlyDictionary<Address, AccountOverride>? _callerStateOverrides = callerStateOverrides;
 
     private Dictionary<Address, AccountOverride>? _stateOverrides;
-    private Dictionary<Address, EVMRuntimeCode>? _flashCodes;
+    private Dictionary<Address, EvmRuntimeCode>? _flashCodes;
 
     public IReadOnlyList<IQueryOperation> Queries
         => _queries;
@@ -27,7 +27,7 @@ internal sealed class QueryPlan(
     public IReadOnlyDictionary<Address, AccountOverride>? StateOverrides
         => _stateOverrides ?? _callerStateOverrides;
 
-    public IReadOnlyDictionary<Address, EVMRuntimeCode>? FlashCodes
+    public IReadOnlyDictionary<Address, EvmRuntimeCode>? FlashCodes
         => _flashCodes;
 
     public bool RequiresQuerierStateOverride { get; private set; }
@@ -79,7 +79,7 @@ internal sealed class QueryPlan(
         existingOverride = accountOverride;
     }
 
-    public EVMRuntimeCode CreateRuntime(bool usesStateOverrides)
+    public EvmRuntimeCode CreateRuntime(bool usesStateOverrides)
     {
         var runtime = QuerierCodeBuilder.CreateRuntime(RequiredOperationIds, usesStateOverrides);
 
@@ -128,12 +128,12 @@ internal sealed class QueryPlan(
             : query.ReadResultFrom(outputs);
     }
 
-    public void AddFlashCode(in Address stateOverrideAddress, EVMRuntimeCode runtimeCode)
+    public void AddFlashCode(in Address stateOverrideAddress, EvmRuntimeCode runtimeCode)
         => (_flashCodes ??= []).TryAdd(stateOverrideAddress, runtimeCode);
 
     public void AddRequirements(
         IReadOnlyDictionary<Address, AccountOverride>? stateOverrides,
-        IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+        IReadOnlyDictionary<Address, EvmRuntimeCode>? flashCodes,
         bool requiresQuerierStateOverride,
         ReadOnlySpan<QueryOperationId> requiredOperationIds
     )

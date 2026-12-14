@@ -28,10 +28,10 @@ internal readonly struct StateRequest<TValue>(
 
     public bool TryResolve(out TValue value)
     {
-        if(RequestKind == Kind.Default && typeof(TValue) == typeof(EVMRuntimeCode))
+        if(RequestKind == Kind.Default && typeof(TValue) == typeof(EvmRuntimeCode))
         {
-            var empty = EVMRuntimeCode.Empty;
-            value = Unsafe.As<EVMRuntimeCode, TValue>(ref empty);
+            var empty = EvmRuntimeCode.Empty;
+            value = Unsafe.As<EvmRuntimeCode, TValue>(ref empty);
             return true;
         }
 
@@ -66,8 +66,8 @@ internal static class StateRequest
     public static StateRequest<ulong> Nonce(Address address)
         => new(StateRequest<ulong>.Kind.Nonce, address);
 
-    public static StateRequest<EVMRuntimeCode> Code(Address address)
-        => new(StateRequest<EVMRuntimeCode>.Kind.Code, address);
+    public static StateRequest<EvmRuntimeCode> Code(Address address)
+        => new(StateRequest<EvmRuntimeCode>.Kind.Code, address);
 
     public static StateRequest<Bytes32?> CodeHash(Address address)
         => new(StateRequest<Bytes32?>.Kind.CodeHash, address);

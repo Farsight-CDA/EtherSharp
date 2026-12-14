@@ -39,7 +39,7 @@ public interface ITxInput
     /// <param name="initCode">The initcode run by contract creation.</param>
     /// <param name="value">The ETH value sent to the new contract.</param>
     /// <returns>A payload whose eth_call result is the runtime code the deployment would store.</returns>
-    public static ITxInput<EVMRuntimeCode> ForContractDeployment(EVMInitCode initCode, UInt256 value)
+    public static ITxInput<EvmRuntimeCode> ForContractDeployment(EvmInitCode initCode, UInt256 value)
         => new ContractDeployment(initCode, value);
 }
 

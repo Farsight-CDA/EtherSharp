@@ -15,14 +15,14 @@ internal sealed class SafeFlashCallQueryOperation<T> : IQueryOperation, IQuery<C
 
     private readonly IFlashCall<T> _txInput;
     private readonly Func<ReadOnlyMemory<byte>, T> _readResultFrom;
-    private readonly EVMRuntimeCode _runtimeCode;
+    private readonly EvmRuntimeCode _runtimeCode;
     private readonly Bytes32 _initCodeHash;
     private readonly Address _stateOverrideAddress;
 
     public QueryOperationId OperationId => QueryOperationId.FlashCall;
     public UInt256 EthValue => _txInput.Value;
 
-    public SafeFlashCallQueryOperation(EVMRuntimeCode runtimeCode, IFlashCall<T> txInput)
+    public SafeFlashCallQueryOperation(EvmRuntimeCode runtimeCode, IFlashCall<T> txInput)
     {
         _txInput = txInput;
         _readResultFrom = txInput.ReadResultFrom;

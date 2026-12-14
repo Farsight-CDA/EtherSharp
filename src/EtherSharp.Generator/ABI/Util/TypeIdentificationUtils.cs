@@ -10,6 +10,6 @@ internal static class TypeIdentificationUtils
     public static bool IsBytecodeAttribute(INamedTypeSymbol symbol)
         => symbol.Name == "BytecodeAttribute" && symbol.ContainingNamespace.ToDisplayString() == "EtherSharp.Contract";
 
-    public static bool IsIEVMContract(INamedTypeSymbol symbol)
-        => symbol.Name == "IEVMContract" && symbol.ContainingNamespace.ToDisplayString() == "EtherSharp.Contract";
+    public static bool IsIEvmContract(INamedTypeSymbol symbol)
+        => symbol.Name == "IEvmContract" && symbol.ContainingNamespace.ToDisplayString() == "EtherSharp.Contract";
 }

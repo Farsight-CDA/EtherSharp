@@ -16,9 +16,9 @@ internal static class FlashCallEncoding
     /// Gets the hash of the minimal initcode deploying <paramref name="runtimeCode"/>.
     /// </summary>
     /// <remarks>Without state overrides the Querier deploys the code with CREATE2 and salt 0, under this hash.</remarks>
-    public static Bytes32 GetInitCodeHash(EVMRuntimeCode runtimeCode)
+    public static Bytes32 GetInitCodeHash(EvmRuntimeCode runtimeCode)
     {
-        int length = EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
+        int length = EvmInitCode.GetLengthFromRuntimeCode(runtimeCode);
         byte[]? rented = null;
         var initCode = length <= MAX_STACKALLOC_BYTES
             ? stackalloc byte[length]
@@ -26,7 +26,7 @@ internal static class FlashCallEncoding
 
         try
         {
-            EVMInitCode.WriteFromRuntimeCode(runtimeCode, initCode);
+            EvmInitCode.WriteFromRuntimeCode(runtimeCode, initCode);
             return Keccak256.HashData(initCode[..length]);
         }
         finally

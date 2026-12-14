@@ -18,7 +18,7 @@ public interface IQueryPlan
     /// </summary>
     public void AddRequirements(
         IReadOnlyDictionary<Address, AccountOverride>? stateOverrides,
-        IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+        IReadOnlyDictionary<Address, EvmRuntimeCode>? flashCodes,
         bool requiresQuerierStateOverride,
         ReadOnlySpan<QueryOperationId> requiredOperationIds
     );
@@ -48,5 +48,5 @@ public interface IQueryPlan
     /// With state overrides the code is installed at <paramref name="stateOverrideAddress"/> before execution; otherwise the
     /// Querier deploys it before running any operation.
     /// </remarks>
-    public void AddFlashCode(in Address stateOverrideAddress, EVMRuntimeCode runtimeCode);
+    public void AddFlashCode(in Address stateOverrideAddress, EvmRuntimeCode runtimeCode);
 }

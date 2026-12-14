@@ -4,7 +4,7 @@ using EtherSharp.Types;
 
 namespace EtherSharp.Query.Operations;
 
-internal sealed class GetCodeQueryOperation(in Address address) : IQueryOperation, IQuery<EVMRuntimeCode>
+internal sealed class GetCodeQueryOperation(in Address address) : IQueryOperation, IQuery<EvmRuntimeCode>
 {
     private readonly Address _address = address;
 
@@ -23,6 +23,6 @@ internal sealed class GetCodeQueryOperation(in Address address) : IQueryOperatio
     public int ParseResultLength(ReadOnlySpan<byte> resultData)
         => 3 + ((resultData[0] << 16) | (resultData[1] << 8) | resultData[2]);
 
-    EVMRuntimeCode IQuery<EVMRuntimeCode>.ReadResultFrom(params ReadOnlySpan<ReadOnlyMemory<byte>> queryResults)
-        => new EVMRuntimeCode(queryResults[0][3..]);
+    EvmRuntimeCode IQuery<EvmRuntimeCode>.ReadResultFrom(params ReadOnlySpan<ReadOnlyMemory<byte>> queryResults)
+        => new EvmRuntimeCode(queryResults[0][3..]);
 }

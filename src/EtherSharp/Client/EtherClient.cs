@@ -374,7 +374,7 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
         return _ethRpcModule.GetStorageAtAsync(in address, slot, targetHeight, requestOptions, cancellationToken);
     }
 
-    Task<byte[]> IEtherClient.GetStorageAtAsync(IEVMContract contract, byte[] slot, TargetHeight targetHeight, RpcRequestOptions requestOptions, CancellationToken cancellationToken)
+    Task<byte[]> IEtherClient.GetStorageAtAsync(IEvmContract contract, byte[] slot, TargetHeight targetHeight, RpcRequestOptions requestOptions, CancellationToken cancellationToken)
     {
         AssertReady();
         return _ethRpcModule.GetStorageAtAsync(contract.Address, slot, targetHeight, requestOptions, cancellationToken);
@@ -487,7 +487,7 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
     }
 
     public Task<CallResult<T>> SafeFlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall<T> call,
         ulong? flashCallGasLimit = null,
         in CallOptions options = default,
@@ -517,7 +517,7 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
     }
 
     public Task<T> FlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall<T> call,
         ulong? flashCallGasLimit,
         in CallOptions options,

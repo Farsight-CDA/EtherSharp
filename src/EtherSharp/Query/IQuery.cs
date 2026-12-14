@@ -152,7 +152,7 @@ public partial interface IQuery
     /// <param name="runtimeCode">The runtime code to call. No constructor runs.</param>
     /// <param name="input">The flash-call input to execute against the code.</param>
     /// <returns>A query that never throws for EVM reverts or malformed return bytes and returns a <see cref="CallResult{T}"/>.</returns>
-    public static IQuery<CallResult<T>> SafeFlashCall<T>(EVMRuntimeCode runtimeCode, IFlashCall<T> input)
+    public static IQuery<CallResult<T>> SafeFlashCall<T>(EvmRuntimeCode runtimeCode, IFlashCall<T> input)
         => new SafeFlashCallQueryOperation<T>(runtimeCode, input);
 
     /// <summary>
@@ -163,13 +163,13 @@ public partial interface IQuery
     /// <param name="input">The flash-call input to execute against the code.</param>
     /// <returns>A query that yields the decoded return value.</returns>
     /// <exception cref="EtherSharp.Common.Exceptions.CallRevertedException">Thrown when the call reverts.</exception>
-    public static IQuery<T> FlashCall<T>(EVMRuntimeCode runtimeCode, IFlashCall<T> input)
+    public static IQuery<T> FlashCall<T>(EvmRuntimeCode runtimeCode, IFlashCall<T> input)
         => SafeFlashCall(runtimeCode, input).Map(x => x.Unwrap());
 
     /// <summary>
     /// Creates a query that returns deployed bytecode for <paramref name="contract"/>.
     /// </summary>
-    public static IQuery<EVMRuntimeCode> GetCode(in Address contract)
+    public static IQuery<EvmRuntimeCode> GetCode(in Address contract)
         => new GetCodeQueryOperation(in contract);
 
     /// <summary>
@@ -262,7 +262,7 @@ public partial interface IQuery
     /// <remarks>
     /// Non-query calls are delegated to a transient state-override account containing <paramref name="originalByteCode"/>.
     /// </remarks>
-    public static IQuery<T> WithCaller<T>(in Address caller, IQuery<T> query, EVMRuntimeCode originalByteCode)
+    public static IQuery<T> WithCaller<T>(in Address caller, IQuery<T> query, EvmRuntimeCode originalByteCode)
         => new WithCallerQuery<T>(in caller, query, originalByteCode);
 
     /// <summary>

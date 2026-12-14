@@ -221,7 +221,7 @@ public interface IEtherClient : IAsyncDisposable
     /// <param name="requestOptions">Transport-specific request options.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The slot value as bytes.</returns>
-    public Task<byte[]> GetStorageAtAsync(IEVMContract contract, byte[] slot, TargetHeight targetHeight = default, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
+    public Task<byte[]> GetStorageAtAsync(IEvmContract contract, byte[] slot, TargetHeight targetHeight = default, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Simulates calls in order in one <c>eth_simulateV1</c> request, one call per block.
@@ -241,11 +241,11 @@ public interface IEtherClient : IAsyncDisposable
     /// <summary>
     /// Binds a contract interface to a specific on-chain address.
     /// </summary>
-    /// <typeparam name="TContract">Contract interface/type implementing <see cref="IEVMContract"/>.</typeparam>
+    /// <typeparam name="TContract">Contract interface/type implementing <see cref="IEvmContract"/>.</typeparam>
     /// <param name="address">Contract address.</param>
     /// <returns>A contract proxy bound to <paramref name="address"/>.</returns>
     public TContract Contract<TContract>(in Address address)
-        where TContract : IEVMContract;
+        where TContract : IEvmContract;
 
     /// <summary>
     /// Executes a safe call using the default execution context and captures success/failure status and return data.
@@ -305,7 +305,7 @@ public interface IEtherClient : IAsyncDisposable
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A structured call result including revert and malformed return-data information when applicable.</returns>
     public Task<CallResult<T>> SafeFlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit = null,
+        EvmRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit = null,
         in CallOptions options = default, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default
     );
 
@@ -321,7 +321,7 @@ public interface IEtherClient : IAsyncDisposable
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The decoded call result.</returns>
     public Task<T> FlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit = null,
+        EvmRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit = null,
         in CallOptions options = default, RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default
     );
 

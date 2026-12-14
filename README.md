@@ -83,7 +83,7 @@ using EtherSharp.Contract;
 
 [AbiFile("erc20.json")]
 [Bytecode(runtimeCode: "0x...")]
-public partial interface IERC20 : IEVMContract;
+public partial interface IERC20 : IEvmContract;
 ```
 
 ### Calling Contracts

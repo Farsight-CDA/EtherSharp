@@ -26,7 +26,7 @@ internal sealed class EventsModule<TLog>(
 
     IServiceProvider IInternalEventsModule.Provider => _provider;
 
-    public IEventsModule<TLog> WithContracts(params ReadOnlySpan<IEVMContract> contracts)
+    public IEventsModule<TLog> WithContracts(params ReadOnlySpan<IEvmContract> contracts)
     {
         _eventFilterBuilder.WithContracts(contracts);
         return this;
@@ -38,7 +38,7 @@ internal sealed class EventsModule<TLog>(
         return this;
     }
 
-    public IEventsModule<TLog> WithContracts(params IEnumerable<IEVMContract> contracts)
+    public IEventsModule<TLog> WithContracts(params IEnumerable<IEvmContract> contracts)
     {
         _eventFilterBuilder.WithContracts(contracts);
         return this;

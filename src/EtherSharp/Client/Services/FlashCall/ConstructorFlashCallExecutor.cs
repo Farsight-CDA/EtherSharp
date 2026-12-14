@@ -19,7 +19,7 @@ internal sealed class ConstructorFlashCallExecutor(
     private readonly CallGasLimitSettings _callGasLimitSettings = callGasLimitSettings;
 
     public override async Task<TxCallResult> ExecuteAsync(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall call,
         ulong? flashCallGasLimit,
         CallOptions options,
@@ -35,7 +35,7 @@ internal sealed class ConstructorFlashCallExecutor(
 
         flashCallGasLimit ??= _callGasLimitSettings.GetFlashCallGasLimit();
 
-        int initCodeLength = EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
+        int initCodeLength = EvmInitCode.GetLengthFromRuntimeCode(runtimeCode);
         int helperLength = GetHelperLength(initCodeLength, call.Data.Length, flashCallGasLimit);
         int argsLength = initCodeLength + call.Data.Length;
 
@@ -46,7 +46,7 @@ internal sealed class ConstructorFlashCallExecutor(
         try
         {
             WriteHelper(payload.Span, helperLength, initCodeLength, call.Data.Length, flashCallGasLimit);
-            EVMInitCode.WriteFromRuntimeCode(runtimeCode, payload.Span[helperLength..]);
+            EvmInitCode.WriteFromRuntimeCode(runtimeCode, payload.Span[helperLength..]);
             call.Data.Span.CopyTo(payload.Span[(helperLength + initCodeLength)..]);
 
             var result = await _ethRpcModule.CallAsync(

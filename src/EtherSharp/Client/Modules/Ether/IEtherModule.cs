@@ -46,6 +46,6 @@ public interface IEtherModule
     /// <param name="requestOptions">Options controlling the RPC request.</param>
     /// <param name="cancellationToken">Token used to cancel the RPC request.</param>
     /// <returns>Balance in wei.</returns>
-    public Task<UInt256> GetBalanceAsync(IEVMContract contract, TargetHeight targetHeight = default,
+    public Task<UInt256> GetBalanceAsync(IEvmContract contract, TargetHeight targetHeight = default,
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default);
 }

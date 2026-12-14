@@ -4,12 +4,12 @@ using EtherSharp.Types;
 
 namespace EtherSharp.Tx;
 
-internal sealed class ContractDeployment(EVMInitCode initCode, UInt256 value) : ITxInput<EVMRuntimeCode>
+internal sealed class ContractDeployment(EvmInitCode initCode, UInt256 value) : ITxInput<EvmRuntimeCode>
 {
     public Address? To => null;
     public UInt256 Value { get; } = value;
     public ReadOnlyMemory<byte> Data { get; } = initCode.ByteCode;
 
-    public EVMRuntimeCode ReadResultFrom(ReadOnlyMemory<byte> data)
-        => new EVMRuntimeCode(data);
+    public EvmRuntimeCode ReadResultFrom(ReadOnlyMemory<byte> data)
+        => new EvmRuntimeCode(data);
 }

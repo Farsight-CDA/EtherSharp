@@ -47,7 +47,7 @@ public abstract record HostRequest
 
     /// <summary>Requests an account's bytecode.</summary>
     /// <param name="Address">The account address.</param>
-    public sealed record Code(Address Address) : HostRequest<EVMRuntimeCode>
+    public sealed record Code(Address Address) : HostRequest<EvmRuntimeCode>
     {
         /// <inheritdoc/>
         public override Address GetAddress()

@@ -91,7 +91,7 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                 .WithIsStatic()
                 .AddRawContent(
                     $$"""
-                    public static EtherSharp.Contract.EVMInitCode Init { get; } = new EtherSharp.Contract.EVMInitCode(Convert.FromHexString("{{HexUtils.ToHexStringUpper(initCode)}}"));
+                    public static EtherSharp.Contract.EvmInitCode Init { get; } = new EtherSharp.Contract.EvmInitCode(Convert.FromHexString("{{HexUtils.ToHexStringUpper(initCode)}}"));
                     """
                 );
 
@@ -99,7 +99,7 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
             {
                 codeBuilder.AddRawContent(
                     $$"""
-                    public static EtherSharp.Contract.EVMRuntimeCode Runtime { get; } = new EtherSharp.Contract.EVMRuntimeCode(Convert.FromHexString("{{HexUtils.ToHexStringUpper(runtimeCode)}}"));
+                    public static EtherSharp.Contract.EvmRuntimeCode Runtime { get; } = new EtherSharp.Contract.EvmRuntimeCode(Convert.FromHexString("{{HexUtils.ToHexStringUpper(runtimeCode)}}"));
                     """
                 );
             }
@@ -112,10 +112,10 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
             var createCodeFunction = new FunctionBuilder("CreateCode")
                 .WithIsStatic()
                 .WithVisibility(FunctionVisibility.Private)
-                .WithReturnTypeRaw("EtherSharp.Contract.EVMInitCode");
+                .WithReturnTypeRaw("EtherSharp.Contract.EvmInitCode");
             var createFunction = new FunctionBuilder("Create")
                 .WithIsStatic()
-                .WithReturnTypeRaw("EtherSharp.Tx.ITxInput<EtherSharp.Contract.EVMRuntimeCode>");
+                .WithReturnTypeRaw("EtherSharp.Tx.ITxInput<EtherSharp.Contract.EvmRuntimeCode>");
             var create2Function = new FunctionBuilder("Create2")
                 .WithIsStatic()
                 .WithReturnTypeRaw("EtherSharp.Tx.IContractCall<EtherSharp.Types.Address>");
@@ -151,7 +151,7 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                     var buffer = new byte[Code.Init.Length + encoder.Size];
                     Code.Init.ByteCode.Span.CopyTo(buffer);
                     encoder.TryWriteTo(buffer.AsSpan(Code.Init.Length));
-                    return new EtherSharp.Contract.EVMInitCode(buffer)
+                    return new EtherSharp.Contract.EvmInitCode(buffer)
                     """
                 );
                 createFunction.AddStatement(

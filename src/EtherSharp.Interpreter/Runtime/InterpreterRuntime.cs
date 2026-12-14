@@ -292,7 +292,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
                     : StateRequest.Default<UInt256>(),
                 environment.Input.To is { } codeTarget && !_precompiles.ContainsKey(codeTarget)
                     ? StateRequest.Code(codeTarget)
-                    : StateRequest.Default<EVMRuntimeCode>()
+                    : StateRequest.Default<EvmRuntimeCode>()
             );
 
             if(!hasExplicitNonce && !skipTopLevelNonceChecks)
@@ -401,7 +401,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             transfersValue ? StateRequest.Balance(call.Address) : StateRequest.Default<UInt256>(),
             !_precompiles.ContainsKey(call.To)
                 ? StateRequest.Code(call.To)
-                : StateRequest.Default<EVMRuntimeCode>()
+                : StateRequest.Default<EvmRuntimeCode>()
         );
         return await ExecuteMessageCallAsync(
             call,
@@ -415,7 +415,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         CallFrame call,
         UInt256 sourceBalance,
         UInt256 targetBalance,
-        EVMRuntimeCode byteCode
+        EvmRuntimeCode byteCode
     )
     {
         _precompiles.TryGetValue(call.To, out var precompile);
@@ -459,7 +459,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         IPrecompile? precompile,
         UInt256 sourceBalance,
         UInt256 targetBalance,
-        EVMRuntimeCode byteCode
+        EvmRuntimeCode byteCode
     )
     {
         if(call.Depth > CallFrame.MAX_DEPTH)
@@ -590,7 +590,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
         using var frame = new BytecodeFrame(
             call,
-            new EVMInitCode(call.Input.ToArray()),
+            new EvmInitCode(call.Input.ToArray()),
             createdStorage,
             ResourceLimits,
             _executionSpec
@@ -612,7 +612,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             return result;
         }
 
-        createdStorage.SetCode(new EVMRuntimeCode(result.Data.ToArray()));
+        createdStorage.SetCode(new EvmRuntimeCode(result.Data.ToArray()));
         return result;
     }
 }

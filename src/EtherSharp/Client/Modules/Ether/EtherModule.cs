@@ -21,7 +21,7 @@ internal sealed class EtherModule(IEthRpcModule ethRpcModule) : IEtherModule
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default)
         => _ethRpcModule.GetBalanceAsync(in address, targetHeight, requestOptions, cancellationToken);
 
-    public Task<UInt256> GetBalanceAsync(IEVMContract contract, TargetHeight targetHeight,
+    public Task<UInt256> GetBalanceAsync(IEvmContract contract, TargetHeight targetHeight,
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default)
         => _ethRpcModule.GetBalanceAsync(contract.Address, targetHeight, requestOptions, cancellationToken);
 }

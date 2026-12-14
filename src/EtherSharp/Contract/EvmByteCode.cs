@@ -10,11 +10,11 @@ namespace EtherSharp.Contract;
 /// Represents EVM bytecode without a specific role.
 /// </summary>
 /// <remarks>
-/// Use <see cref="EVMRuntimeCode"/> for code stored at an account and <see cref="EVMInitCode"/> for contract creation code.
+/// Use <see cref="EvmRuntimeCode"/> for code stored at an account and <see cref="EvmInitCode"/> for contract creation code.
 /// Instances can be shared across calls and interpreters, including their lazily initialized analysis.
 /// </remarks>
 /// <param name="byteCode">The bytecode bytes. The backing memory must not be modified while the bytecode is in use.</param>
-public closed class EVMByteCode(ReadOnlyMemory<byte> byteCode) : IEquatable<EVMByteCode>
+public closed class EvmByteCode(ReadOnlyMemory<byte> byteCode) : IEquatable<EvmByteCode>
 {
     private byte[]? _pushDataBits;
     private PushDataMap PushDataMap => new(
@@ -47,23 +47,23 @@ public closed class EVMByteCode(ReadOnlyMemory<byte> byteCode) : IEquatable<EVMB
             && !PushDataMap.IsPushData((int) destination);
 
     /// <inheritdoc/>
-    public bool Equals(EVMByteCode? other)
+    public bool Equals(EvmByteCode? other)
         => other is not null && GetType() == other.GetType() && ByteCode.Equals(other.ByteCode);
 
     /// <inheritdoc/>
     public override bool Equals(object? obj)
-        => obj is EVMByteCode other && Equals(other);
+        => obj is EvmByteCode other && Equals(other);
 
     /// <inheritdoc/>
     public override int GetHashCode()
         => ByteCode.GetHashCode();
 
     /// <summary>Checks whether two values have the same role and refer to the same bytecode memory and slice.</summary>
-    public static bool operator ==(EVMByteCode? left, EVMByteCode? right)
+    public static bool operator ==(EvmByteCode? left, EvmByteCode? right)
         => ReferenceEquals(left, right) || (left is not null && left.Equals(right));
 
     /// <summary>Checks whether two values differ in role, bytecode memory, or slice.</summary>
-    public static bool operator !=(EVMByteCode? left, EVMByteCode? right)
+    public static bool operator !=(EvmByteCode? left, EvmByteCode? right)
         => !(left == right);
 
     /// <summary>

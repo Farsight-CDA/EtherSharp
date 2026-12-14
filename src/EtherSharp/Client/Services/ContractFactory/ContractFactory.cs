@@ -7,7 +7,7 @@ namespace EtherSharp.Client.Services.ContractFactory;
 internal sealed class ContractFactory(IEtherClient etherClient)
 {
     public TContract Create<TContract>(in Address address)
-        where TContract : IEVMContract
+        where TContract : IEvmContract
     {
         RuntimeHelpers.RunModuleConstructor(typeof(TContract).Module.ModuleHandle);
 

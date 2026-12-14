@@ -18,7 +18,7 @@ internal static partial class QuerierCodeBuilder
     /// </summary>
     /// <param name="operationIds">The operations the runtime must handle.</param>
     /// <param name="usesStateOverrides">Whether the runtime runs with state overrides, which changes how flash calls execute.</param>
-    public static EVMRuntimeCode CreateRuntime(ReadOnlySpan<QueryOperationId> operationIds, bool usesStateOverrides)
+    public static EvmRuntimeCode CreateRuntime(ReadOnlySpan<QueryOperationId> operationIds, bool usesStateOverrides)
     {
         Span<bool> includedRegions = stackalloc bool[_regions.Length];
         int removedLength = 0;
@@ -33,7 +33,7 @@ internal static partial class QuerierCodeBuilder
 
         if(removedLength == 0)
         {
-            return new EVMRuntimeCode(Template.AsMemory());
+            return new EvmRuntimeCode(Template.AsMemory());
         }
 
         var template = Template.AsSpan();
@@ -70,7 +70,7 @@ internal static partial class QuerierCodeBuilder
             BinaryPrimitives.WriteUInt16BigEndian(byteCode.AsSpan(offset + 1), checked((ushort) target));
         }
 
-        return new EVMRuntimeCode(byteCode);
+        return new EvmRuntimeCode(byteCode);
     }
 
     private static bool IsRequired(

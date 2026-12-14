@@ -8,10 +8,10 @@ internal sealed class GetCompatibilityQueryOperation : IQuery<CompatibilityRepor
 {
     public static GetCompatibilityQueryOperation Instance { get; } = new();
 
-    private static readonly EVMRuntimeCode _push0 = new EVMRuntimeCode(Convert.FromHexString("5f"));
-    private static readonly EVMRuntimeCode _mCopy = new EVMRuntimeCode(Convert.FromHexString("6001600060015e"));
-    private static readonly EVMRuntimeCode _tStore = new EVMRuntimeCode(Convert.FromHexString("600060005d"));
-    private static readonly EVMRuntimeCode _baseFee = new EVMRuntimeCode(Convert.FromHexString("48"));
+    private static readonly EvmRuntimeCode _push0 = new EvmRuntimeCode(Convert.FromHexString("5f"));
+    private static readonly EvmRuntimeCode _mCopy = new EvmRuntimeCode(Convert.FromHexString("6001600060015e"));
+    private static readonly EvmRuntimeCode _tStore = new EvmRuntimeCode(Convert.FromHexString("600060005d"));
+    private static readonly EvmRuntimeCode _baseFee = new EvmRuntimeCode(Convert.FromHexString("48"));
 
     private static readonly IFlashCall<bool> _call = IFlashCall.ForRawFlashCall(0, Array.Empty<byte>(), x => true);
 

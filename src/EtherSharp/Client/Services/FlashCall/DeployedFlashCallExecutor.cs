@@ -23,7 +23,7 @@ internal sealed class DeployedFlashCallExecutor(
         => _deploymentHeight = IFlashCaller.GetDeploymentHeight(chainId);
 
     public override async Task<TxCallResult> ExecuteAsync(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall call,
         ulong? flashCallGasLimit,
         CallOptions options,
@@ -47,7 +47,7 @@ internal sealed class DeployedFlashCallExecutor(
             );
         }
 
-        var initCode = EVMInitCode.FromRuntimeCode(runtimeCode);
+        var initCode = EvmInitCode.FromRuntimeCode(runtimeCode);
         int argsLength = DeployedFlashCallEncoding.GetPayloadLength(initCode, call.Data.Length);
 
         byte[] rented = ArrayPool<byte>.Shared.Rent(argsLength);

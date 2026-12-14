@@ -36,7 +36,7 @@ public sealed record TxSubmissionStorage(
             SignedTx,
             To is { } to
                 ? new TxInput(to, Value, CallData)
-                : new ContractDeployment(new EVMInitCode(CallData), Value),
+                : new ContractDeployment(new EvmInitCode(CallData), Value),
             TTxParams.Decode(TxParams),
             TTxGasParams.Decode(TxGasParams)
         );

@@ -20,6 +20,6 @@ public class EtherClientBenchmarks
     }
 
     [Benchmark]
-    public IEVMContract CreateContractInstance()
+    public IEvmContract CreateContractInstance()
         => _client.Contract<IERC20>("0x94b008aa00579c1307b0ef2c499ad98a8ce58e58");
 }

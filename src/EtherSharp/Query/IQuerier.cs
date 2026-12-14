@@ -38,7 +38,7 @@ public partial interface IQuerier
             /// </summary>
             public static int GetPayloadLength(
                 IReadOnlyList<IQueryOperation> queries,
-                IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+                IReadOnlyDictionary<Address, EvmRuntimeCode>? flashCodes,
                 QueryEncodingContext context
             )
             {
@@ -46,7 +46,7 @@ public partial interface IQuerier
 
                 foreach(var runtimeCode in GetDeployments(flashCodes, context))
                 {
-                    payloadLength += DEPLOYMENT_HEADER_LENGTH + EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
+                    payloadLength += DEPLOYMENT_HEADER_LENGTH + EvmInitCode.GetLengthFromRuntimeCode(runtimeCode);
                 }
 
                 foreach(var query in queries)
@@ -68,16 +68,16 @@ public partial interface IQuerier
             public static void Encode(
                 Span<byte> buffer,
                 IReadOnlyList<IQueryOperation> queries,
-                IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+                IReadOnlyDictionary<Address, EvmRuntimeCode>? flashCodes,
                 QueryEncodingContext context
             )
             {
                 foreach(var runtimeCode in GetDeployments(flashCodes, context))
                 {
-                    int initCodeLength = EVMInitCode.GetLengthFromRuntimeCode(runtimeCode);
+                    int initCodeLength = EvmInitCode.GetLengthFromRuntimeCode(runtimeCode);
                     buffer[0] = (byte) QueryOperationId.DeployFlashCode;
                     BinaryPrimitives.WriteUInt16BigEndian(buffer[1..DEPLOYMENT_HEADER_LENGTH], checked((ushort) initCodeLength));
-                    EVMInitCode.WriteFromRuntimeCode(runtimeCode, buffer[DEPLOYMENT_HEADER_LENGTH..]);
+                    EvmInitCode.WriteFromRuntimeCode(runtimeCode, buffer[DEPLOYMENT_HEADER_LENGTH..]);
                     buffer = buffer[(DEPLOYMENT_HEADER_LENGTH + initCodeLength)..];
                 }
 
@@ -94,8 +94,8 @@ public partial interface IQuerier
                 }
             }
 
-            private static IEnumerable<EVMRuntimeCode> GetDeployments(
-                IReadOnlyDictionary<Address, EVMRuntimeCode>? flashCodes,
+            private static IEnumerable<EvmRuntimeCode> GetDeployments(
+                IReadOnlyDictionary<Address, EvmRuntimeCode>? flashCodes,
                 QueryEncodingContext context
             ) => context.UsesStateOverrides || flashCodes is null
                 ? []

@@ -9,7 +9,7 @@ namespace EtherSharp.Client.Services.ContractFactory;
 public static class GeneratedContractRegistry
 {
     private static readonly Lock _lock = new Lock();
-    private static readonly Dictionary<Type, Func<IEtherClient, Address, IEVMContract>> _registrations = [];
+    private static readonly Dictionary<Type, Func<IEtherClient, Address, IEvmContract>> _registrations = [];
 
     /// <summary>
     /// Registers a generated contract factory.
@@ -17,7 +17,7 @@ public static class GeneratedContractRegistry
     /// <typeparam name="TContract">The contract interface type.</typeparam>
     /// <param name="factory">Factory delegate used to instantiate the generated implementation.</param>
     public static void Register<TContract>(Func<IEtherClient, Address, TContract> factory)
-        where TContract : class, IEVMContract
+        where TContract : class, IEvmContract
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -28,7 +28,7 @@ public static class GeneratedContractRegistry
     }
 
     internal static bool TryCreate<TContract>(IEtherClient etherClient, in Address address, out TContract contract)
-        where TContract : IEVMContract
+        where TContract : IEvmContract
     {
         lock(_lock)
         {

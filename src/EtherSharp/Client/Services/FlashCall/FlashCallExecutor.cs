@@ -15,7 +15,7 @@ internal closed class FlashCallExecutor
     /// code's flash call address; the other backends deploy it at an unspecified address.
     /// </summary>
     public abstract Task<TxCallResult> ExecuteAsync(
-        EVMRuntimeCode runtimeCode,
+        EvmRuntimeCode runtimeCode,
         IFlashCall call,
         ulong? flashCallGasLimit,
         CallOptions options,

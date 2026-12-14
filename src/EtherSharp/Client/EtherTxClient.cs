@@ -89,7 +89,7 @@ internal sealed class EtherTxClient(EtherClient baseClient, TxSender sender) : I
     ) => BaseClient.GetStorageAtAsync(in address, slot, targetHeight, requestOptions, cancellationToken);
 
     Task<byte[]> IEtherClient.GetStorageAtAsync(
-        IEVMContract contract, byte[] slot, TargetHeight targetHeight, RpcRequestOptions requestOptions, CancellationToken cancellationToken
+        IEvmContract contract, byte[] slot, TargetHeight targetHeight, RpcRequestOptions requestOptions, CancellationToken cancellationToken
     ) => BaseClient.GetStorageAtAsync(contract, slot, targetHeight, requestOptions, cancellationToken);
 
     Task<TxCallResult[]> IEtherClient.SimulateV1Async(
@@ -115,12 +115,12 @@ internal sealed class EtherTxClient(EtherClient baseClient, TxSender sender) : I
         : BaseClient.CallAsync(call, in options, requestOptions, cancellationToken);
 
     Task<CallResult<T>> IEtherClient.SafeFlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit,
+        EvmRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit,
         in CallOptions options, RpcRequestOptions requestOptions, CancellationToken cancellationToken
     ) => BaseClient.SafeFlashCallAsync(runtimeCode, call, flashCallGasLimit, in options, requestOptions, cancellationToken);
 
     Task<T> IEtherClient.FlashCallAsync<T>(
-        EVMRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit,
+        EvmRuntimeCode runtimeCode, IFlashCall<T> call, ulong? flashCallGasLimit,
         in CallOptions options, RpcRequestOptions requestOptions, CancellationToken cancellationToken
     ) => BaseClient.FlashCallAsync(runtimeCode, call, flashCallGasLimit, in options, requestOptions, cancellationToken);
 

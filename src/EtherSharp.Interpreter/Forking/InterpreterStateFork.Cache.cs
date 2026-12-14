@@ -23,7 +23,7 @@ public sealed partial class InterpreterStateFork
                     value = Unsafe.As<ulong, TValue>(ref nonce);
                     return true;
                 case StateRequest<TValue>.Kind.Code when Cache.Code.TryGetValue(request.Address, out var code):
-                    value = Unsafe.As<EVMRuntimeCode, TValue>(ref code);
+                    value = Unsafe.As<EvmRuntimeCode, TValue>(ref code);
                     return true;
                 case StateRequest<TValue>.Kind.CodeHash when Cache.CodeHashes.TryGetValue(request.Address, out var codeHash):
                     value = Unsafe.As<Bytes32?, TValue>(ref codeHash);
@@ -61,7 +61,7 @@ public sealed partial class InterpreterStateFork
                 case HostRequest.Code code:
                 {
                     var value = Cache.Code[code.Address];
-                    return Unsafe.As<EVMRuntimeCode, TValue>(ref value);
+                    return Unsafe.As<EvmRuntimeCode, TValue>(ref value);
                 }
                 case HostRequest.CodeHash codeHash:
                 {
@@ -113,7 +113,7 @@ public sealed partial class InterpreterStateFork
     /// <param name="value">The cached bytecode when known.</param>
     /// <returns><see langword="true"/> when the bytecode is cached; otherwise, <see langword="false"/>.</returns>
     /// <remarks>The returned value references the cache-owned bytecode buffer.</remarks>
-    public bool TryGetCachedCode(Address address, [MaybeNullWhen(false)] out EVMRuntimeCode value)
+    public bool TryGetCachedCode(Address address, [MaybeNullWhen(false)] out EvmRuntimeCode value)
     {
         lock(_lock)
         {

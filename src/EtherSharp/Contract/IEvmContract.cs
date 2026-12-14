@@ -5,10 +5,10 @@ namespace EtherSharp.Contract;
 
 /// <summary>
 /// Marker interface for source-generated contract bindings and their shared runtime contract surface.
-/// Contract interfaces inheriting from <see cref="IEVMContract"/> are discovered by the EtherSharp generator,
+/// Contract interfaces inheriting from <see cref="IEvmContract"/> are discovered by the EtherSharp generator,
 /// which emits concrete implementations that use these members for calls against the target contract address.
 /// </summary>
-public interface IEVMContract
+public interface IEvmContract
 {
     /// <summary>
     /// Gets the on-chain address of the contract instance.

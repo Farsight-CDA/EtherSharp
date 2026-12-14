@@ -33,7 +33,7 @@ public sealed class EventFilterBuilder
     /// <param name="contracts">Contracts whose addresses will be matched.</param>
     /// <returns>This builder.</returns>
     [OverloadResolutionPriority(1)]
-    public EventFilterBuilder WithContracts(params ReadOnlySpan<IEVMContract> contracts)
+    public EventFilterBuilder WithContracts(params ReadOnlySpan<IEvmContract> contracts)
     {
         if(contracts.IsEmpty)
         {
@@ -72,7 +72,7 @@ public sealed class EventFilterBuilder
     /// </summary>
     /// <param name="contracts">Contracts whose addresses will be matched.</param>
     /// <returns>This builder.</returns>
-    public EventFilterBuilder WithContracts(params IEnumerable<IEVMContract> contracts)
+    public EventFilterBuilder WithContracts(params IEnumerable<IEvmContract> contracts)
     {
         Address[] addresses = [.. contracts.Select(static contract => contract.Address)];
         if(addresses.Length == 0)
