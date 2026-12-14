@@ -78,7 +78,7 @@ public sealed partial class InterpreterStateFork
     )
     {
         TaskCompletionSource completion;
-        HostRequest[]? batch;
+        HostRequestBatch? batch;
         RunState run;
         lock(_lock)
         {
@@ -111,14 +111,14 @@ public sealed partial class InterpreterStateFork
     }
 
     // Must be called while holding the lock. Returns the pending requests once every participant is blocked.
-    private static HostRequest[]? TakeBatchIfReady(RunState run)
+    private static HostRequestBatch? TakeBatchIfReady(RunState run)
     {
         if(run.IsFetching)
         {
             return null;
         }
 
-        HashSet<HostRequest> requests = [];
+        HashSet<HostRequest> required = [];
         foreach(var participant in run.Participants)
         {
             switch(participant)
@@ -126,34 +126,34 @@ public sealed partial class InterpreterStateFork
                 case RunParticipant.Program { RemainingChildren: > 0 }:
                     continue;
                 case RunParticipant.Lane { Requests: { } pending }:
-                    requests.UnionWith(pending);
+                    required.UnionWith(pending);
                     break;
                 default:
                     return null;
             }
         }
 
-        if(requests.Count == 0)
+        if(required.Count == 0)
         {
             return null;
         }
 
         run.IsFetching = true;
-        return [.. requests];
+        return new HostRequestBatch(required.ToArray(), required.Count);
     }
 
     // Must be called without holding the lock
-    private void Dispatch(RunState run, HostRequest[]? batch)
+    private void Dispatch(RunState run, HostRequestBatch? batch)
     {
-        if(batch is not null)
+        if(batch is { } ready)
         {
-            _ = ResolveAsync(run, batch);
+            _ = ResolveAsync(run, ready);
         }
     }
 
-    private async Task ResolveAsync(RunState run, HostRequest[] batch)
+    private async Task ResolveAsync(RunState run, HostRequestBatch batch)
     {
-        HostRequest[]? nextBatch = null;
+        HostRequestBatch? nextBatch = null;
         try
         {
             var results = await _dataProvider.FetchAsync(Context, batch);
@@ -321,7 +321,7 @@ public sealed partial class InterpreterStateFork
 
     internal void CompleteParticipant(RunParticipant participant)
     {
-        HostRequest[]? batch;
+        HostRequestBatch? batch;
         lock(_lock)
         {
             if(participant is RunParticipant.Lane { Requests: not null }

@@ -53,9 +53,10 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
     /// <inheritdoc/>
     public async Task<IReadOnlyList<InterpreterDataResult>> FetchAsync(
         InterpreterContext context,
-        ReadOnlyMemory<HostRequest> requests
+        HostRequestBatch batch
     )
     {
+        var requests = batch.Required;
         if(requests.IsEmpty)
         {
             return [];
@@ -79,7 +80,7 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
             (group ??= []).Add(request);
         }
 
-        List<IQuery<List<InterpreterDataResult>>> batch = [];
+        List<IQuery<List<InterpreterDataResult>>> queryBatch = [];
         List<StorageBatchQuery.Read> storageReads = [];
         List<Address> nonceFallbacks = [];
 
@@ -179,20 +180,20 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
             if(queries.Queries.Count != 0)
             {
                 var query = requiresOriginalCode ? queries : IQuery.WithCaller(address, queries);
-                batch.Add(query.Map(static results => results.SelectMany(static result => result).ToList()));
+                queryBatch.Add(query.Map(static results => results.SelectMany(static result => result).ToList()));
             }
         }
 
         if(storageReads.Count != 0)
         {
-            batch.Add(new StorageBatchQuery(storageReads, _forwardPrefetchDistance));
+            queryBatch.Add(new StorageBatchQuery(storageReads, _forwardPrefetchDistance));
         }
 
         List<InterpreterDataResult> resolved = [];
-        if(batch.Count != 0)
+        if(queryBatch.Count != 0)
         {
             var queryResults = await _client.QueryAsync(
-                IQuery.Range(batch),
+                IQuery.Range(queryBatch),
                 options: new CallOptions { TargetHeight = _targetHeight },
                 requestOptions: _requestOptions
             );
