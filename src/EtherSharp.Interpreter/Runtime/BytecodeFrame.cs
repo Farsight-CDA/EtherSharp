@@ -4,6 +4,9 @@ using EtherSharp.Interpreter.Runtime.Memory;
 using EtherSharp.Interpreter.Runtime.Stack;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Interpreter.Runtime.Tracing;
+using EtherSharp.Numerics;
+using EtherSharp.Types;
+using System.Buffers.Binary;
 
 namespace EtherSharp.Interpreter.Runtime;
 
@@ -36,6 +39,27 @@ internal sealed class BytecodeFrame(
     IInterpreterFrame IInterpreterExecution.Frame => Call;
     IInterpreterStack IInterpreterExecution.Stack => Stack;
     IInterpreterMemory IInterpreterExecution.Memory => Memory;
+
+    public UInt256 ReadPushData(int programCounter, int pushLength)
+    {
+        if(pushLength == 0)
+        {
+            return UInt256.Zero;
+        }
+
+        var data = CodeData.Data.Span[(programCounter + 1)..];
+        if(pushLength <= sizeof(uint) && data.Length >= sizeof(uint))
+        {
+            uint prefix = BinaryPrimitives.ReadUInt32BigEndian(data);
+            return prefix >> ((sizeof(uint) - pushLength) * 8);
+        }
+
+        // Align by the declared width so truncated immediates are padded on the right.
+        Span<byte> word = stackalloc byte[Bytes32.BYTE_LENGTH];
+        word.Clear();
+        data[..Math.Min(pushLength, data.Length)].CopyTo(word[^pushLength..]);
+        return BinaryPrimitives.ReadUInt256BigEndian(word);
+    }
 
     public void Dispose()
     {

@@ -734,10 +734,7 @@ internal sealed partial class InterpreterRuntime
                 case >= EvmOpcode.Push0 and <= EvmOpcode.Push32:
                 {
                     int pushLength = (byte) opcode - (byte) EvmOpcode.Push0;
-                    var value = pushLength == 0
-                        ? UInt256.Zero
-                        : (UInt256) callFrame.CodeData.ReadAtOffset(programCounter + 1)
-                            >> ((Bytes32.BYTE_LENGTH - pushLength) * 8);
+                    var value = callFrame.ReadPushData(programCounter, pushLength);
                     if(!callFrame.Stack.TryPush(in value))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
