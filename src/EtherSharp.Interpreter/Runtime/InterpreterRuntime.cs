@@ -53,7 +53,6 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         ResourceLimits = resourceLimits;
         Fork = fork;
         _context = context;
-        _host = new ForkInterpreterHost(this);
         _storage = new InterpreterStorage(this);
         _precompiles = precompiles;
     }
@@ -255,6 +254,11 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         InterpreterExecutionOptions options = default
     )
     {
+        if(Participant is null)
+        {
+            throw new InvalidOperationException("Interpreter operations must execute through a structured fork run.");
+        }
+
         bool skipTopLevelNonceChecks = options.TopLevelNonceHandling switch
         {
             TopLevelNonceHandling.Default => !hasExplicitNonce && environment.Input.To is not null,

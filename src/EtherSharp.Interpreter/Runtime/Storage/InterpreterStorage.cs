@@ -19,13 +19,13 @@ internal sealed partial class InterpreterStorage : IInterpreterStorage
         ReadOnlyMemory<byte> Data
     );
 
-    private readonly IInterpreterHost _host;
+    private readonly InterpreterRuntime _host;
     private readonly Dictionary<Address, InterpreterAccountStorage> _accountStorages = [];
     private readonly List<JournalLog> _logs = [];
     private readonly Func<long> _nextRevision;
     private long _revision;
 
-    public InterpreterStorage(IInterpreterHost host)
+    public InterpreterStorage(InterpreterRuntime host)
     {
         _host = host;
         _nextRevision = NextRevision;

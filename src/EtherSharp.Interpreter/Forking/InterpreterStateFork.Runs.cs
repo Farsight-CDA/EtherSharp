@@ -74,7 +74,7 @@ public sealed partial class InterpreterStateFork
 
     internal ValueTask EnsureCachedAsync(
         InterpreterRuntime interpreter,
-        List<HostRequest> requests
+        ReadOnlySpan<HostRequest?> requests
     )
     {
         TaskCompletionSource completion;
@@ -86,21 +86,23 @@ public sealed partial class InterpreterStateFork
                 ?? throw new InvalidOperationException("Interpreter operations must execute through a structured fork run.");
             run = participant.Run;
 
-            for(int i = requests.Count - 1; i >= 0; i--)
+            // Direct host calls from precompiles can include already cached requests.
+            List<HostRequest>? missing = null;
+            foreach(var request in requests)
             {
-                if(Cache.Contains(requests[i]))
+                if(request is not null && !Cache.Contains(request))
                 {
-                    requests.RemoveAt(i);
+                    (missing ??= [with(capacity: requests.Length)]).Add(request);
                 }
             }
 
-            if(requests.Count == 0)
+            if(missing is null)
             {
                 return ValueTask.CompletedTask;
             }
 
             participant.CancellationToken.ThrowIfCancellationRequested();
-            completion = participant.SetRequests(requests);
+            completion = participant.SetRequests(missing);
             batch = TakeBatchIfReady(run);
         }
 

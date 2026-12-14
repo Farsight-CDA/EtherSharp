@@ -1,4 +1,5 @@
 using EtherSharp.Contract;
+using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Diagnostics.CodeAnalysis;
@@ -8,6 +9,38 @@ namespace EtherSharp.Interpreter.Forking;
 
 public sealed partial class InterpreterStateFork
 {
+    internal bool TryGetCached<TValue>(StateRequest<TValue> request, out TValue value)
+    {
+        lock(_lock)
+        {
+            // StateRequest factories pair each kind with its exact result type.
+            switch(request.RequestKind)
+            {
+                case StateRequest<TValue>.Kind.Balance when Cache.Balances.TryGetValue(request.Address, out var balance):
+                    value = Unsafe.As<UInt256, TValue>(ref balance);
+                    return true;
+                case StateRequest<TValue>.Kind.Nonce when Cache.Nonces.TryGetValue(request.Address, out ulong nonce):
+                    value = Unsafe.As<ulong, TValue>(ref nonce);
+                    return true;
+                case StateRequest<TValue>.Kind.Code when Cache.Code.TryGetValue(request.Address, out var code):
+                    value = Unsafe.As<EVMRuntimeCode, TValue>(ref code);
+                    return true;
+                case StateRequest<TValue>.Kind.CodeHash when Cache.CodeHashes.TryGetValue(request.Address, out var codeHash):
+                    value = Unsafe.As<Bytes32?, TValue>(ref codeHash);
+                    return true;
+                case StateRequest<TValue>.Kind.Storage when Cache.Storage.TryGetValue((request.Address, request.Key), out var slot):
+                    value = Unsafe.As<Bytes32, TValue>(ref slot);
+                    return true;
+                default:
+                    value = default!;
+                    return false;
+            }
+        }
+    }
+
+    internal TValue GetCached<TValue>(HostRequest<TValue>? request, TValue resolved)
+        => request is null ? resolved : GetCached(request);
+
     internal TValue GetCached<TValue>(HostRequest<TValue> request)
     {
         lock(_lock)
