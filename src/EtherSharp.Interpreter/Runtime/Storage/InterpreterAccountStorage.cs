@@ -40,6 +40,10 @@ internal sealed class InterpreterAccountStorage(
         }
     }
 
+    public bool TrySLoad(in Bytes32 key, out Bytes32 value)
+        => _persistentStorage.TryGetValue(in key, out value)
+            || _persistentStorageReplaced.IsSet;
+
     public void SStore(in Bytes32 key, in Bytes32 value)
     {
         long revision = _nextRevision();
@@ -220,15 +224,8 @@ internal sealed class InterpreterAccountStorage(
 
                 break;
             case StateRequest<TValue>.Kind.Storage:
-                if(_persistentStorage.TryGetValue(request.Key, out var storage))
+                if(TrySLoad(request.Key, out var storage))
                 {
-                    value = Unsafe.As<Bytes32, TValue>(ref storage);
-                    return true;
-                }
-
-                if(_persistentStorageReplaced.IsSet)
-                {
-                    storage = Bytes32.Zero;
                     value = Unsafe.As<Bytes32, TValue>(ref storage);
                     return true;
                 }

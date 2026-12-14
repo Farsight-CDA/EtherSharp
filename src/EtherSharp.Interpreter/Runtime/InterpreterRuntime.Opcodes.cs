@@ -1,5 +1,6 @@
 using EtherSharp.Contract;
 using EtherSharp.Crypto;
+using EtherSharp.Interpreter.Forking;
 using EtherSharp.Interpreter.Runtime.Memory;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
@@ -605,10 +606,10 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var request = StateRequest.Storage(callFrame.Call.Address, key);
-                    if(_storage.Resolve(request, out var value) is { } missing)
+                    if(!callFrame.AccountStorage.TrySLoad(in key, out var value)
+                        && !Fork.TryGetCachedStorage(callFrame.Call.Address, key, out value))
                     {
-                        value = await GetAsync(missing);
+                        value = await GetAsync(new HostRequest.Storage(callFrame.Call.Address, key));
                     }
 
                     callFrame.Stack.Push(in value);
