@@ -279,13 +279,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(offset >= (UInt256) callFrame.CallData.Length)
-                    {
-                        callFrame.Stack.Push(Bytes32.Zero);
-                        break;
-                    }
-
-                    callFrame.Stack.Push(callFrame.CallData.ReadAtOffset((int) offset));
+                    callFrame.Stack.Push(callFrame.CallData.ReadAtOffset(in offset));
                     break;
                 }
                 case EvmOpcode.CallDataSize:

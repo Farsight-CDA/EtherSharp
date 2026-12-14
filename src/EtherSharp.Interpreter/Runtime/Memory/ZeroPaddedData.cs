@@ -16,18 +16,28 @@ internal readonly struct ZeroPaddedData(ReadOnlyMemory<byte> data)
         }
     }
 
-    public Bytes32 ReadAtOffset(int offset)
+    public Bytes32 ReadAtOffset(in UInt256 offset)
+        => offset >= (UInt256) Length
+            ? Bytes32.Zero
+            : ReadAtOffset((int) offset);
+
+    private Bytes32 ReadAtOffset(int offset)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
 
+        return (Length - offset) switch
+        {
+            >= Bytes32.BYTE_LENGTH => Bytes32.FromBytes(data.Span.Slice(offset, Bytes32.BYTE_LENGTH)),
+            <= 0 => Bytes32.Zero,
+            _ => ReadPartialWord(data.Span[offset..])
+        };
+    }
+
+    private static Bytes32 ReadPartialWord(ReadOnlySpan<byte> remaining)
+    {
         Span<byte> value = stackalloc byte[Bytes32.BYTE_LENGTH];
         value.Clear();
-
-        if(offset < Length)
-        {
-            data.Span.Slice(offset, Math.Min(Bytes32.BYTE_LENGTH, Length - offset)).CopyTo(value);
-        }
-
+        remaining.CopyTo(value);
         return Bytes32.FromBytes(value);
     }
 
