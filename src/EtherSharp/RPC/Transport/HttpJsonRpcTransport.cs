@@ -108,7 +108,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         return SendRpcRequestCoreAsync<TResult>(
             id,
             method,
-            CreateHttpContent(JsonRpcRequestPayload.SerializeToUtf8Bytes(id, method, _jsonSerializerOptions)),
+            CreateHttpContent(JsonRpcRequestPayload.Serialize(id, method, _jsonSerializerOptions)),
             requestOptions,
             cancellationToken
         );
@@ -123,7 +123,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         return SendRpcRequestCoreAsync<TResult>(
             id,
             method,
-            CreateHttpContent(JsonRpcRequestPayload.SerializeToUtf8Bytes(id, method, t1, _jsonSerializerOptions)),
+            CreateHttpContent(JsonRpcRequestPayload.Serialize(id, method, t1, _jsonSerializerOptions)),
             requestOptions,
             cancellationToken
         );
@@ -138,7 +138,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         return SendRpcRequestCoreAsync<TResult>(
             id,
             method,
-            CreateHttpContent(JsonRpcRequestPayload.SerializeToUtf8Bytes(id, method, t1, t2, _jsonSerializerOptions)),
+            CreateHttpContent(JsonRpcRequestPayload.Serialize(id, method, t1, t2, _jsonSerializerOptions)),
             requestOptions,
             cancellationToken
         );
@@ -153,7 +153,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         return SendRpcRequestCoreAsync<TResult>(
             id,
             method,
-            CreateHttpContent(JsonRpcRequestPayload.SerializeToUtf8Bytes(id, method, t1, t2, t3, _jsonSerializerOptions)),
+            CreateHttpContent(JsonRpcRequestPayload.Serialize(id, method, t1, t2, t3, _jsonSerializerOptions)),
             requestOptions,
             cancellationToken
         );
@@ -168,15 +168,20 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         return SendRpcRequestCoreAsync<TResult>(
             id,
             method,
-            CreateHttpContent(JsonRpcRequestPayload.SerializeToUtf8Bytes(id, method, t1, t2, t3, t4, _jsonSerializerOptions)),
+            CreateHttpContent(JsonRpcRequestPayload.Serialize(id, method, t1, t2, t3, t4, _jsonSerializerOptions)),
             requestOptions,
             cancellationToken
         );
     }
 
-    private static ByteArrayContent CreateHttpContent(byte[] payload)
+    private static ByteArrayContent CreateHttpContent(PooledRpcPayload payload)
     {
-        var content = new ByteArrayContent(payload);
+        // HttpClient and caller-owned handlers may still read request content after SendAsync returns
+        // (HTTP/2 early responses, hedging), so the pooled buffer must not back the request.
+        byte[] bytes = payload.ToArray();
+        payload.Dispose();
+
+        var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = _jsonMediaTypeHeaderValue;
         return content;
     }

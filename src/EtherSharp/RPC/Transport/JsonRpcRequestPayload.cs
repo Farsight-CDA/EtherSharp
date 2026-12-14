@@ -22,7 +22,7 @@ internal static class JsonRpcRequestPayload
     [ThreadStatic]
     private static Utf8JsonWriter? _writer;
 
-    public static byte[] SerializeToUtf8Bytes(int requestId, string method, JsonSerializerOptions options)
+    public static PooledRpcPayload Serialize(int requestId, string method, JsonSerializerOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
@@ -34,7 +34,7 @@ internal static class JsonRpcRequestPayload
             WriteEnd(writer);
             writer.Flush();
 
-            return buffer.ToArray();
+            return buffer.Detach();
         }
         finally
         {
@@ -42,7 +42,7 @@ internal static class JsonRpcRequestPayload
         }
     }
 
-    public static byte[] SerializeToUtf8Bytes<T1>(int requestId, string method, T1 param1, JsonSerializerOptions options)
+    public static PooledRpcPayload Serialize<T1>(int requestId, string method, T1 param1, JsonSerializerOptions options)
     {
         var buffer = AcquireBuffer();
         var writer = AcquireWriter(buffer);
@@ -53,7 +53,7 @@ internal static class JsonRpcRequestPayload
             WriteEnd(writer);
             writer.Flush();
 
-            return buffer.ToArray();
+            return buffer.Detach();
         }
         finally
         {
@@ -61,7 +61,7 @@ internal static class JsonRpcRequestPayload
         }
     }
 
-    public static byte[] SerializeToUtf8Bytes<T1, T2>(
+    public static PooledRpcPayload Serialize<T1, T2>(
         int requestId,
         string method,
         T1 param1,
@@ -79,7 +79,7 @@ internal static class JsonRpcRequestPayload
             WriteEnd(writer);
             writer.Flush();
 
-            return buffer.ToArray();
+            return buffer.Detach();
         }
         finally
         {
@@ -87,7 +87,7 @@ internal static class JsonRpcRequestPayload
         }
     }
 
-    public static byte[] SerializeToUtf8Bytes<T1, T2, T3>(
+    public static PooledRpcPayload Serialize<T1, T2, T3>(
         int requestId,
         string method,
         T1 param1,
@@ -107,7 +107,7 @@ internal static class JsonRpcRequestPayload
             WriteEnd(writer);
             writer.Flush();
 
-            return buffer.ToArray();
+            return buffer.Detach();
         }
         finally
         {
@@ -115,7 +115,7 @@ internal static class JsonRpcRequestPayload
         }
     }
 
-    public static byte[] SerializeToUtf8Bytes<T1, T2, T3, T4>(
+    public static PooledRpcPayload Serialize<T1, T2, T3, T4>(
         int requestId,
         string method,
         T1 param1,
@@ -137,7 +137,7 @@ internal static class JsonRpcRequestPayload
             WriteEnd(writer);
             writer.Flush();
 
-            return buffer.ToArray();
+            return buffer.Detach();
         }
         finally
         {
@@ -228,10 +228,17 @@ internal static class JsonRpcRequestPayload
             return _buffer.AsSpan(_writtenCount);
         }
 
-        public byte[] ToArray()
+        /// <summary>
+        /// Transfers ownership of the rented buffer to the returned payload.
+        /// </summary>
+        public PooledRpcPayload Detach()
         {
             ObjectDisposedException.ThrowIf(_buffer is null, this);
-            return _buffer.AsSpan(0, _writtenCount).ToArray();
+
+            var payload = new PooledRpcPayload(_buffer, _writtenCount);
+            _buffer = null;
+            _writtenCount = 0;
+            return payload;
         }
 
         public void Reset()
@@ -242,7 +249,10 @@ internal static class JsonRpcRequestPayload
 
         public void ClearAndReturnBuffer()
         {
-            ObjectDisposedException.ThrowIf(_buffer is null, this);
+            if(_buffer is null)
+            {
+                return;
+            }
 
             byte[] buffer = _buffer;
             _buffer = null;

@@ -522,7 +522,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         int requestId = Interlocked.Increment(ref _requestIdCounter);
-        byte[] payload = JsonRpcRequestPayload.SerializeToUtf8Bytes(requestId, method, _jsonSerializerOptions);
+        var payload = JsonRpcRequestPayload.Serialize(requestId, method, _jsonSerializerOptions);
         return SendRpcRequestInternalAsync<TResult>(requestId, method, payload, requestOptions, cancellationToken);
     }
 
@@ -532,7 +532,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         int requestId = Interlocked.Increment(ref _requestIdCounter);
-        byte[] payload = JsonRpcRequestPayload.SerializeToUtf8Bytes(requestId, method, t1, _jsonSerializerOptions);
+        var payload = JsonRpcRequestPayload.Serialize(requestId, method, t1, _jsonSerializerOptions);
         return SendRpcRequestInternalAsync<TResult>(requestId, method, payload, requestOptions, cancellationToken);
     }
 
@@ -542,7 +542,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         int requestId = Interlocked.Increment(ref _requestIdCounter);
-        byte[] payload = JsonRpcRequestPayload.SerializeToUtf8Bytes(requestId, method, t1, t2, _jsonSerializerOptions);
+        var payload = JsonRpcRequestPayload.Serialize(requestId, method, t1, t2, _jsonSerializerOptions);
         return SendRpcRequestInternalAsync<TResult>(requestId, method, payload, requestOptions, cancellationToken);
     }
 
@@ -552,7 +552,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         int requestId = Interlocked.Increment(ref _requestIdCounter);
-        byte[] payload = JsonRpcRequestPayload.SerializeToUtf8Bytes(requestId, method, t1, t2, t3, _jsonSerializerOptions);
+        var payload = JsonRpcRequestPayload.Serialize(requestId, method, t1, t2, t3, _jsonSerializerOptions);
         return SendRpcRequestInternalAsync<TResult>(requestId, method, payload, requestOptions, cancellationToken);
     }
 
@@ -562,58 +562,63 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         RpcRequestOptions requestOptions = default, CancellationToken cancellationToken = default)
     {
         int requestId = Interlocked.Increment(ref _requestIdCounter);
-        byte[] payload = JsonRpcRequestPayload.SerializeToUtf8Bytes(requestId, method, t1, t2, t3, t4, _jsonSerializerOptions);
+        var payload = JsonRpcRequestPayload.Serialize(requestId, method, t1, t2, t3, t4, _jsonSerializerOptions);
         return SendRpcRequestInternalAsync<TResult>(requestId, method, payload, requestOptions, cancellationToken);
     }
 
     private async Task<RpcResult<TResult>> SendRpcRequestInternalAsync<TResult>(
-        int requestId, string method, byte[] payload, RpcRequestOptions requestOptions, CancellationToken cancellationToken
+        int requestId, string method, PooledRpcPayload payload, RpcRequestOptions requestOptions, CancellationToken cancellationToken
     )
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
         long startTimestamp = Stopwatch.GetTimestamp();
         var responseHandler = new JsonRpcResponseHandler<TResult>();
 
-        try
+        // The socket copies (masks) the payload into its own send buffer, so the rented buffer can be returned
+        // as soon as SendAsync completes.
+        using(payload)
         {
-            if(_socket is null || _socket.State != WebSocketState.Open)
-            {
-                throw new RpcTransportException("The WebSocket is not connected.");
-            }
-
-            _pendingRequests.TryAdd(requestId, responseHandler);
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
 
             try
             {
-                await _sendSemaphore.WaitAsync(cancellationToken);
+                if(_socket is null || _socket.State != WebSocketState.Open)
+                {
+                    throw new RpcTransportException("The WebSocket is not connected.");
+                }
+
+                _pendingRequests.TryAdd(requestId, responseHandler);
+
                 try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if(requestOptions.TryGetValue(
-                        RpcRequestOptionsKeys.Statistics,
-                        out var statistics
-                    ))
+                    await _sendSemaphore.WaitAsync(cancellationToken);
+                    try
                     {
-                        statistics.RecordRequest(method, payload.Length);
-                    }
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if(requestOptions.TryGetValue(
+                            RpcRequestOptionsKeys.Statistics,
+                            out var statistics
+                        ))
+                        {
+                            statistics.RecordRequest(method, payload.Length);
+                        }
 
-                    await _socket.SendAsync(payload, WebSocketMessageType.Text, true, cancellationToken);
+                        await _socket.SendAsync(payload.Memory, WebSocketMessageType.Text, true, cancellationToken);
+                    }
+                    finally
+                    {
+                        _sendSemaphore.Release();
+                    }
                 }
-                finally
+                catch
                 {
-                    _sendSemaphore.Release();
+                    _pendingRequests.TryRemove(requestId, out _);
+                    throw;
                 }
             }
-            catch
+            catch(ObjectDisposedException)
             {
-                _pendingRequests.TryRemove(requestId, out _);
-                throw;
+                throw new RpcTransportException("The WebSocket is not connected.");
             }
-        }
-        catch(ObjectDisposedException)
-        {
-            throw new RpcTransportException("The WebSocket is not connected.");
         }
 
         JsonRpcResponse<TResult> jsonRpcResponse;
