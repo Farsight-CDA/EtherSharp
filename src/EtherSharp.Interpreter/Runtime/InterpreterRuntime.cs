@@ -508,15 +508,14 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             byteCode = await _storage.GetAsync(StateRequest.Code(delegationTarget));
         }
 
-        return await ExecuteOpcodesAsync(
-            new BytecodeFrame(
-                call,
-                byteCode,
-                accountStorage,
-                ResourceLimits,
-                ExecutionSpec
-            )
+        using var frame = new BytecodeFrame(
+            call,
+            byteCode,
+            accountStorage,
+            ResourceLimits,
+            ExecutionSpec
         );
+        return await ExecuteOpcodesAsync(frame);
     }
 
     private async ValueTask<ExecutionResult> ExecuteContractCreationAsync(
@@ -589,15 +588,14 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             createdStorage.SetBalance(createdBalance + call.Value);
         }
 
-        var result = await ExecuteOpcodesAsync(
-            new BytecodeFrame(
-                call,
-                new EVMInitCode(call.Input.ToArray()),
-                createdStorage,
-                ResourceLimits,
-                ExecutionSpec
-            )
+        using var frame = new BytecodeFrame(
+            call,
+            new EVMInitCode(call.Input.ToArray()),
+            createdStorage,
+            ResourceLimits,
+            ExecutionSpec
         );
+        var result = await ExecuteOpcodesAsync(frame);
 
         result = result switch
         {

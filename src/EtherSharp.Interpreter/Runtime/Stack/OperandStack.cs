@@ -1,24 +1,26 @@
 using EtherSharp.Interpreter.Runtime.Tracing;
+using EtherSharp.Numerics;
 using EtherSharp.Types;
+using System.Buffers;
 
 namespace EtherSharp.Interpreter.Runtime.Stack;
 
-internal sealed class OperandStack : IInterpreterStack
+internal sealed class OperandStack : IInterpreterStack, IDisposable
 {
     private const int MAX_DEPTH = 1024;
 
     private int Count { get; set; }
     public bool IsFull => Count == MAX_DEPTH;
-    private readonly Bytes32[] _values = GC.AllocateUninitializedArray<Bytes32>(MAX_DEPTH);
+    private UInt256[] _values = ArrayPool<UInt256>.Shared.Rent(MAX_DEPTH);
 
     int IInterpreterStack.Count => Count;
 
-    Bytes32 IInterpreterStack.Peek(int index)
+    UInt256 IInterpreterStack.Peek(int index)
         => (uint) index < (uint) Count
             ? _values[Count - index - 1]
             : throw new ArgumentOutOfRangeException(nameof(index), index, "Index must refer to a word on the stack.");
 
-    bool IInterpreterStack.TryPeek(int index, out Bytes32 value)
+    bool IInterpreterStack.TryPeek(int index, out UInt256 value)
     {
         if((uint) index >= (uint) Count)
         {
@@ -249,5 +251,16 @@ internal sealed class OperandStack : IInterpreterStack
         int swapIndex = topIndex - depth;
         (_values[topIndex], _values[swapIndex]) = (_values[swapIndex], _values[topIndex]);
         return true;
+    }
+
+    public void Dispose()
+    {
+        var values = _values;
+        _values = [];
+        Count = 0;
+        if(values.Length != 0)
+        {
+            ArrayPool<UInt256>.Shared.Return(values);
+        }
     }
 }

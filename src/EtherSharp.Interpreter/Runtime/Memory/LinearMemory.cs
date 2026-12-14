@@ -1,10 +1,11 @@
 using EtherSharp.Interpreter.Runtime.Tracing;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
+using System.Buffers;
 
 namespace EtherSharp.Interpreter.Runtime.Memory;
 
-internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord, ulong quadraticDivisor) : IInterpreterMemory
+internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord, ulong quadraticDivisor) : IInterpreterMemory, IDisposable
 {
     public readonly ref struct Slice(LinearMemory owner, int offset, int length)
     {
@@ -12,6 +13,8 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
         public ReadOnlyMemory<byte> ReadOnlyMemory => owner._buffer.AsMemory(offset, length);
         public Span<byte> Span => owner._buffer.AsSpan(offset, length);
     }
+
+    private const int MIN_CAPACITY = 1024;
 
     private readonly int _maxSize = maxSize;
     private byte[] _buffer = [];
@@ -111,7 +114,7 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
 
         if(requiredSize > _buffer.Length)
         {
-            int newCapacity = Math.Max(Bytes32.BYTE_LENGTH, _buffer.Length);
+            int newCapacity = Math.Max(MIN_CAPACITY, _buffer.Length);
             while(newCapacity < requiredSize)
             {
                 if(newCapacity > _maxSize / 2)
@@ -123,11 +126,31 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
                 newCapacity *= 2;
             }
 
-            Array.Resize(ref _buffer, newCapacity);
+            byte[] newBuffer = ArrayPool<byte>.Shared.Rent(newCapacity);
+            _buffer.AsSpan(0, Size).CopyTo(newBuffer);
+            ReturnBuffer();
+            _buffer = newBuffer;
         }
 
+        // Pooled buffers are not zeroed, so clear each newly exposed range.
+        _buffer.AsSpan(Size, requiredSize - Size).Clear();
         Size = requiredSize;
         return true;
+    }
+
+    public void Dispose()
+    {
+        ReturnBuffer();
+        _buffer = [];
+        Size = 0;
+    }
+
+    private void ReturnBuffer()
+    {
+        if(_buffer.Length != 0)
+        {
+            ArrayPool<byte>.Shared.Return(_buffer);
+        }
     }
 
     private UInt128 GetCost(int size)

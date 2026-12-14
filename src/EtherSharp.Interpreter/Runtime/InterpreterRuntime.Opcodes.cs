@@ -716,11 +716,9 @@ internal sealed partial class InterpreterRuntime
                 {
                     int pushLength = (byte) opcode - (byte) EvmOpcode.Push0;
                     var value = pushLength == 0
-                        ? Bytes32.Zero
-                        : (Bytes32) (
-                            (UInt256) callFrame.CodeData.ReadAtOffset(programCounter + 1)
-                            >> ((Bytes32.BYTE_LENGTH - pushLength) * 8)
-                        );
+                        ? UInt256.Zero
+                        : (UInt256) callFrame.CodeData.ReadAtOffset(programCounter + 1)
+                            >> ((Bytes32.BYTE_LENGTH - pushLength) * 8);
                     if(!callFrame.Stack.TryPush(in value))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
@@ -835,7 +833,7 @@ internal sealed partial class InterpreterRuntime
                         creatorNonce
                     );
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(creationResult.IsRevert(out var revertData)
+                    callFrame.ReturnData = new(creationResult.IsRevert(out var revertData)
                         ? revertData
                         : ReadOnlyMemory<byte>.Empty
                     );
@@ -898,7 +896,7 @@ internal sealed partial class InterpreterRuntime
                         creatorNonce
                     );
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(creationResult.IsRevert(out var revertData)
+                    callFrame.ReturnData = new(creationResult.IsRevert(out var revertData)
                         ? revertData
                         : ReadOnlyMemory<byte>.Empty
                     );
@@ -946,7 +944,7 @@ internal sealed partial class InterpreterRuntime
                     );
                     var callResult = await ExecuteMessageCallAsync(child);
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(callResult.Data);
+                    callFrame.ReturnData = new(callResult.Data);
                     if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
@@ -988,7 +986,7 @@ internal sealed partial class InterpreterRuntime
                     );
                     var callResult = await ExecuteMessageCallAsync(child);
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(callResult.Data);
+                    callFrame.ReturnData = new(callResult.Data);
                     if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
@@ -1003,7 +1001,8 @@ internal sealed partial class InterpreterRuntime
                     return !callFrame.Stack.TryPop(out UInt256 offset, out UInt256 length)
                         ? ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow)
                         : callFrame.Memory.TryAccess(offset, length, out var data)
-                            ? ExecutionResult.Success(data.ReadOnlyMemory)
+                            // Frame memory is pooled, so the result must not alias it.
+                            ? ExecutionResult.Success(data.Span.ToArray())
                             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
                 }
                 case EvmOpcode.DelegateCall:
@@ -1036,7 +1035,7 @@ internal sealed partial class InterpreterRuntime
                     );
                     var callResult = await ExecuteMessageCallAsync(child);
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(callResult.Data);
+                    callFrame.ReturnData = new(callResult.Data);
                     if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
@@ -1076,7 +1075,7 @@ internal sealed partial class InterpreterRuntime
                     );
                     var callResult = await ExecuteMessageCallAsync(child);
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData.Set(callResult.Data);
+                    callFrame.ReturnData = new(callResult.Data);
                     if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
@@ -1091,7 +1090,8 @@ internal sealed partial class InterpreterRuntime
                     return !callFrame.Stack.TryPop(out UInt256 offset, out UInt256 length)
                         ? ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow)
                         : callFrame.Memory.TryAccess(offset, length, out var data)
-                            ? ExecutionResult.Revert(data.ReadOnlyMemory)
+                            // Frame memory is pooled, so the result must not alias it.
+                            ? ExecutionResult.Revert(data.Span.ToArray())
                             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
                 }
                 case EvmOpcode.Invalid:

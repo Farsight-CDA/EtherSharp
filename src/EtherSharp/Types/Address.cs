@@ -1,6 +1,7 @@
 using EtherSharp.Common;
 using EtherSharp.Common.Converters.Json;
 using EtherSharp.Crypto;
+using EtherSharp.Numerics;
 using EtherSharp.RLP;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
@@ -29,11 +30,11 @@ public readonly struct Address : IEquatable<Address>, IComparable<Address>, ISta
 
     internal readonly Bytes20 _bytes;
 
-    static Address IStackValue<Address>.FromStackWord(in Bytes32 value)
-        => FromRightAligned(value);
+    static Address IStackValue<Address>.FromStackWord(in UInt256 value)
+        => FromRightAligned((Bytes32) value);
 
-    static Bytes32 IStackValue<Address>.ToStackWord(in Address value)
-        => value.ToRightAligned();
+    static UInt256 IStackValue<Address>.ToStackWord(in Address value)
+        => (UInt256) value.ToRightAligned();
 
     private Address(in Bytes20 bytes)
     {

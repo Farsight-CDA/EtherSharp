@@ -13,7 +13,7 @@ internal sealed class BytecodeFrame(
     InterpreterAccountStorage accountStorage,
     InterpreterResourceLimits resourceLimits,
     InterpreterExecutionSpec executionSpec
-) : IInterpreterExecution
+) : IInterpreterExecution, IDisposable
 {
     public CallFrame Call { get; } = call;
     public EVMByteCode Code { get; } = code;
@@ -30,10 +30,16 @@ internal sealed class BytecodeFrame(
         executionSpec.GasParameters.Memory.LinearCostPerWord,
         executionSpec.GasParameters.Memory.QuadraticDivisor
     );
-    public ReturnDataBuffer ReturnData { get; } = new();
+    public ReturnDataBuffer ReturnData { get; set; }
     public InterpreterAccountStorage AccountStorage { get; } = accountStorage;
 
     IInterpreterFrame IInterpreterExecution.Frame => Call;
     IInterpreterStack IInterpreterExecution.Stack => Stack;
     IInterpreterMemory IInterpreterExecution.Memory => Memory;
+
+    public void Dispose()
+    {
+        Stack.Dispose();
+        Memory.Dispose();
+    }
 }

@@ -2,13 +2,10 @@ using EtherSharp.Numerics;
 
 namespace EtherSharp.Interpreter.Runtime.Memory;
 
-internal sealed class ReturnDataBuffer
+internal readonly struct ReturnDataBuffer(ReadOnlyMemory<byte> data)
 {
     public int Length => Data.Length;
-    public ReadOnlyMemory<byte> Data { get; private set; }
-
-    public void Set(ReadOnlyMemory<byte> data)
-        => Data = data;
+    public ReadOnlyMemory<byte> Data { get; } = data;
 
     public bool TryCopyTo(UInt256 offset, LinearMemory.Slice destination)
     {

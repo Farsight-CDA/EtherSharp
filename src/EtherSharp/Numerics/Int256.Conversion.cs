@@ -9,12 +9,12 @@ namespace EtherSharp.Numerics;
 public readonly partial struct Int256 : IStackValue<Int256>
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static Int256 IStackValue<Int256>.FromStackWord(in Bytes32 value)
-        => (Int256) value;
+    static Int256 IStackValue<Int256>.FromStackWord(in UInt256 value)
+        => new Int256(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static Bytes32 IStackValue<Int256>.ToStackWord(in Int256 value)
-        => (Bytes32) value;
+    static UInt256 IStackValue<Int256>.ToStackWord(in Int256 value)
+        => value._value;
 
     /// <summary>
     /// Converts a <see cref="Byte"/> to an <see cref="Int256"/>.

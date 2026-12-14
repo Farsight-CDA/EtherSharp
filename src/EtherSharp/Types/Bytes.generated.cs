@@ -3,6 +3,7 @@
 #pragma warning disable CS1591, CS0675, CS0649
 using EtherSharp.Common;
 using EtherSharp.Common.Converters.Json;
+using EtherSharp.Numerics;
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
@@ -13365,11 +13366,13 @@ public readonly struct Bytes32 : IEquatable<Bytes32>, IComparable<Bytes32>, IFix
     /// </summary>
     public static Bytes32 Zero => default;
 
-    static Bytes32 IStackValue<Bytes32>.FromStackWord(in Bytes32 value)
-        => value;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static Bytes32 IStackValue<Bytes32>.FromStackWord(in UInt256 value)
+        => (Bytes32) value;
 
-    static Bytes32 IStackValue<Bytes32>.ToStackWord(in Bytes32 value)
-        => value;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static UInt256 IStackValue<Bytes32>.ToStackWord(in Bytes32 value)
+        => (UInt256) value;
 
     static int IFixedBytes<Bytes32>.BYTE_LENGTH => BYTE_LENGTH;
 

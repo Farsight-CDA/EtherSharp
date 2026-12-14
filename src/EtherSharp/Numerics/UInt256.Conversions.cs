@@ -12,12 +12,12 @@ public readonly partial struct UInt256 : IStackValue<UInt256>
     private const double DOUBLE_UPPER_BOUND = 1.157920892373162E77;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static UInt256 IStackValue<UInt256>.FromStackWord(in Bytes32 value)
-        => (UInt256) value;
+    static UInt256 IStackValue<UInt256>.FromStackWord(in UInt256 value)
+        => value;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static Bytes32 IStackValue<UInt256>.ToStackWord(in UInt256 value)
-        => (Bytes32) value;
+    static UInt256 IStackValue<UInt256>.ToStackWord(in UInt256 value)
+        => value;
 
     /// <summary>
     /// Converts a <see cref="Byte"/> to a <see cref="UInt256"/>.
