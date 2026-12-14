@@ -1,5 +1,8 @@
 using EtherSharp.Interpreter.Runtime;
 using EtherSharp.Interpreter.Runtime.ExecutionSpecs;
+using EtherSharp.Interpreter.Runtime.Precompiles;
+using EtherSharp.Types;
+using System.Collections.Frozen;
 
 namespace EtherSharp.Interpreter.Forking;
 
@@ -20,9 +23,14 @@ public sealed partial class InterpreterStateFork(
     private readonly Lock _lock = new();
 
     internal InterpreterStateCache Cache { get; } = new(options.InitialState);
+    internal FrozenDictionary<Address, IPrecompile> Precompiles { get; } = (options.ExecutionSpec ?? InterpreterExecutionSpec.Latest)
+        .ValidateAndCreatePrecompileLookup();
 
     /// <summary>The block context shared by this fork's interpreters.</summary>
     public InterpreterContext Context { get; } = context ?? throw new ArgumentNullException(nameof(context));
+
+    /// <summary>The consensus rules shared by this fork's interpreters.</summary>
+    public InterpreterExecutionSpec ExecutionSpec { get; } = options.ExecutionSpec ?? InterpreterExecutionSpec.Latest;
 
     internal ulong GetCallGasLimit()
     {
@@ -35,23 +43,14 @@ public sealed partial class InterpreterStateFork(
     /// <summary>
     /// Creates an independent interpreter over this state fork.
     /// </summary>
-    /// <param name="executionSpec">The execution preset, or <see langword="null"/> to use <see cref="InterpreterExecutionSpec.Latest"/>.</param>
     /// <param name="resourceLimits">The interpreter resource limits.</param>
     /// <returns>An interpreter whose retained state can be used in structured runs and cloned.</returns>
     public IInterpreter CreateInterpreter(
-        InterpreterExecutionSpec? executionSpec = null,
         InterpreterResourceLimits? resourceLimits = null
-    )
-    {
-        executionSpec ??= InterpreterExecutionSpec.Latest;
-        return new InterpreterRuntime(
-            this,
-            Context,
-            executionSpec,
-            resourceLimits?.Validate() ?? InterpreterResourceLimits.Default,
-            executionSpec.ValidateAndCreatePrecompileLookup()
-        );
-    }
+    ) => new InterpreterRuntime(
+        this,
+        resourceLimits?.Validate() ?? InterpreterResourceLimits.Default
+    );
 
     /// <summary>Creates an independent interpreter from another interpreter's retained state.</summary>
     /// <param name="source">An idle interpreter belonging to this fork.</param>

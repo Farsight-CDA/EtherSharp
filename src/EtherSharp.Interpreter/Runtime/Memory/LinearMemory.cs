@@ -1,3 +1,4 @@
+using EtherSharp.Interpreter.Runtime.Exceptions;
 using EtherSharp.Interpreter.Runtime.Tracing;
 using EtherSharp.Numerics;
 using EtherSharp.Types;

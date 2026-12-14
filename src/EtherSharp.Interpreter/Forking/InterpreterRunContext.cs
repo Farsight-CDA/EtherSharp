@@ -1,5 +1,4 @@
 using EtherSharp.Interpreter.Runtime;
-using EtherSharp.Interpreter.Runtime.ExecutionSpecs;
 
 namespace EtherSharp.Interpreter.Forking;
 
@@ -26,9 +25,8 @@ public sealed class InterpreterRunContext
 
     /// <summary>Creates an interpreter belonging to this context's fork.</summary>
     public IInterpreter CreateInterpreter(
-        InterpreterExecutionSpec? executionSpec = null,
         InterpreterResourceLimits? resourceLimits = null
-    ) => _fork.CreateInterpreter(executionSpec, resourceLimits);
+    ) => _fork.CreateInterpreter(resourceLimits);
 
     /// <summary>Clones an idle interpreter belonging to this context's fork.</summary>
     public IInterpreter CloneInterpreter(IInterpreter source)

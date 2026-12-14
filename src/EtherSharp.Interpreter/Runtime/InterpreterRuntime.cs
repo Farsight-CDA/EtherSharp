@@ -34,32 +34,28 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
     private readonly InterpreterStorage _storage;
     private readonly FrozenDictionary<Address, IPrecompile> _precompiles;
     private readonly InterpreterContext _context;
+    private readonly InterpreterExecutionSpec _executionSpec;
     private ExecutionState? _executionState;
 
     /// <summary>The interpreter resource limits.</summary>
     public InterpreterResourceLimits ResourceLimits { get; }
-    /// <summary>The consensus rules used for execution.</summary>
-    public InterpreterExecutionSpec ExecutionSpec { get; }
 
     internal InterpreterRuntime(
         InterpreterStateFork fork,
-        InterpreterContext context,
-        InterpreterExecutionSpec executionSpec,
-        InterpreterResourceLimits resourceLimits,
-        FrozenDictionary<Address, IPrecompile> precompiles
+        InterpreterResourceLimits resourceLimits
     )
     {
-        ExecutionSpec = executionSpec;
         ResourceLimits = resourceLimits;
         Fork = fork;
-        _context = context;
+        _context = fork.Context;
+        _executionSpec = fork.ExecutionSpec;
+        _precompiles = fork.Precompiles;
         _storage = new InterpreterStorage(this);
-        _precompiles = precompiles;
     }
 
     internal InterpreterRuntime Clone()
     {
-        var clone = new InterpreterRuntime(Fork, _context, ExecutionSpec, ResourceLimits, _precompiles)
+        var clone = new InterpreterRuntime(Fork, ResourceLimits)
         {
             _interruptionCount = InterruptionCount
         };
@@ -351,7 +347,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             }
             else
             {
-                if(environment.Input.Data.Length > ExecutionSpec.MaxInitCodeLength)
+                if(environment.Input.Data.Length > _executionSpec.MaxInitCodeLength)
                 {
                     throw new InvalidOperationException("Transaction initcode exceeds the configured limit.");
                 }
@@ -517,7 +513,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             byteCode,
             accountStorage,
             ResourceLimits,
-            ExecutionSpec
+            _executionSpec
         );
         return await ExecuteOpcodesAsync(frame);
     }
@@ -597,13 +593,13 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             new EVMInitCode(call.Input.ToArray()),
             createdStorage,
             ResourceLimits,
-            ExecutionSpec
+            _executionSpec
         );
         var result = await ExecuteOpcodesAsync(frame);
 
         result = result switch
         {
-            { IsSuccess: true } when result.Data.Length > ExecutionSpec.MaxRuntimeCodeLength
+            { IsSuccess: true } when result.Data.Length > _executionSpec.MaxRuntimeCodeLength
                 => ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.RuntimeCodeTooLarge),
             { IsSuccess: true } when !result.Data.IsEmpty && result.Data.Span[0] == 0xEF
                 => ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidRuntimeCode),

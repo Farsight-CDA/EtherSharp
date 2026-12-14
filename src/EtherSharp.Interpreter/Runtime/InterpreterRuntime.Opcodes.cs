@@ -23,7 +23,7 @@ internal sealed partial class InterpreterRuntime
                 await _executionState.Hooks.OnInstructionAsync(callFrame, programCounter, opcode, _storage);
             }
 
-            if(!callFrame.Call.Gas.TryCharge(ExecutionSpec.FixedOpcodeGasCosts[(byte) opcode]))
+            if(!callFrame.Call.Gas.TryCharge(_executionSpec.FixedOpcodeGasCosts[(byte) opcode]))
             {
                 return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
             }
@@ -802,7 +802,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(length > (UInt256) ExecutionSpec.MaxInitCodeLength)
+                    if(length > (UInt256) _executionSpec.MaxInitCodeLength)
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InitCodeTooLarge);
                     }
@@ -861,7 +861,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(length > (UInt256) ExecutionSpec.MaxInitCodeLength)
+                    if(length > (UInt256) _executionSpec.MaxInitCodeLength)
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InitCodeTooLarge);
                     }

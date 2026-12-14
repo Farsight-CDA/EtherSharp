@@ -1,3 +1,4 @@
+using EtherSharp.Interpreter.Runtime.ExecutionSpecs;
 using EtherSharp.Query;
 
 namespace EtherSharp.Interpreter.Forking;
@@ -5,6 +6,12 @@ namespace EtherSharp.Interpreter.Forking;
 /// <summary>Configures an interpreter fork independently of its upstream data provider.</summary>
 public readonly record struct InterpreterForkOptions
 {
+    /// <summary>
+    /// The consensus rules used by this fork's interpreters.
+    /// Defaults to <see cref="InterpreterExecutionSpec.Latest"/> when unspecified.
+    /// </summary>
+    public InterpreterExecutionSpec? ExecutionSpec { get; init; }
+
     /// <summary>
     /// The execution gas budget for calls executed or simulated by this fork's interpreters.
     /// Defaults to the block context's gas limit when unspecified. Calls throw
