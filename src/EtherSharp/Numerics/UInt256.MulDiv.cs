@@ -1,4 +1,6 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics.X86;
 
 namespace EtherSharp.Numerics;
 
@@ -38,44 +40,174 @@ public readonly partial struct UInt256
         }
 
         int shift = TrailingZeroCount(in denominator);
-        var oddDenominator = denominator >> shift;
-        if(oddDenominator.IsOne)
+        if((denominator >> shift).IsOne)
         {
             result = (productLow >> shift) | (productHigh << (256 - shift));
             return false;
         }
 
-        // Make the division exact using upstream's full-precision modular multiplication.
-        MultiplyMod(in x, in y, in denominator, out var remainder);
-        if(Subtract(in productLow, in remainder, out productLow))
-        {
-            Subtract(in productHigh, One, out productHigh);
-        }
-
-        if(shift != 0)
-        {
-            productLow = (productLow >> shift) | (productHigh << (256 - shift));
-        }
-
-        // An odd divisor is invertible modulo 2^256. The quotient is already known to fit.
-        result = productLow * ModularInverse(in oddDenominator);
+        Divide512By256(in productLow, in productHigh, in denominator, out result);
         return false;
     }
 
-    private static UInt256 ModularInverse(in UInt256 denominator)
+    /// <summary>
+    /// Divides the 512-bit value <paramref name="high"/>:<paramref name="low"/> by <paramref name="divisor"/> using Knuth's Algorithm D.
+    /// </summary>
+    /// <remarks>Requires <paramref name="high"/> to be below <paramref name="divisor"/>, so the quotient fits in 256 bits.</remarks>
+    [SkipLocalsInit]
+    private static void Divide512By256(in UInt256 low, in UInt256 high, in UInt256 divisor, out UInt256 quotient)
     {
-        // Newton iteration doubles the number of correct bits, starting with a four-bit seed.
-        ulong inverse64 = (3 * denominator._u0) ^ 2;
-        inverse64 *= 2 - (denominator._u0 * inverse64);
-        inverse64 *= 2 - (denominator._u0 * inverse64);
-        inverse64 *= 2 - (denominator._u0 * inverse64);
-        inverse64 *= 2 - (denominator._u0 * inverse64);
+        int divisorLength = divisor._u3 != 0 ? 4 : divisor._u2 != 0 ? 3 : divisor._u1 != 0 ? 2 : 1;
+        if(divisorLength == 1)
+        {
+            // The high half is below the divisor, so it is the running remainder of the leading limbs.
+            ulong d = divisor._u0;
+            ulong q3 = DivideRemainder128By64(high._u0, low._u3, d, out ulong remainder);
+            ulong q2 = DivideRemainder128By64(remainder, low._u2, d, out remainder);
+            ulong q1 = DivideRemainder128By64(remainder, low._u1, d, out remainder);
+            ulong q0 = DivideRemainder128By64(remainder, low._u0, d, out _);
+            quotient = new UInt256(q0, q1, q2, q3);
+            return;
+        }
 
-        var denominator128 = ((UInt128) denominator._u1 << 64) | denominator._u0;
-        UInt128 inverse128 = inverse64;
-        inverse128 *= 2 - (denominator128 * inverse128);
+        Span<ulong> dividend = stackalloc ulong[9];
+        Span<ulong> normalizedDivisor = stackalloc ulong[4];
+        Span<ulong> digits = stackalloc ulong[4];
 
-        var inverse = new UInt256((ulong) inverse128, (ulong) (inverse128 >> 64));
-        return inverse * (2 - (denominator * inverse));
+        dividend[0] = low._u0;
+        dividend[1] = low._u1;
+        dividend[2] = low._u2;
+        dividend[3] = low._u3;
+        dividend[4] = high._u0;
+        dividend[5] = high._u1;
+        dividend[6] = high._u2;
+        dividend[7] = high._u3;
+        dividend[8] = 0;
+
+        normalizedDivisor[0] = divisor._u0;
+        normalizedDivisor[1] = divisor._u1;
+        normalizedDivisor[2] = divisor._u2;
+        normalizedDivisor[3] = divisor._u3;
+        normalizedDivisor = normalizedDivisor[..divisorLength];
+
+        // Shift the divisor's top bit into place so each quotient digit estimate is off by at most two.
+        int shift = BitOperations.LeadingZeroCount(normalizedDivisor[^1]);
+        if(shift != 0)
+        {
+            int reverseShift = 64 - shift;
+            for(int i = normalizedDivisor.Length - 1; i > 0; i--)
+            {
+                normalizedDivisor[i] = (normalizedDivisor[i] << shift) | (normalizedDivisor[i - 1] >> reverseShift);
+            }
+
+            normalizedDivisor[0] <<= shift;
+            for(int i = dividend.Length - 1; i > 0; i--)
+            {
+                dividend[i] = (dividend[i] << shift) | (dividend[i - 1] >> reverseShift);
+            }
+
+            dividend[0] <<= shift;
+        }
+
+        ulong divisorTop = normalizedDivisor[^1];
+        ulong divisorNext = normalizedDivisor[^2];
+
+        // The high half is below the divisor, so the quotient has exactly four digits.
+        for(int j = 3; j >= 0; j--)
+        {
+            var window = dividend.Slice(j, divisorLength + 1);
+            ulong windowTop = window[^1];
+            ulong windowNext = window[^2];
+            ulong windowThird = window[^3];
+
+            ulong estimate;
+            ulong estimateRemainder;
+            bool remainderOverflow = false;
+            if(windowTop >= divisorTop)
+            {
+                estimate = UInt64.MaxValue;
+                estimateRemainder = windowNext + divisorTop;
+                remainderOverflow = estimateRemainder < windowNext;
+            }
+            else
+            {
+                estimate = DivideRemainder128By64(windowTop, windowNext, divisorTop, out estimateRemainder);
+            }
+
+            // Correct the estimate using the next divisor limb; once the remainder overflows a limb the test can no longer hold.
+            while(!remainderOverflow)
+            {
+                ulong productHigh = Math.BigMul(estimate, divisorNext, out ulong productLow);
+                if(productHigh < estimateRemainder || (productHigh == estimateRemainder && productLow <= windowThird))
+                {
+                    break;
+                }
+
+                estimate--;
+                ulong previousRemainder = estimateRemainder;
+                estimateRemainder += divisorTop;
+                remainderOverflow = estimateRemainder < previousRemainder;
+            }
+
+            ulong carry = 0;
+            ulong borrow = 0;
+            for(int i = 0; i < normalizedDivisor.Length; i++)
+            {
+                ulong productHigh = Math.BigMul(estimate, normalizedDivisor[i], out ulong productLow);
+                productLow += carry;
+                carry = productHigh + (productLow < carry ? 1UL : 0UL);
+
+                ulong limb = window[i];
+                ulong difference = limb - productLow;
+                ulong differenceWithBorrow = difference - borrow;
+                borrow = (difference > limb ? 1UL : 0UL) + (differenceWithBorrow > difference ? 1UL : 0UL);
+                window[i] = differenceWithBorrow;
+            }
+
+            ulong subtrahend = carry + borrow;
+            window[^1] = windowTop - subtrahend;
+
+            // The estimate was one too large: add the divisor back.
+            if(subtrahend > windowTop || subtrahend < carry)
+            {
+                estimate--;
+                ulong addCarry = 0;
+                for(int i = 0; i < normalizedDivisor.Length; i++)
+                {
+                    ulong limb = window[i];
+                    ulong sum = limb + normalizedDivisor[i];
+                    ulong sumWithCarry = sum + addCarry;
+                    addCarry = (sum < limb ? 1UL : 0UL) + (sumWithCarry < sum ? 1UL : 0UL);
+                    window[i] = sumWithCarry;
+                }
+
+                window[^1] += addCarry;
+            }
+
+            digits[j] = estimate;
+        }
+
+        quotient = new UInt256(digits[0], digits[1], digits[2], digits[3]);
+    }
+
+    /// <summary>
+    /// Divides the 128-bit value <paramref name="high"/>:<paramref name="low"/> by <paramref name="divisor"/>.
+    /// </summary>
+    /// <remarks>Requires <paramref name="high"/> to be below <paramref name="divisor"/>, so the quotient fits in 64 bits.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong DivideRemainder128By64(ulong high, ulong low, ulong divisor, out ulong remainder)
+    {
+        if(X86Base.X64.IsSupported)
+        {
+#pragma warning disable SYSLIB5004 // DivRem is experimental.
+            (ulong hardwareQuotient, remainder) = X86Base.X64.DivRem(low, high, divisor);
+#pragma warning restore SYSLIB5004
+            return hardwareQuotient;
+        }
+
+        ulong quotient = (ulong) (new UInt128(high, low) / divisor);
+        // The remainder is below the divisor, so it is exact modulo 2^64.
+        remainder = low - (quotient * divisor);
+        return quotient;
     }
 }
