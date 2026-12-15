@@ -11,9 +11,17 @@ internal sealed partial class InterpreterRuntime : IInterpreterHost
     internal InterpreterStateFork Fork { get; }
     internal InterpreterStateFork.RunParticipant.Lane? Participant { get; set; }
 
-    public async ValueTask<T1> GetAsync<T1>(HostRequest<T1> request)
+    public ValueTask<T1> GetAsync<T1>(HostRequest<T1> request)
+        => GetAsync(request, []);
+
+    private ValueTask<T1> GetAsync<T1>(
+        HostRequest<T1> request,
+        ReadOnlySpan<HostRequest> optionalRequests
+    ) => AwaitCachedAsync(request, EnsureCachedAsync([request], optionalRequests));
+
+    private async ValueTask<T1> AwaitCachedAsync<T1>(HostRequest<T1> request, ValueTask pending)
     {
-        await EnsureCachedAsync(request);
+        await pending;
         return Fork.GetCached(request);
     }
 
@@ -28,7 +36,7 @@ internal sealed partial class InterpreterRuntime : IInterpreterHost
         (T1 First, T2 Second) resolved
     )
     {
-        await EnsureCachedAsync(first, second);
+        await EnsureCachedAsync([first, second]);
         return (Fork.GetCached(first, resolved.First), Fork.GetCached(second, resolved.Second));
     }
 
@@ -45,7 +53,7 @@ internal sealed partial class InterpreterRuntime : IInterpreterHost
         (T1 First, T2 Second, T3 Third) resolved
     )
     {
-        await EnsureCachedAsync(first, second, third);
+        await EnsureCachedAsync([first, second, third]);
         return (
             Fork.GetCached(first, resolved.First),
             Fork.GetCached(second, resolved.Second),
@@ -68,7 +76,7 @@ internal sealed partial class InterpreterRuntime : IInterpreterHost
         (T1 First, T2 Second, T3 Third, T4 Fourth) resolved
     )
     {
-        await EnsureCachedAsync(first, second, third, fourth);
+        await EnsureCachedAsync([first, second, third, fourth]);
         return (
             Fork.GetCached(first, resolved.First),
             Fork.GetCached(second, resolved.Second),
@@ -77,9 +85,12 @@ internal sealed partial class InterpreterRuntime : IInterpreterHost
         );
     }
 
-    private ValueTask EnsureCachedAsync(params ReadOnlySpan<HostRequest?> requests)
+    private ValueTask EnsureCachedAsync(
+        ReadOnlySpan<HostRequest?> requests,
+        ReadOnlySpan<HostRequest> optionalRequests = default
+    )
     {
-        var pending = Fork.EnsureCachedAsync(this, requests);
+        var pending = Fork.EnsureCachedAsync(this, requests, optionalRequests);
         return pending.IsCompleted ? pending : AwaitInterruptionAsync(pending);
     }
 
