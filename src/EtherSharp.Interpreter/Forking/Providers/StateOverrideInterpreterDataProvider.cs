@@ -20,6 +20,13 @@ namespace EtherSharp.Interpreter.Forking.Providers;
 /// </remarks>
 internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataProvider
 {
+    private enum CodeAccess
+    {
+        Any,
+        Original,
+        Override
+    }
+
     private readonly IEtherClient _client;
     private readonly TargetHeight _targetHeight;
     private readonly RpcRequestOptions _requestOptions;
@@ -56,161 +63,190 @@ internal sealed class StateOverrideInterpreterDataProvider : IInterpreterDataPro
         HostRequestBatch batch
     )
     {
-        var requests = batch.Required;
-        if(requests.IsEmpty)
+        if(batch.RequiredCount == 0)
         {
             return [];
         }
 
-        if(requests.Length == 1 && requests.Span[0] is HostRequest.Nonce onlyNonce)
+        if(batch.Required.Span is [HostRequest.Nonce onlyNonce])
         {
-            return
-            [
-                new InterpreterDataResult.Nonce(
-                    onlyNonce.Address,
-                    await _client.GetTransactionCount(onlyNonce.Address, _targetHeight, _requestOptions)
-                )
-            ];
+            return [await FetchNonceAsync(onlyNonce.Address)];
         }
 
-        Dictionary<Address, List<HostRequest>> requestsByAddress = [];
-        foreach(var request in requests.Span)
-        {
-            ref var group = ref CollectionsMarshal.GetValueRefOrAddDefault(requestsByAddress, request.GetAddress(), out _);
-            (group ??= []).Add(request);
-        }
-
-        List<IQuery<List<InterpreterDataResult>>> queryBatch = [];
-        List<StorageBatchQuery.Read> storageReads = [];
         List<Address> nonceFallbacks = [];
-
-        foreach(var (address, group) in requestsByAddress)
+        var requests = SelectRequests(batch, nonceFallbacks);
+        List<InterpreterDataResult> resolved = [];
+        if(requests.Count != 0)
         {
-            // Native precompiles cannot execute the helper code installed by WithCaller either.
-            bool requiresOriginalCode = group.Any(static request => request is
-                HostRequest.Code or HostRequest.CodeHash or HostRequest.PrecompileCall
+            var results = await _client.QueryAsync(
+                BuildQuery(requests, nonceFallbacks),
+                options: new CallOptions { TargetHeight = _targetHeight },
+                requestOptions: _requestOptions
             );
-            var queries = new QueryBuilder<InterpreterDataResult[]>();
-            foreach(var request in group)
+            foreach(var values in results)
             {
-                switch(request)
-                {
-                    case HostRequest.Balance balance:
-                        queries.AddQuery(
-                            IQuery.GetBalance(balance.Address),
-                            value => [new InterpreterDataResult.Balance(balance.Address, value)]
-                        );
-                        break;
-                    case HostRequest.Code code:
-                        queries.AddQuery(
-                            IQuery.GetCode(code.Address),
-                            value => [new InterpreterDataResult.Code(code.Address, value)]
-                        );
-                        break;
-                    case HostRequest.CodeHash codeHash:
-                        queries.AddQuery(
-                            IQuery.GetCodeHash(codeHash.Address),
-                            value => [new InterpreterDataResult.CodeHash(codeHash.Address, Bytes32.FromBytes(value))]
-                        );
-                        break;
-                    case HostRequest.Storage slot:
-                        if(requiresOriginalCode)
-                        {
-                            continue;
-                        }
+                resolved.AddRange(values);
+            }
+        }
 
-                        bool prefetch = _storageCodePrefetchMode == StorageCodePrefetchMode.Full
-                            || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy && ProxyUtils.CodeStorageSlots.Contains(slot.Key));
-                        storageReads.Add(new StorageBatchQuery.Read(slot, prefetch));
-                        break;
-                    case HostRequest.Nonce nonce:
-                        if(_nonceProbeMisses.Contains(nonce.Address))
-                        {
-                            nonceFallbacks.Add(nonce.Address);
-                            break;
-                        }
+        if(nonceFallbacks.Count != 0)
+        {
+            resolved.AddRange(await Task.WhenAll(nonceFallbacks.Select(FetchNonceAsync)));
+        }
 
-                        if(requiresOriginalCode)
-                        {
-                            continue;
-                        }
+        return resolved;
+    }
 
-                        queries.AddQuery(
-                            IQuery.Isolate(IQuery.GetNonce()),
-                            result =>
-                            {
-                                switch(result)
-                                {
-                                    case NonceSearchResult.Found found:
-                                        return [new InterpreterDataResult.Nonce(nonce.Address, found.Nonce)];
-                                    case NonceSearchResult.NotFound:
-                                        _nonceProbeMisses.Add(nonce.Address);
-                                        nonceFallbacks.Add(nonce.Address);
-                                        return [];
-                                    default:
-                                        throw new NotSupportedException();
-                                }
-                            }
-                        );
-                        break;
-                    case HostRequest.PrecompileCall call:
-                        queries.AddQuery(
-                            IQuery.Isolate(
-                                IQuery.SafeCall(IContractCall.ForRawContractCall(call.Target, call.Value, call.Input))
-                            ),
-                            result =>
-                            [
-                                new InterpreterDataResult.PrecompileCall(
-                                    call.Caller, call.Target, call.Value, call.Input,
-                                    result switch
-                                    {
-                                        CallResult<ReadOnlyMemory<byte>>.Success success => new TxCallResult(true, success.Value),
-                                        CallResult<ReadOnlyMemory<byte>>.Reverted reverted => new TxCallResult(false, reverted.Data),
-                                        CallResult<ReadOnlyMemory<byte>>.Malformed malformed => throw malformed.Exception,
-                                    }
-                                )
-                            ]
-                        );
-                        break;
-                    default:
-                        throw new NotSupportedException();
-                }
+    private async Task<InterpreterDataResult.Nonce> FetchNonceAsync(Address address)
+        => new(address, await _client.GetTransactionCount(address, _targetHeight, _requestOptions));
+
+    private List<HostRequest> SelectRequests(HostRequestBatch batch, List<Address> nonceFallbacks)
+    {
+        // Reserve original code first. The fork retries conflicting required overrides in a later batch.
+        Dictionary<Address, CodeAccess> access = [];
+        foreach(var request in batch.Required.Span)
+        {
+            if(request is HostRequest.Code or HostRequest.CodeHash or HostRequest.PrecompileCall)
+            {
+                access[request.GetAddress()] = CodeAccess.Original;
+            }
+        }
+
+        List<HostRequest> selected = [with(batch.Length)];
+        foreach(var request in batch.Required.Span)
+        {
+            if(request is HostRequest.Nonce nonce && _nonceProbeMisses.Contains(nonce.Address))
+            {
+                nonceFallbacks.Add(nonce.Address);
+                continue;
             }
 
-            if(queries.Queries.Count != 0)
+            AddRequest(request);
+        }
+
+        // If all required reads use nonce fallbacks, don't issue an eth_call just for prefetching.
+        if(batch.Optional.IsEmpty || selected.Count == 0)
+        {
+            return selected;
+        }
+
+        foreach(var request in batch.Optional.Span)
+        {
+            if(request is HostRequest.Nonce or HostRequest.PrecompileCall || request.GetAddress() == IQuerier.StateOverride.Address)
             {
-                var query = requiresOriginalCode ? queries : IQuery.WithCaller(address, queries);
-                queryBatch.Add(query.Map(static results => results.SelectMany(static result => result).ToList()));
+                continue;
+            }
+
+            AddRequest(request);
+        }
+
+        return selected;
+
+        void AddRequest(HostRequest request)
+        {
+            var needed = request switch
+            {
+                HostRequest.Balance => CodeAccess.Any,
+                HostRequest.Storage or HostRequest.Nonce => CodeAccess.Override,
+                HostRequest.Code or HostRequest.CodeHash or HostRequest.PrecompileCall => CodeAccess.Original,
+                _ => throw new NotSupportedException()
+            };
+            ref var current = ref CollectionsMarshal.GetValueRefOrAddDefault(access, request.GetAddress(), out _);
+            if(current == CodeAccess.Any)
+            {
+                current = needed;
+            }
+            if(needed == CodeAccess.Any || current == needed)
+            {
+                selected.Add(request);
+            }
+        }
+    }
+
+    private QueryBuilder<IReadOnlyList<InterpreterDataResult>> BuildQuery(
+        List<HostRequest> requests, List<Address> nonceFallbacks
+    )
+    {
+        var queries = new QueryBuilder<IReadOnlyList<InterpreterDataResult>>();
+        List<StorageBatchQuery.Read> storageReads = [];
+        foreach(var request in requests)
+        {
+            switch(request)
+            {
+                case HostRequest.Balance balance:
+                    queries.AddQuery(
+                        IQuery.GetBalance(balance.Address),
+                        value => [new InterpreterDataResult.Balance(balance.Address, value)]
+                    );
+                    break;
+                case HostRequest.Code code:
+                    queries.AddQuery(
+                        IQuery.GetCode(code.Address),
+                        value => [new InterpreterDataResult.Code(code.Address, value)]
+                    );
+                    break;
+                case HostRequest.CodeHash codeHash:
+                    queries.AddQuery(
+                        IQuery.GetCodeHash(codeHash.Address),
+                        value => [new InterpreterDataResult.CodeHash(codeHash.Address, Bytes32.FromBytes(value))]
+                    );
+                    break;
+                case HostRequest.Storage slot:
+                    bool prefetch = _storageCodePrefetchMode == StorageCodePrefetchMode.Full
+                        || (_storageCodePrefetchMode == StorageCodePrefetchMode.Proxy && ProxyUtils.CodeStorageSlots.Contains(slot.Key));
+                    storageReads.Add(new StorageBatchQuery.Read(slot, prefetch));
+                    break;
+                case HostRequest.Nonce nonce:
+                    queries.AddQuery(
+                        IQuery.WithCaller(nonce.Address, IQuery.Isolate(IQuery.GetNonce())),
+                        result => ResolveNonce(nonce.Address, result, nonceFallbacks)
+                    );
+                    break;
+                case HostRequest.PrecompileCall call:
+                    queries.AddQuery(
+                        IQuery.Isolate(IQuery.SafeCall(IContractCall.ForRawContractCall(call.Target, call.Value, call.Input))),
+                        result => [ResolvePrecompileCall(call, result)]
+                    );
+                    break;
+                default:
+                    throw new NotSupportedException();
             }
         }
 
         if(storageReads.Count != 0)
         {
-            queryBatch.Add(new StorageBatchQuery(storageReads, _forwardPrefetchDistance));
+            queries.AddQuery(new StorageBatchQuery(storageReads, _forwardPrefetchDistance), static results => results);
         }
 
-        List<InterpreterDataResult> resolved = [];
-        if(queryBatch.Count != 0)
-        {
-            var queryResults = await _client.QueryAsync(
-                IQuery.Range(queryBatch),
-                options: new CallOptions { TargetHeight = _targetHeight },
-                requestOptions: _requestOptions
-            );
-            resolved.AddRange(
-                queryResults.SelectMany(static results => results)
-            );
-        }
-
-        if(nonceFallbacks.Count != 0)
-        {
-            var results = await Task.WhenAll(nonceFallbacks.Select(async address => new InterpreterDataResult.Nonce(
-                address,
-                await _client.GetTransactionCount(address, _targetHeight, _requestOptions)
-            )));
-            resolved.AddRange(results);
-        }
-
-        return resolved;
+        return queries;
     }
+
+    private IReadOnlyList<InterpreterDataResult> ResolveNonce(
+        Address address, NonceSearchResult result, List<Address> nonceFallbacks
+    )
+    {
+        switch(result)
+        {
+            case NonceSearchResult.Found found:
+                return [new InterpreterDataResult.Nonce(address, found.Nonce)];
+            case NonceSearchResult.NotFound:
+                _nonceProbeMisses.Add(address);
+                nonceFallbacks.Add(address);
+                return [];
+            default:
+                throw new NotSupportedException();
+        }
+    }
+
+    private static InterpreterDataResult.PrecompileCall ResolvePrecompileCall(
+        HostRequest.PrecompileCall call, CallResult<ReadOnlyMemory<byte>> result
+    ) => new(
+        call.Caller, call.Target, call.Value, call.Input,
+        result switch
+        {
+            CallResult<ReadOnlyMemory<byte>>.Success success => new TxCallResult(true, success.Value),
+            CallResult<ReadOnlyMemory<byte>>.Reverted reverted => new TxCallResult(false, reverted.Data),
+            CallResult<ReadOnlyMemory<byte>>.Malformed malformed => throw malformed.Exception,
+        }
+    );
 }
