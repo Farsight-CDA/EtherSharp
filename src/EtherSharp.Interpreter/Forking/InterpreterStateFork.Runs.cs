@@ -8,6 +8,7 @@ public sealed partial class InterpreterStateFork
     internal sealed class RunState
     {
         public HashSet<RunParticipant> Participants { get; } = [];
+        public HashSet<HostRequest>? OptionalRequests { get; set; }
         public bool IsFetching { get; set; }
     }
 
@@ -74,7 +75,8 @@ public sealed partial class InterpreterStateFork
 
     internal ValueTask EnsureCachedAsync(
         InterpreterRuntime interpreter,
-        ReadOnlySpan<HostRequest?> requests
+        ReadOnlySpan<HostRequest?> requests,
+        ReadOnlySpan<HostRequest> optionalRequests = default
     )
     {
         TaskCompletionSource completion;
@@ -103,6 +105,16 @@ public sealed partial class InterpreterStateFork
 
             participant.CancellationToken.ThrowIfCancellationRequested();
             completion = participant.SetRequests(missing);
+
+            // Only required reads block a lane. Prefetches are shared across the run.
+            foreach(var request in optionalRequests)
+            {
+                if(!Cache.Contains(request))
+                {
+                    _ = (run.OptionalRequests ??= []).Add(request);
+                }
+            }
+
             batch = TakeBatchIfReady(run);
         }
 
@@ -139,7 +151,17 @@ public sealed partial class InterpreterStateFork
         }
 
         run.IsFetching = true;
-        return new HostRequestBatch(required.ToArray(), required.Count);
+        if(run.OptionalRequests is not { Count: > 0 } optional)
+        {
+            return new HostRequestBatch(required.ToArray(), required.Count);
+        }
+
+        optional.ExceptWith(required);
+        var requests = new HostRequest[required.Count + optional.Count];
+        required.CopyTo(requests);
+        optional.CopyTo(requests, required.Count);
+        optional.Clear();
+        return new HostRequestBatch(requests, required.Count);
     }
 
     // Must be called without holding the lock
