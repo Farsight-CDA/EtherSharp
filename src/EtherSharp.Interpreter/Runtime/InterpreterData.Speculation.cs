@@ -103,22 +103,42 @@ internal sealed partial class InterpreterData
                     }
 
                     break;
-                case EvmOpcode.Add:
+                case >= EvmOpcode.Add and <= EvmOpcode.SMod:
+                case EvmOpcode.Exp or EvmOpcode.SignExtend:
+                case >= EvmOpcode.Lt and <= EvmOpcode.Eq:
+                case >= EvmOpcode.And and <= EvmOpcode.Xor:
+                case >= EvmOpcode.Byte and <= EvmOpcode.Sar:
+                {
                     if(!stack.TryPop(out UInt256? first, out UInt256? second))
                     {
                         return count;
                     }
 
-                    _ = stack.TryPush(first + second);
+                    _ = first is { } a && second is { } b
+                        ? stack.TryPush(EvmWordOperations.Binary(opcode, in a, in b))
+                        : stack.TryPushUnknown();
                     break;
-                case EvmOpcode.IsZero:
+                }
+                case EvmOpcode.AddMod or EvmOpcode.MulMod:
+                {
+                    if(!stack.TryPop(out UInt256? first, out UInt256? second, out UInt256? modulus))
+                    {
+                        return count;
+                    }
+
+                    _ = first is { } a && second is { } b && modulus is { } m
+                        ? stack.TryPush(EvmWordOperations.Modular(opcode, in a, in b, in m))
+                        : stack.TryPushUnknown();
+                    break;
+                }
+                case EvmOpcode.IsZero or EvmOpcode.Not or EvmOpcode.Clz:
                     if(!stack.TryPop(out UInt256? word))
                     {
                         return count;
                     }
 
                     _ = word is { } knownWord
-                        ? stack.TryPush(knownWord.IsZero ? UInt256.One : UInt256.Zero)
+                        ? stack.TryPush(EvmWordOperations.Unary(opcode, in knownWord))
                         : stack.TryPushUnknown();
                     break;
                 case EvmOpcode.Balance or EvmOpcode.ExtCodeSize or EvmOpcode.ExtCodeHash:

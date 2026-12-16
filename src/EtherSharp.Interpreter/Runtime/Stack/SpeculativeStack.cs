@@ -74,6 +74,25 @@ internal ref struct SpeculativeStack
         return true;
     }
 
+    public bool TryPop<TFirst, TSecond, TThird>(out TFirst? first, out TSecond? second, out TThird? third)
+        where TFirst : struct, IStackValue<TFirst>
+        where TSecond : struct, IStackValue<TSecond>
+        where TThird : struct, IStackValue<TThird>
+    {
+        if(_count < 3)
+        {
+            first = null;
+            second = null;
+            third = null;
+            return false;
+        }
+
+        first = Pop<TFirst>();
+        second = Pop<TSecond>();
+        third = Pop<TThird>();
+        return true;
+    }
+
     private T? Pop<T>()
         where T : struct, IStackValue<T>
     {

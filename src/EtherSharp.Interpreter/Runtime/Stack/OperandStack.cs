@@ -1,7 +1,9 @@
+using EtherSharp.Contract;
 using EtherSharp.Interpreter.Runtime.Tracing;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Interpreter.Runtime.Stack;
 
@@ -224,6 +226,47 @@ internal sealed class OperandStack : IInterpreterStack, IDisposable
         sixth = TSixth.FromStackWord(in _values[Count]);
         Count--;
         seventh = TSeventh.FromStackWord(in _values[Count]);
+        return true;
+    }
+
+    // Replace the deepest operand with the result, avoiding copies of the input words.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryApplyBinary(EvmOpcode opcode)
+    {
+        if(Count < 2)
+        {
+            return false;
+        }
+
+        _values[Count - 2] = EvmWordOperations.Binary(opcode, in _values[Count - 1], in _values[Count - 2]);
+        Count--;
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryApplyUnary(EvmOpcode opcode)
+    {
+        if(Count == 0)
+        {
+            return false;
+        }
+
+        _values[Count - 1] = EvmWordOperations.Unary(opcode, in _values[Count - 1]);
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryApplyModular(EvmOpcode opcode)
+    {
+        if(Count < 3)
+        {
+            return false;
+        }
+
+        _values[Count - 3] = EvmWordOperations.Modular(
+            opcode, in _values[Count - 1], in _values[Count - 2], in _values[Count - 3]
+        );
+        Count -= 2;
         return true;
     }
 

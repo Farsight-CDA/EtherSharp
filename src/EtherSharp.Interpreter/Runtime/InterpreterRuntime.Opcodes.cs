@@ -4,7 +4,6 @@ using EtherSharp.Interpreter.Runtime.Memory;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
-using System.Diagnostics;
 
 namespace EtherSharp.Interpreter.Runtime;
 
@@ -33,184 +32,34 @@ internal sealed partial class InterpreterRuntime
                 case EvmOpcode.Stop:
                     return ExecutionResult.Success();
                 case >= EvmOpcode.Add and <= EvmOpcode.SMod:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 first, out UInt256 second))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(opcode is EvmOpcode.Div or EvmOpcode.SDiv or EvmOpcode.Mod or EvmOpcode.SMod
-                        && second.IsZero)
-                    {
-                        callFrame.Stack.Push(Bytes32.Zero);
-                        break;
-                    }
-
-                    callFrame.Stack.Push(opcode switch
-                    {
-                        EvmOpcode.Add => first + second,
-                        EvmOpcode.Mul => first * second,
-                        EvmOpcode.Sub => first - second,
-                        EvmOpcode.Div => first / second,
-                        // EVM sdiv wraps MinValue / -1 back to MinValue.
-                        EvmOpcode.SDiv when second == UInt256.MaxValue && first == (UInt256) Int256.MinValue => first,
-                        EvmOpcode.SDiv => (UInt256) ((Int256) first / (Int256) second),
-                        EvmOpcode.Mod => first % second,
-                        // Yul smod returns zero for a divisor of -1, including MinValue % -1.
-                        EvmOpcode.SMod when second == UInt256.MaxValue => UInt256.Zero,
-                        EvmOpcode.SMod => (UInt256) ((Int256) first % (Int256) second),
-                        _ => throw new UnreachableException()
-                    });
-                    break;
-                }
-                case >= EvmOpcode.AddMod and <= EvmOpcode.MulMod:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 first, out UInt256 second, out UInt256 modulus))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(modulus.IsZero)
-                    {
-                        callFrame.Stack.Push(Bytes32.Zero);
-                        break;
-                    }
-
-                    UInt256 result;
-                    switch(opcode)
-                    {
-                        case EvmOpcode.AddMod:
-                            UInt256.AddMod(
-                                first,
-                                second,
-                                modulus,
-                                out result
-                            );
-                            break;
-                        case EvmOpcode.MulMod:
-                            UInt256.MultiplyMod(
-                                first,
-                                second,
-                                modulus,
-                                out result
-                            );
-                            break;
-                        default:
-                            throw new UnreachableException();
-                    }
-
-                    callFrame.Stack.Push(in result);
-                    break;
-                }
-                case EvmOpcode.Exp:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 first, out UInt256 second))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    callFrame.Stack.Push(UInt256.Pow(first, second));
-                    break;
-                }
-                case EvmOpcode.SignExtend:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 byteIndex, out Int256 value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(byteIndex > 31)
-                    {
-                        callFrame.Stack.Push(in value);
-                        break;
-                    }
-
-                    int shift = (31 - (int) byteIndex) * 8;
-                    callFrame.Stack.Push((value << shift) >> shift);
-                    break;
-                }
+                case EvmOpcode.Exp or EvmOpcode.SignExtend:
                 case >= EvmOpcode.Lt and <= EvmOpcode.Eq:
                 case >= EvmOpcode.And and <= EvmOpcode.Xor:
+                case >= EvmOpcode.Byte and <= EvmOpcode.Sar:
                 {
-                    if(!callFrame.Stack.TryPop(out UInt256 first, out UInt256 second))
+                    if(!callFrame.Stack.TryApplyBinary(opcode))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(opcode switch
+                    break;
+                }
+                case EvmOpcode.AddMod or EvmOpcode.MulMod:
+                {
+                    if(!callFrame.Stack.TryApplyModular(opcode))
                     {
-                        EvmOpcode.Lt => first < second ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.Gt => first > second ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.SLt => (Int256) first < (Int256) second ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.SGt => (Int256) first > (Int256) second ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.Eq => first == second ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.And => first & second,
-                        EvmOpcode.Or => first | second,
-                        EvmOpcode.Xor => first ^ second,
-                        _ => throw new UnreachableException()
-                    });
+                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
+                    }
+
                     break;
                 }
                 case EvmOpcode.IsZero or EvmOpcode.Not or EvmOpcode.Clz:
                 {
-                    if(!callFrame.Stack.TryPop(out UInt256 value))
+                    if(!callFrame.Stack.TryApplyUnary(opcode))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(opcode switch
-                    {
-                        EvmOpcode.IsZero => value.IsZero ? UInt256.One : UInt256.Zero,
-                        EvmOpcode.Not => ~value,
-                        EvmOpcode.Clz => (UInt256) UInt256.LeadingZeroCount(in value),
-                        _ => throw new UnreachableException()
-                    });
-                    break;
-                }
-                case EvmOpcode.Byte:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 byteIndex, out Bytes32 value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    callFrame.Stack.Push(byteIndex < Bytes32.BYTE_LENGTH
-                        ? (UInt256) value[(int) byteIndex]
-                        : UInt256.Zero
-                    );
-                    break;
-                }
-                case EvmOpcode.Shl or EvmOpcode.Shr:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 shift, out UInt256 value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(shift >= Bytes32.BIT_LENGTH)
-                    {
-                        callFrame.Stack.Push(UInt256.Zero);
-                        break;
-                    }
-
-                    callFrame.Stack.Push(opcode switch
-                    {
-                        EvmOpcode.Shl => value << (int) shift,
-                        EvmOpcode.Shr => value >> (int) shift,
-                        _ => throw new UnreachableException()
-                    });
-                    break;
-                }
-                case EvmOpcode.Sar:
-                {
-                    if(!callFrame.Stack.TryPop(out UInt256 shift, out Int256 value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    callFrame.Stack.Push(shift >= Bytes32.BIT_LENGTH
-                        ? value.IsNegative ? UInt256.MaxValue : UInt256.Zero
-                        : (UInt256) (value >> (int) shift));
                     break;
                 }
                 case EvmOpcode.Keccak256:
