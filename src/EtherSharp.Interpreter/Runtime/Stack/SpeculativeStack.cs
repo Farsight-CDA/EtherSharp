@@ -13,6 +13,8 @@ internal ref struct SpeculativeStack
     private int _prefixLength;
     private int _count;
 
+    public readonly bool IsFull => _count == EvmConstants.MAX_STACK_DEPTH;
+
     public SpeculativeStack(ReadOnlySpan<UInt256> original)
     {
         _original = original;
@@ -36,7 +38,7 @@ internal ref struct SpeculativeStack
 
     private bool TryPushWord(UInt256? value)
     {
-        if(_count == EvmConstants.MAX_STACK_DEPTH)
+        if(IsFull)
         {
             return false;
         }

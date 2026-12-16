@@ -2,6 +2,7 @@ using EtherSharp.Interpreter.Runtime;
 using EtherSharp.Interpreter.Runtime.ExecutionSpecs;
 using EtherSharp.Interpreter.Runtime.Precompiles;
 using EtherSharp.Types;
+using Microsoft.Extensions.Logging;
 using System.Collections.Frozen;
 
 namespace EtherSharp.Interpreter.Forking;
@@ -23,6 +24,7 @@ public sealed partial class InterpreterStateFork(
     private readonly Lock _lock = new();
 
     internal InterpreterStateCache Cache { get; } = new(options.InitialState);
+    internal ILogger? SpeculationLogger { get; init; }
     internal SpeculativePrefetchOptions SpeculativePrefetch { get; } = options.SpeculativePrefetch?.Validate()
         ?? SpeculativePrefetchOptions.Default;
     internal FrozenDictionary<Address, IPrecompile> Precompiles { get; } = (options.ExecutionSpec ?? InterpreterExecutionSpec.Latest)

@@ -4,6 +4,8 @@ using EtherSharp.Interpreter.Query;
 using EtherSharp.Query;
 using EtherSharp.RPC.Transport;
 using EtherSharp.Types;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EtherSharp.Interpreter.Client;
 
@@ -108,7 +110,10 @@ public static class IEtherClientExtensions
             ),
             context,
             options
-        );
+        )
+        {
+            SpeculationLogger = GetSpeculationLogger(client)
+        };
     }
 
     /// <summary>
@@ -146,6 +151,12 @@ public static class IEtherClientExtensions
             requestOptions: requestOptions,
             cancellationToken: cancellationToken
         );
-        return new InterpreterStateFork(dataProvider, context, options);
+        return new InterpreterStateFork(dataProvider, context, options)
+        {
+            SpeculationLogger = GetSpeculationLogger(client)
+        };
     }
+
+    private static ILogger? GetSpeculationLogger(IEtherClient client)
+        => (client as IInternalEtherClient)?.Provider.GetService<ILoggerFactory>()?.CreateLogger("EtherSharp.Interpreter.Speculation");
 }

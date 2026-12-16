@@ -3,12 +3,37 @@ using EtherSharp.Interpreter.Forking;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
+using Microsoft.Extensions.Logging;
 using System.Buffers;
 
 namespace EtherSharp.Interpreter.Runtime;
 
 internal sealed partial class InterpreterData
 {
+    private enum SpeculationExitReason
+    {
+        Opcode,
+        MaxInstructions,
+        MaxRequests,
+        StackUnderflow,
+        StackOverflow,
+        UnknownJumpTarget,
+        InvalidJumpTarget
+    }
+
+    [LoggerMessage(LogLevel.Trace, "Speculation exited: {Reason}, opcode {Opcode}")]
+    private static partial void LogSpeculationExit(ILogger logger, SpeculationExitReason reason, EvmOpcode? opcode);
+
+    private int FinishSpeculation(int count, SpeculationExitReason reason, EvmOpcode? opcode = null)
+    {
+        if(runtime.Fork.SpeculationLogger is { } logger)
+        {
+            LogSpeculationExit(logger, reason, opcode);
+        }
+
+        return count;
+    }
+
     private ValueTask EnsureCachedAsync(
         ReadOnlySpan<HostRequest?> required,
         SpeculationContext speculation,
@@ -40,11 +65,7 @@ internal sealed partial class InterpreterData
                 }
             }
 
-            if(count < capacity)
-            {
-                count += Speculate(frame, speculation.ProgramCounter, speculation.StackDepth, required, requests[count..]);
-            }
-
+            count = Speculate(frame, speculation.ProgramCounter, speculation.StackDepth, required, requests, count);
             return runtime.Fork.EnsureCachedAsync(runtime, required, requests[..count]);
         }
         finally
@@ -59,11 +80,16 @@ internal sealed partial class InterpreterData
         int programCounter,
         int stackDepth,
         ReadOnlySpan<HostRequest?> required,
-        Span<HostRequest> requests
+        Span<HostRequest> requests,
+        int count
     )
     {
+        if(count == requests.Length)
+        {
+            return FinishSpeculation(count, SpeculationExitReason.MaxRequests);
+        }
+
         using var stack = frame.Stack.CreateOverlay(stackDepth);
-        int count = 0;
         var options = runtime.Fork.SpeculativePrefetch;
         // Step zero replays the interrupted opcode before spending the lookahead budget.
         for(long step = 0; step <= options.MaxInstructions && count < requests.Length; step++)
@@ -76,7 +102,7 @@ internal sealed partial class InterpreterData
                     int length = opcode - EvmOpcode.Push0;
                     if(!stack.TryPush(frame.ReadPushData(programCounter, length)))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
                     }
 
                     programCounter += length;
@@ -85,21 +111,24 @@ internal sealed partial class InterpreterData
                 case EvmOpcode.Pop:
                     if(!stack.TryDrop(1))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     break;
                 case >= EvmOpcode.Dup1 and <= EvmOpcode.Dup16:
                     if(!stack.TryDup(opcode - EvmOpcode.Dup1 + 1))
                     {
-                        return count;
+                        var reason = stack.IsFull
+                            ? SpeculationExitReason.StackOverflow
+                            : SpeculationExitReason.StackUnderflow;
+                        return FinishSpeculation(count, reason, opcode);
                     }
 
                     break;
                 case >= EvmOpcode.Swap1 and <= EvmOpcode.Swap16:
                     if(!stack.TrySwap(opcode - EvmOpcode.Swap1 + 1))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     break;
@@ -111,7 +140,7 @@ internal sealed partial class InterpreterData
                 {
                     if(!stack.TryPop(out UInt256? first, out UInt256? second))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     _ = first is { } a && second is { } b
@@ -123,7 +152,7 @@ internal sealed partial class InterpreterData
                 {
                     if(!stack.TryPop(out UInt256? first, out UInt256? second, out UInt256? modulus))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     _ = first is { } a && second is { } b && modulus is { } m
@@ -134,7 +163,7 @@ internal sealed partial class InterpreterData
                 case EvmOpcode.IsZero or EvmOpcode.Not or EvmOpcode.Clz:
                     if(!stack.TryPop(out UInt256? word))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     _ = word is { } knownWord
@@ -144,7 +173,7 @@ internal sealed partial class InterpreterData
                 case EvmOpcode.Balance or EvmOpcode.ExtCodeSize or EvmOpcode.ExtCodeHash:
                     if(!stack.TryDrop(1))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     _ = stack.TryPushUnknown();
@@ -152,7 +181,7 @@ internal sealed partial class InterpreterData
                 case EvmOpcode.SelfBalance:
                     if(!stack.TryPushUnknown())
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
                     }
 
                     break;
@@ -160,7 +189,7 @@ internal sealed partial class InterpreterData
                     // Stack-only lookahead never observes the memory written by EXTCODECOPY.
                     if(!stack.TryDrop(4))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     break;
@@ -168,7 +197,7 @@ internal sealed partial class InterpreterData
                 {
                     if(!stack.TryPop(out Bytes32? slot))
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     Bytes32? value = null;
@@ -200,7 +229,7 @@ internal sealed partial class InterpreterData
                         : stack.TryPop(out target, out condition);
                     if(!hasOperands)
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
                     // Predict the jump as taken unless the condition is known to be zero.
@@ -209,9 +238,14 @@ internal sealed partial class InterpreterData
                         break;
                     }
 
-                    if(target is not { } destination || !frame.Code.IsValidJumpDestination(in destination))
+                    if(target is not { } destination)
                     {
-                        return count;
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownJumpTarget, opcode);
+                    }
+
+                    if(!frame.Code.IsValidJumpDestination(in destination))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.InvalidJumpTarget, opcode);
                     }
 
                     programCounter = (int) destination;
@@ -220,12 +254,17 @@ internal sealed partial class InterpreterData
                 case EvmOpcode.JumpDest:
                     break;
                 default:
-                    return count;
+                    return FinishSpeculation(count, SpeculationExitReason.Opcode, opcode);
             }
 
             programCounter++;
         }
 
-        return count;
+        return FinishSpeculation(
+            count,
+            count == options.MaxRequests
+                ? SpeculationExitReason.MaxRequests
+                : SpeculationExitReason.MaxInstructions
+        );
     }
 }
