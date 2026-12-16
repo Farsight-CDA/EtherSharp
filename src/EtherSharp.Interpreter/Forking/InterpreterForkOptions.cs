@@ -30,6 +30,12 @@ public readonly record struct InterpreterForkOptions
     public bool DisableBlobBaseFee { get; init; }
 
     /// <summary>
+    /// Controls lookahead on opcode state misses. Defaults to <see cref="SpeculativePrefetchOptions.Default"/>
+    /// when unspecified. Set to <see cref="SpeculativePrefetchOptions.Disabled"/> to opt out.
+    /// </summary>
+    public SpeculativePrefetchOptions? SpeculativePrefetch { get; init; }
+
+    /// <summary>
     /// Application-known upstream values matching the fork's state snapshot.
     /// For pre-block forks, these must describe the parent block's post-state.
     /// </summary>

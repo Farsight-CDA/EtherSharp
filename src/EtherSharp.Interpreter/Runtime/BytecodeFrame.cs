@@ -40,6 +40,9 @@ internal sealed class BytecodeFrame(
     IInterpreterStack IInterpreterExecution.Stack => Stack;
     IInterpreterMemory IInterpreterExecution.Memory => Memory;
 
+    public SpeculationContext CaptureSpeculationContext(int programCounter)
+        => new(this, programCounter, Stack.Count);
+
     public UInt256 ReadPushData(int programCounter, int pushLength)
     {
         if(pushLength == 0)

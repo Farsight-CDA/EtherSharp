@@ -3,6 +3,7 @@
 
 	<PropertyGroup>
 		<InvariantGlobalization>true</InvariantGlobalization>
+		<Features Condition="'$(MSBuildProjectName)' != 'EtherSharp.Generator'">$(Features);runtime-async=on</Features>
 		<BaseIntermediateOutputPath>obj/$(OS)/</BaseIntermediateOutputPath>
 		<BaseOutputPath>bin/$(OS)/</BaseOutputPath>
 		<DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>

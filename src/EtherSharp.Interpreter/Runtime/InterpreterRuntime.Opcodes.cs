@@ -237,13 +237,13 @@ internal sealed partial class InterpreterRuntime
                     break;
                 case EvmOpcode.Balance:
                 {
+                    var speculation = callFrame.CaptureSpeculationContext(programCounter);
                     if(!callFrame.Stack.TryPop(out Address address))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var balance = await Data.GetOrFetchAsync(StateRequest.Balance(address));
-
+                    var balance = await Data.GetOrFetchAsync(StateRequest.Balance(address), speculation);
                     callFrame.Stack.Push(in balance);
                     break;
                 }
@@ -339,18 +339,19 @@ internal sealed partial class InterpreterRuntime
                     break;
                 case EvmOpcode.ExtCodeSize:
                 {
+                    var speculation = callFrame.CaptureSpeculationContext(programCounter);
                     if(!callFrame.Stack.TryPop(out Address address))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address));
-
+                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address), speculation);
                     callFrame.Stack.Push((UInt256) byteCode.Length);
                     break;
                 }
                 case EvmOpcode.ExtCodeCopy:
                 {
+                    var speculation = callFrame.CaptureSpeculationContext(programCounter);
                     if(!callFrame.Stack.TryPop(
                         out Address address,
                         out UInt256 destinationOffset,
@@ -361,8 +362,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address));
-
+                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address), speculation);
                     var externalCode = new ZeroPaddedData(byteCode.ByteCode);
                     if(!callFrame.Memory.TryAccess(destinationOffset, length, out var destination))
                     {
@@ -404,12 +404,13 @@ internal sealed partial class InterpreterRuntime
                 }
                 case EvmOpcode.ExtCodeHash:
                 {
+                    var speculation = callFrame.CaptureSpeculationContext(programCounter);
                     if(!callFrame.Stack.TryPop(out Address address))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(await Data.GetExtCodeHashAsync(address));
+                    callFrame.Stack.Push(await Data.GetExtCodeHashAsync(address, speculation));
                     break;
                 }
                 case EvmOpcode.BlockHash:
@@ -478,7 +479,10 @@ internal sealed partial class InterpreterRuntime
                     break;
                 case EvmOpcode.SelfBalance:
                 {
-                    var balance = await Data.GetOrFetchAsync(StateRequest.Balance(callFrame.Call.Address));
+                    var balance = await Data.GetOrFetchAsync(
+                        StateRequest.Balance(callFrame.Call.Address),
+                        callFrame.CaptureSpeculationContext(programCounter)
+                    );
 
                     if(!callFrame.Stack.TryPush(in balance))
                     {
@@ -582,13 +586,13 @@ internal sealed partial class InterpreterRuntime
                 }
                 case EvmOpcode.SLoad:
                 {
+                    var speculation = callFrame.CaptureSpeculationContext(programCounter);
                     if(!callFrame.Stack.TryPop(out Bytes32 key))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var value = await Data.GetOrFetchAsync(StateRequest.Storage(callFrame.Call.Address, key));
-
+                    var value = await Data.GetOrFetchAsync(StateRequest.Storage(callFrame.Call.Address, key), speculation);
                     callFrame.Stack.Push(in value);
                     break;
                 }
@@ -804,7 +808,8 @@ internal sealed partial class InterpreterRuntime
                         endowment.IsZero
                             ? StateRequest.Default<UInt256>()
                             : StateRequest.Balance(callFrame.Call.Address),
-                        StateRequest.Nonce(callFrame.Call.Address)
+                        StateRequest.Nonce(callFrame.Call.Address),
+                        default
                     );
 
                     if(!callFrame.Memory.TryAccess(offset, length, out var initCode))
@@ -1043,7 +1048,8 @@ internal sealed partial class InterpreterRuntime
 
                     var (balance, beneficiaryBalance) = await Data.GetOrFetchAsync(
                         StateRequest.Balance(callFrame.Call.Address),
-                        StateRequest.Balance(beneficiary)
+                        StateRequest.Balance(beneficiary),
+                        default
                     );
 
                     bool isSelfBeneficiary = beneficiary == callFrame.Call.Address;

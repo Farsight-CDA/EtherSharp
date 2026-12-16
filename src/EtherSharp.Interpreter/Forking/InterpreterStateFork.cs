@@ -23,6 +23,8 @@ public sealed partial class InterpreterStateFork(
     private readonly Lock _lock = new();
 
     internal InterpreterStateCache Cache { get; } = new(options.InitialState);
+    internal SpeculativePrefetchOptions SpeculativePrefetch { get; } = options.SpeculativePrefetch?.Validate()
+        ?? SpeculativePrefetchOptions.Default;
     internal FrozenDictionary<Address, IPrecompile> Precompiles { get; } = (options.ExecutionSpec ?? InterpreterExecutionSpec.Latest)
         .ValidateAndCreatePrecompileLookup();
 

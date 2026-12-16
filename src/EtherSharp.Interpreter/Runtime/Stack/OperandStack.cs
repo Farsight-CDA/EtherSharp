@@ -7,11 +7,12 @@ namespace EtherSharp.Interpreter.Runtime.Stack;
 
 internal sealed class OperandStack : IInterpreterStack, IDisposable
 {
-    private int Count { get; set; }
+    public int Count { get; private set; }
     public bool IsFull => Count == EvmConstants.MAX_STACK_DEPTH;
     private UInt256[] _values = ArrayPool<UInt256>.Shared.Rent(EvmConstants.MAX_STACK_DEPTH);
 
-    int IInterpreterStack.Count => Count;
+    public SpeculativeStack CreateOverlay(int stackDepth)
+        => new(_values.AsSpan(0, stackDepth));
 
     UInt256 IInterpreterStack.Peek(int index)
         => (uint) index < (uint) Count

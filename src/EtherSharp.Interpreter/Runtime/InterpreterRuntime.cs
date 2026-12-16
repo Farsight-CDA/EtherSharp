@@ -302,7 +302,8 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
                     : StateRequest.Default<UInt256>(),
                 environment.Input.To is { } codeTarget && !_precompiles.ContainsKey(codeTarget)
                     ? StateRequest.Code(codeTarget)
-                    : StateRequest.Default<EvmRuntimeCode>()
+                    : StateRequest.Default<EvmRuntimeCode>(),
+                default
             );
 
             if(!hasExplicitNonce && !skipTopLevelNonceChecks)
@@ -411,7 +412,8 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             transfersValue ? StateRequest.Balance(call.Address) : StateRequest.Default<UInt256>(),
             _precompiles.ContainsKey(call.To)
                 ? StateRequest.Default<EvmRuntimeCode>()
-                : StateRequest.Code(call.To)
+                : StateRequest.Code(call.To),
+            default
         );
 
         return await ExecuteMessageCallAsync(
@@ -516,7 +518,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             && byteCode.ByteCode.Span[2] == 0x00)
         {
             var delegationTarget = Address.FromBytes(byteCode.ByteCode.Span[3..]);
-            byteCode = await Data.GetOrFetchAsync(StateRequest.Code(delegationTarget));
+            byteCode = await Data.GetOrFetchAsync(StateRequest.Code(delegationTarget), default);
         }
 
         using var frame = new BytecodeFrame(
@@ -583,7 +585,8 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             StateRequest.ExtCodeHash(call.Address),
             call.Value.IsZero
                 ? StateRequest.Default<UInt256>()
-                : StateRequest.Balance(call.Address)
+                : StateRequest.Balance(call.Address),
+            default
         );
 
         if(createdNonce != 0
