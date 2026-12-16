@@ -170,6 +170,38 @@ internal sealed partial class InterpreterData
                         ? stack.TryPush(EvmWordOperations.Unary(opcode, in knownWord))
                         : stack.TryPushUnknown();
                     break;
+                case EvmOpcode.Address or EvmOpcode.Origin or EvmOpcode.Caller or EvmOpcode.Coinbase:
+                    if(!stack.TryPush(runtime.ReadEnvironmentAddress(opcode, frame)))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
+                    }
+
+                    break;
+                case EvmOpcode.CallValue:
+                case EvmOpcode.CallDataSize or EvmOpcode.CodeSize or EvmOpcode.GasPrice or EvmOpcode.ReturnDataSize:
+                case >= EvmOpcode.Timestamp and <= EvmOpcode.ChainId:
+                case EvmOpcode.BaseFee or EvmOpcode.BlobBaseFee or EvmOpcode.Pc:
+                {
+                    bool pushed = runtime.TryReadEnvironmentWord(opcode, frame, programCounter, out var value)
+                        ? stack.TryPush(in value)
+                        : stack.TryPushUnknown();
+                    if(!pushed)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
+                    }
+
+                    break;
+                }
+                case EvmOpcode.CallDataLoad:
+                    if(!stack.TryPop(out UInt256? offset))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    _ = offset is { } knownOffset
+                        ? stack.TryPush(frame.CallData.ReadAtOffset(in knownOffset))
+                        : stack.TryPushUnknown();
+                    break;
                 case EvmOpcode.Balance or EvmOpcode.ExtCodeSize or EvmOpcode.ExtCodeHash:
                     if(!stack.TryDrop(1))
                     {
@@ -178,7 +210,7 @@ internal sealed partial class InterpreterData
 
                     _ = stack.TryPushUnknown();
                     break;
-                case EvmOpcode.SelfBalance:
+                case EvmOpcode.Gas or EvmOpcode.MSize or EvmOpcode.SelfBalance:
                     if(!stack.TryPushUnknown())
                     {
                         return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);

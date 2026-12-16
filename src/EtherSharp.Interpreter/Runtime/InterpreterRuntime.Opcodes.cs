@@ -4,11 +4,52 @@ using EtherSharp.Interpreter.Runtime.Memory;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Interpreter.Runtime;
 
 internal sealed partial class InterpreterRuntime
 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool TryReadEnvironmentWord(EvmOpcode opcode, BytecodeFrame frame, int programCounter, out UInt256 word)
+    {
+        if(opcode is EvmOpcode.BaseFee or EvmOpcode.BlobBaseFee)
+        {
+            var fee = opcode == EvmOpcode.BaseFee ? _context.BaseFee : _context.BlobBaseFee;
+            word = fee.GetValueOrDefault();
+            return fee.HasValue;
+        }
+
+        word = opcode switch
+        {
+            EvmOpcode.CallValue => frame.Call.Value,
+            EvmOpcode.CallDataSize => (UInt256) frame.CallData.Length,
+            EvmOpcode.CodeSize => (UInt256) frame.Code.Length,
+            EvmOpcode.GasPrice => _executionState!.Transaction.EffectiveGasPrice,
+            EvmOpcode.ReturnDataSize => (UInt256) frame.ReturnData.Length,
+            EvmOpcode.Timestamp => (UInt256) _context.BlockTimestamp.ToUnixTimeSeconds(),
+            EvmOpcode.Number => (UInt256) _context.BlockNumber,
+            EvmOpcode.PrevRandao => _context.PrevRandao,
+            EvmOpcode.GasLimit => _context.GasLimit,
+            EvmOpcode.ChainId => (UInt256) _context.ChainId,
+            EvmOpcode.Pc => (UInt256) programCounter,
+            _ => throw new UnreachableException()
+        };
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Address ReadEnvironmentAddress(EvmOpcode opcode, BytecodeFrame frame)
+        => opcode switch
+        {
+            EvmOpcode.Address => frame.Call.Address,
+            EvmOpcode.Origin => frame.Call.Origin,
+            EvmOpcode.Caller => frame.Call.Caller,
+            EvmOpcode.Coinbase => _context.Coinbase,
+            _ => throw new UnreachableException()
+        };
+
     private async ValueTask<ExecutionResult> ExecuteOpcodesAsync(BytecodeFrame callFrame)
     {
         int programCounter = 0;
@@ -77,8 +118,23 @@ internal sealed partial class InterpreterRuntime
                     callFrame.Stack.Push(Keccak256.HashData(data.Span));
                     break;
                 }
-                case EvmOpcode.Address:
-                    if(!callFrame.Stack.TryPush(callFrame.Call.Address))
+                case EvmOpcode.Address or EvmOpcode.Origin or EvmOpcode.Caller or EvmOpcode.Coinbase:
+                    if(!callFrame.Stack.TryPush(ReadEnvironmentAddress(opcode, callFrame)))
+                    {
+                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
+                    }
+
+                    break;
+                case EvmOpcode.CallValue:
+                case EvmOpcode.CallDataSize or EvmOpcode.CodeSize or EvmOpcode.GasPrice or EvmOpcode.ReturnDataSize:
+                case >= EvmOpcode.Timestamp and <= EvmOpcode.ChainId:
+                case EvmOpcode.BaseFee or EvmOpcode.BlobBaseFee or EvmOpcode.Pc:
+                    if(!TryReadEnvironmentWord(opcode, callFrame, programCounter, out var word))
+                    {
+                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidOpcode);
+                    }
+
+                    if(!callFrame.Stack.TryPush(in word))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
                     }
@@ -96,27 +152,6 @@ internal sealed partial class InterpreterRuntime
                     callFrame.Stack.Push(in balance);
                     break;
                 }
-                case EvmOpcode.Origin:
-                    if(!callFrame.Stack.TryPush(callFrame.Call.Origin))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.Caller:
-                    if(!callFrame.Stack.TryPush(callFrame.Call.Caller))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.CallValue:
-                    if(!callFrame.Stack.TryPush(callFrame.Call.Value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.CallDataLoad:
                 {
                     if(!callFrame.Stack.TryPop(out UInt256 offset))
@@ -127,13 +162,6 @@ internal sealed partial class InterpreterRuntime
                     callFrame.Stack.Push(callFrame.CallData.ReadAtOffset(in offset));
                     break;
                 }
-                case EvmOpcode.CallDataSize:
-                    if(!callFrame.Stack.TryPush((UInt256) callFrame.CallData.Length))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.CallDataCopy:
                 {
                     if(!callFrame.Stack.TryPop(
@@ -153,13 +181,6 @@ internal sealed partial class InterpreterRuntime
                     callFrame.CallData.CopyTo(sourceOffset, destination);
                     break;
                 }
-                case EvmOpcode.CodeSize:
-                    if(!callFrame.Stack.TryPush((UInt256) callFrame.Code.Length))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.CodeCopy:
                 {
                     if(!callFrame.Stack.TryPop(
@@ -179,13 +200,6 @@ internal sealed partial class InterpreterRuntime
                     callFrame.CodeData.CopyTo(sourceOffset, destination);
                     break;
                 }
-                case EvmOpcode.GasPrice:
-                    if(!callFrame.Stack.TryPush(_executionState!.Transaction.EffectiveGasPrice))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.ExtCodeSize:
                 {
                     var speculation = callFrame.CaptureSpeculationContext(programCounter);
@@ -221,13 +235,6 @@ internal sealed partial class InterpreterRuntime
                     externalCode.CopyTo(sourceOffset, destination);
                     break;
                 }
-                case EvmOpcode.ReturnDataSize:
-                    if(!callFrame.Stack.TryPush((UInt256) callFrame.ReturnData.Length))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.ReturnDataCopy:
                 {
                     if(!callFrame.Stack.TryPop(
@@ -284,48 +291,6 @@ internal sealed partial class InterpreterRuntime
                     );
                     break;
                 }
-                case EvmOpcode.Coinbase:
-                    if(!callFrame.Stack.TryPush(_context.Coinbase))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.Timestamp:
-                    if(!callFrame.Stack.TryPush((UInt256) _context.BlockTimestamp.ToUnixTimeSeconds()))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.Number:
-                    if(!callFrame.Stack.TryPush((UInt256) _context.BlockNumber))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.PrevRandao:
-                    if(!callFrame.Stack.TryPush(_context.PrevRandao))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.GasLimit:
-                    if(!callFrame.Stack.TryPush(_context.GasLimit))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
-                case EvmOpcode.ChainId:
-                    if(!callFrame.Stack.TryPush((UInt256) _context.ChainId))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.SelfBalance:
                 {
                     var balance = await Data.GetOrFetchAsync(
@@ -340,18 +305,6 @@ internal sealed partial class InterpreterRuntime
 
                     break;
                 }
-                case EvmOpcode.BaseFee:
-                    if(!_context.BaseFee.HasValue)
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidOpcode);
-                    }
-
-                    if(!callFrame.Stack.TryPush(_context.BaseFee.Value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.BlobHash:
                     if(!_context.BlobBaseFee.HasValue)
                     {
@@ -368,18 +321,6 @@ internal sealed partial class InterpreterRuntime
                             ? _executionState.Transaction.BlobHashes.Span[(int) blobIndex]
                             : Bytes32.Zero
                     );
-                    break;
-                case EvmOpcode.BlobBaseFee:
-                    if(!_context.BlobBaseFee.HasValue)
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InvalidOpcode);
-                    }
-
-                    if(!callFrame.Stack.TryPush(_context.BlobBaseFee.Value))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
                     break;
                 case EvmOpcode.Pop:
                     if(!callFrame.Stack.TryPop(out Bytes32 _))
@@ -495,13 +436,6 @@ internal sealed partial class InterpreterRuntime
                     programCounter = (int) destination;
                     continue;
                 }
-                case EvmOpcode.Pc:
-                    if(!callFrame.Stack.TryPush((UInt256) programCounter))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackOverflow);
-                    }
-
-                    break;
                 case EvmOpcode.MSize:
                     if(!callFrame.Stack.TryPush((UInt256) callFrame.Memory.Size))
                     {
