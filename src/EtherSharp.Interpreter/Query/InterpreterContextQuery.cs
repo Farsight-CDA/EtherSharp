@@ -13,8 +13,6 @@ namespace EtherSharp.Interpreter.Query;
 /// </summary>
 internal sealed class InterpreterContextQuery(bool disableBlobBaseFee) : IQuery<InterpreterContext>
 {
-    private const int MAX_RECENT_BLOCK_HASHES = 256;
-
     private static readonly IQuery<ulong> _chainId = IQuery.GetChainId();
     private static readonly IQuery<ulong> _blockNumber = IQuery.GetBlockNumber();
     private static readonly IQuery<DateTimeOffset> _blockTimestamp = IQuery.GetBlockTimestamp();
@@ -37,7 +35,7 @@ internal sealed class InterpreterContextQuery(bool disableBlobBaseFee) : IQuery<
         IFlashCall.ForRawFlashCall(0, ReadOnlyMemory<byte>.Empty, static data =>
         {
             var span = data.Span;
-            var hashes = new Bytes32[MAX_RECENT_BLOCK_HASHES];
+            var hashes = new Bytes32[EvmConstants.MAX_RECENT_BLOCK_HASHES];
             for(int i = 0; i < hashes.Length; i++)
             {
                 hashes[i] = Bytes32.FromBytes(span.Slice(i * Bytes32.BYTE_LENGTH, Bytes32.BYTE_LENGTH));

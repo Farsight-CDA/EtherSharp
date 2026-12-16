@@ -18,8 +18,6 @@ internal sealed record CallFrame(
     GasBudget Gas
 ) : IInterpreterFrame
 {
-    public const int MAX_DEPTH = 1024;
-
     public Address From => Parent?.Address ?? Origin;
     public int Depth { get; } = Parent is null ? 0 : Parent.Depth + 1;
     public bool IsStatic { get; } = Parent?.IsStatic == true || Type == EvmOpcode.StaticCall;

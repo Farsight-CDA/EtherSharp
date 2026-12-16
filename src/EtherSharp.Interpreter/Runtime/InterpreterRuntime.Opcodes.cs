@@ -188,7 +188,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(shift >= 256)
+                    if(shift >= Bytes32.BIT_LENGTH)
                     {
                         callFrame.Stack.Push(UInt256.Zero);
                         break;
@@ -209,7 +209,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(shift >= 256
+                    callFrame.Stack.Push(shift >= Bytes32.BIT_LENGTH
                         ? value.IsNegative ? UInt256.MaxValue : UInt256.Zero
                         : (UInt256) (value >> (int) shift));
                     break;
@@ -438,7 +438,7 @@ internal sealed partial class InterpreterRuntime
                     var distance = (UInt256) _context.BlockNumber - blockNumber;
                     var recentBlockHashes = _context.RecentBlockHashes.Span;
                     callFrame.Stack.Push(
-                        distance <= 256 && distance <= (UInt256) recentBlockHashes.Length
+                        distance <= EvmConstants.MAX_RECENT_BLOCK_HASHES && distance <= (UInt256) recentBlockHashes.Length
                             ? recentBlockHashes[(int) distance - 1]
                             : Bytes32.Zero
                     );

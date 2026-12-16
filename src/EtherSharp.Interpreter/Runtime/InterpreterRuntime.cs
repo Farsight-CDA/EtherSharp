@@ -462,7 +462,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         EvmRuntimeCode byteCode
     )
     {
-        if(call.Depth > CallFrame.MAX_DEPTH)
+        if(call.Depth > EvmConstants.MAX_CALL_DEPTH)
         {
             return ExecutionResult.CallEntryFailure(CallEntryFailureReason.DepthExceeded);
         }
@@ -549,7 +549,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         ulong creatorNonce
     )
     {
-        if(call.Depth > CallFrame.MAX_DEPTH)
+        if(call.Depth > EvmConstants.MAX_CALL_DEPTH)
         {
             return ExecutionResult.CallEntryFailure(CallEntryFailureReason.DepthExceeded);
         }

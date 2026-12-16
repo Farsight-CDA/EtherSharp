@@ -39,9 +39,12 @@ public sealed partial record InterpreterExecutionSpec
         ArgumentNullException.ThrowIfNull(GasParameters);
         GasParameters.Validate();
 
-        if(FixedOpcodeGasCosts.IsDefault || FixedOpcodeGasCosts.Length != 256)
+        if(FixedOpcodeGasCosts.IsDefault || FixedOpcodeGasCosts.Length != EvmConstants.OPCODE_COUNT)
         {
-            throw new ArgumentException("The fixed opcode gas table must contain exactly 256 entries.", nameof(FixedOpcodeGasCosts));
+            throw new ArgumentException(
+                $"The fixed opcode gas table must contain exactly {EvmConstants.OPCODE_COUNT} entries.",
+                nameof(FixedOpcodeGasCosts)
+            );
         }
 
         if(Precompiles.IsDefault)

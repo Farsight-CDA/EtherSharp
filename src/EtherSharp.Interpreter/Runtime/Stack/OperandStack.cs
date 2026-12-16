@@ -7,11 +7,9 @@ namespace EtherSharp.Interpreter.Runtime.Stack;
 
 internal sealed class OperandStack : IInterpreterStack, IDisposable
 {
-    private const int MAX_DEPTH = 1024;
-
     private int Count { get; set; }
-    public bool IsFull => Count == MAX_DEPTH;
-    private UInt256[] _values = ArrayPool<UInt256>.Shared.Rent(MAX_DEPTH);
+    public bool IsFull => Count == EvmConstants.MAX_STACK_DEPTH;
+    private UInt256[] _values = ArrayPool<UInt256>.Shared.Rent(EvmConstants.MAX_STACK_DEPTH);
 
     int IInterpreterStack.Count => Count;
 
@@ -35,7 +33,7 @@ internal sealed class OperandStack : IInterpreterStack, IDisposable
     public bool TryPush<T>(in T value)
         where T : struct, IStackValue<T>
     {
-        if(Count == MAX_DEPTH)
+        if(IsFull)
         {
             return false;
         }
@@ -47,7 +45,7 @@ internal sealed class OperandStack : IInterpreterStack, IDisposable
     public void Push<T>(in T value)
         where T : struct, IStackValue<T>
     {
-        if(Count == MAX_DEPTH)
+        if(IsFull)
         {
             throw new InvalidOperationException("Operand stack is full.");
         }
@@ -230,7 +228,7 @@ internal sealed class OperandStack : IInterpreterStack, IDisposable
 
     public bool TryDup(int depth)
     {
-        if(depth <= 0 || depth > Count || Count == MAX_DEPTH)
+        if(depth <= 0 || depth > Count || IsFull)
         {
             return false;
         }

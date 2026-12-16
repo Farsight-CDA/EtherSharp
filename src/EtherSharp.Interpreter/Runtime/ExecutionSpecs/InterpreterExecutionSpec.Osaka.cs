@@ -19,7 +19,7 @@ public sealed partial record InterpreterExecutionSpec
     {
         FixedOpcodeGasCosts =
         [
-            .. Enumerable.Range(0, 256)
+            .. Enumerable.Range(0, EvmConstants.OPCODE_COUNT)
                 .Select<int, ulong>(opcode => (EvmOpcode) opcode switch
                 {
                     EvmOpcode.Add or EvmOpcode.Sub => 3,
