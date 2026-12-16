@@ -3,6 +3,7 @@ using EtherSharp.Interpreter.Runtime.Tracing;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Interpreter.Runtime.Memory;
 
@@ -21,6 +22,9 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
     private byte[] _buffer = [];
 
     public int Size { get; private set; }
+
+    public SpeculativeMemory CreateOverlay()
+        => new(_buffer.AsSpan(0, Size), _maxSize);
 
     ReadOnlyMemory<byte> IInterpreterMemory.Slice(int offset, int length)
         => _buffer.AsMemory(0, Size).Slice(offset, length);
@@ -72,11 +76,26 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
         return true;
     }
 
+    // Both execution paths handle empty ranges before inspecting the offset.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TryGetRequiredSize(in UInt256 offset, in UInt256 length, int maxSize, out int requiredSize)
+    {
+        if(offset > (UInt256) maxSize
+            || length > (UInt256) maxSize
+            || (int) offset > maxSize - (int) length)
+        {
+            requiredSize = 0;
+            return false;
+        }
+
+        int end = (int) offset + (int) length;
+        requiredSize = (end + (Bytes32.BYTE_LENGTH - 1)) & -Bytes32.BYTE_LENGTH;
+        return true;
+    }
+
     private bool TryExpand(UInt256 offset, UInt256 length)
     {
-        if(offset > (UInt256) _maxSize
-            || length > (UInt256) _maxSize
-            || (int) offset > _maxSize - (int) length)
+        if(!TryGetRequiredSize(in offset, in length, _maxSize, out int requiredSize))
         {
             // Overflow at these magnitudes implies an unaffordable quadratic cost,
             // even with the largest supported divisor.
@@ -100,13 +119,11 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
                     : throw new MemoryLimitExceededException(offset, length, _maxSize);
         }
 
-        int end = (int) offset + (int) length;
-        if(end <= Size)
+        if(requiredSize <= Size)
         {
             return true;
         }
 
-        int requiredSize = (((end - 1) / Bytes32.BYTE_LENGTH) + 1) * Bytes32.BYTE_LENGTH;
         var expansionCost = GetCost(requiredSize) - GetCost(Size);
         if(expansionCost > UInt64.MaxValue || !gas.TryCharge((ulong) expansionCost))
         {

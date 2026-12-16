@@ -17,6 +17,9 @@ internal sealed partial class InterpreterData
         MaxRequests,
         StackUnderflow,
         StackOverflow,
+        UnknownMemoryOffset,
+        UnknownMemoryLength,
+        MemoryLimit,
         UnknownJumpTarget,
         InvalidJumpTarget
     }
@@ -90,6 +93,7 @@ internal sealed partial class InterpreterData
         }
 
         using var stack = frame.Stack.CreateOverlay(stackDepth);
+        using var memory = frame.Memory.CreateOverlay();
         var options = runtime.Fork.SpeculativePrefetch;
         // Step zero replays the interrupted opcode before spending the lookahead budget.
         for(long step = 0; step <= options.MaxInstructions && count < requests.Length; step++)
@@ -210,7 +214,7 @@ internal sealed partial class InterpreterData
 
                     _ = stack.TryPushUnknown();
                     break;
-                case EvmOpcode.Gas or EvmOpcode.MSize or EvmOpcode.SelfBalance:
+                case EvmOpcode.Gas or EvmOpcode.SelfBalance:
                     if(!stack.TryPushUnknown())
                     {
                         return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
@@ -218,10 +222,67 @@ internal sealed partial class InterpreterData
 
                     break;
                 case EvmOpcode.ExtCodeCopy:
-                    // Stack-only lookahead never observes the memory written by EXTCODECOPY.
-                    if(!stack.TryDrop(4))
+                {
+                    if(!stack.TryDrop(1) || !stack.TryPop(out UInt256? destination, out UInt256? _, out UInt256? length))
                     {
                         return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    if(length?.IsZero == true)
+                    {
+                        break;
+                    }
+
+                    if(destination is not { } start)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownMemoryOffset, opcode);
+                    }
+
+                    if(length is not { } size)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownMemoryLength, opcode);
+                    }
+
+                    if(!memory.TryStoreUnknown(in start, in size))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.MemoryLimit, opcode);
+                    }
+
+                    break;
+                }
+                case EvmOpcode.MLoad:
+                {
+                    if(!stack.TryPop(out UInt256? memoryOffset))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    _ = stack.TryPush(memory.Load(in memoryOffset));
+                    break;
+                }
+                case EvmOpcode.MStore or EvmOpcode.MStore8:
+                {
+                    if(!stack.TryPop(out UInt256? memoryOffset, out Bytes32? value))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    if(memoryOffset is not { } start)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownMemoryOffset, opcode);
+                    }
+
+                    if(!memory.TryStore(in start, in value, opcode == EvmOpcode.MStore8))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.MemoryLimit, opcode);
+                    }
+
+                    break;
+                }
+                case EvmOpcode.MSize:
+                    if(!stack.TryPush(memory.Size))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackOverflow, opcode);
                     }
 
                     break;
