@@ -1,5 +1,4 @@
 using EtherSharp.Interpreter.Runtime.ExecutionSpecs;
-using EtherSharp.Query;
 
 namespace EtherSharp.Interpreter.Forking;
 
@@ -21,12 +20,6 @@ public readonly record struct InterpreterForkOptions
     /// Does not change the block gas limit exposed by <c>GASLIMIT</c> or the gas limit of explicit transactions.
     /// </remarks>
     public ulong? CallGasLimit { get; init; }
-
-    /// <summary>
-    /// The query used by the pre/post-block client helpers to resolve named block targets.
-    /// Defaults to EVM NUMBER. Numeric targets take precedence.
-    /// </summary>
-    public IQuery<ulong>? BlockHeightQuery { get; init; }
 
     /// <summary>
     /// Disables <c>BLOBBASEFEE</c> without probing it on the upstream RPC endpoint.

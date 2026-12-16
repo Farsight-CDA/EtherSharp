@@ -23,7 +23,6 @@ public static class IEtherClientExtensions
     /// <param name="cancellationToken">Cancellation for fork creation only.</param>
     /// <remarks>
     /// Requires <see cref="EtherClientBuilder.WithStateOverrides"/>. Named targets resolve once using
-    /// <see cref="InterpreterForkOptions.BlockHeightQuery"/> or EVM NUMBER; numeric targets take precedence. Pending is unsupported.
     /// Keep the client alive for state reads. Cancellation applies only to creation; numeric pinning is not reorg-safe.
     /// </remarks>
     public static Task<InterpreterStateFork> ForkPostBlockAsync(
@@ -82,15 +81,14 @@ public static class IEtherClientExtensions
             throw new ArgumentException("Genesis has no parent state to fork.", nameof(targetHeight));
         }
 
-        var (context, height) = await client.QueryAsync(
+        var (context, stateHeight) = await client.QueryAsync(
             IQuery.InterpreterContext(disableBlobBaseFee: options.DisableBlobBaseFee),
-            options.BlockHeightQuery ?? IQuery.GetBlockNumber(),
+            targetHeight.Value is { } height ? IQuery.Noop(height) : IQuery.GetBlockHeight(),
             options: new CallOptions { TargetHeight = targetHeight },
             requestOptions: requestOptions,
             cancellationToken: cancellationToken
         );
 
-        ulong stateHeight = targetHeight.Value ?? height;
         if(useParentState)
         {
             if(stateHeight == 0)
