@@ -24,41 +24,34 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
 
     public Bytes32? Load(in UInt256? offset)
     {
-        if(offset is not { } known || !TryAccess(in known, Bytes32.BYTE_LENGTH))
+        if(!TryExpand(in offset, Bytes32.BYTE_LENGTH, out var range) || range is not { } known)
         {
-            _size = null;
             return null;
         }
 
         Span<byte> word = stackalloc byte[Bytes32.BYTE_LENGTH];
-        return TryReadChunk((int) known, word)
+        return TryReadChunk(known.Offset, word)
             ? Bytes32.FromBytes(word)
             : null;
     }
 
     public Bytes32? Hash(in UInt256? offset, in UInt256? length)
     {
-        if(length?.IsZero == true)
+        if(!TryExpand(in offset, in length, out var range) || range is not { } known || known.Length > MAX_HASH_BYTES)
+        {
+            return null;
+        }
+
+        if(known.Length == 0)
         {
             return Bytes32.EmptyCodeHash;
         }
 
-        if(offset is not { } start || length is not { } size || !TryAccess(in start, in size))
-        {
-            _size = null;
-            return null;
-        }
-
-        if(size > MAX_HASH_BYTES)
-        {
-            return null;
-        }
-
-        Span<byte> data = stackalloc byte[(int) size];
+        Span<byte> data = stackalloc byte[known.Length];
         for(int i = 0; i < data.Length; i += Bytes32.BYTE_LENGTH)
         {
             var chunk = data.Slice(i, Math.Min(Bytes32.BYTE_LENGTH, data.Length - i));
-            if(!TryReadChunk((int) start + i, chunk))
+            if(!TryReadChunk(known.Offset + i, chunk))
             {
                 return null;
             }
@@ -122,6 +115,35 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
         }
 
         Append(new Write((int) offset, (int) length, null));
+        return true;
+    }
+
+    public bool TryExpand(in UInt256? offset, in UInt256? length)
+        => TryExpand(in offset, in length, out _);
+
+    private bool TryExpand(in UInt256? offset, in UInt256? length, out (int Offset, int Length)? range)
+    {
+        if(length?.IsZero == true)
+        {
+            range = (0, 0);
+            return true;
+        }
+
+        range = null;
+        if(offset is not { } start || length is not { } size)
+        {
+            // An unknown read range affects MSIZE, but cannot change any bytes.
+            _size = null;
+            return true;
+        }
+
+        if(!TryAccess(in start, in size))
+        {
+            _size = null;
+            return false;
+        }
+
+        range = ((int) start, (int) size);
         return true;
     }
 

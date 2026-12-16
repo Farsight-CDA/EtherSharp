@@ -13,6 +13,7 @@ internal sealed partial class InterpreterData
     private enum SpeculationExitReason
     {
         Opcode,
+        Halt,
         MaxInstructions,
         MaxRequests,
         StackUnderflow,
@@ -20,6 +21,8 @@ internal sealed partial class InterpreterData
         UnknownMemoryOffset,
         UnknownMemoryLength,
         MemoryLimit,
+        UnknownStorageKey,
+        WriteProtection,
         UnknownJumpTarget,
         InvalidJumpTarget
     }
@@ -94,6 +97,7 @@ internal sealed partial class InterpreterData
 
         using var stack = frame.Stack.CreateOverlay(stackDepth);
         using var memory = frame.Memory.CreateOverlay();
+        Dictionary<Bytes32, Bytes32?>? storageWrites = null;
         var options = runtime.Fork.SpeculativePrefetch;
         // Step zero replays the interrupted opcode before spending the lookahead budget.
         for(long step = 0; step <= options.MaxInstructions && count < requests.Length; step++)
@@ -101,6 +105,8 @@ internal sealed partial class InterpreterData
             var opcode = (EvmOpcode) frame.CodeData[programCounter];
             switch(opcode)
             {
+                case EvmOpcode.Stop:
+                    return FinishSpeculation(count, SpeculationExitReason.Halt, opcode);
                 case >= EvmOpcode.Push0 and <= EvmOpcode.Push32:
                 {
                     int length = opcode - EvmOpcode.Push0;
@@ -304,7 +310,7 @@ internal sealed partial class InterpreterData
                     }
 
                     Bytes32? value = null;
-                    if(slot is { } known)
+                    if(slot is { } known && storageWrites?.TryGetValue(known, out value) != true)
                     {
                         var read = StateRequest.Storage(frame.Call.Address, known);
                         if(TryGetCurrent(read, out var stored))
@@ -322,6 +328,27 @@ internal sealed partial class InterpreterData
                     }
 
                     _ = stack.TryPush(in value);
+                    break;
+                }
+                case EvmOpcode.SStore:
+                {
+                    if(frame.Call.IsStatic)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.WriteProtection, opcode);
+                    }
+
+                    if(!stack.TryPop(out Bytes32? key, out Bytes32? value))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    if(key is not { } known)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownStorageKey, opcode);
+                    }
+
+                    storageWrites ??= [];
+                    storageWrites[known] = value;
                     break;
                 }
                 case EvmOpcode.Jump or EvmOpcode.JumpI:
@@ -356,6 +383,26 @@ internal sealed partial class InterpreterData
                 }
                 case EvmOpcode.JumpDest:
                     break;
+                case >= EvmOpcode.Log0 and <= EvmOpcode.Log4:
+                {
+                    if(frame.Call.IsStatic)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.WriteProtection, opcode);
+                    }
+
+                    int topicCount = (byte) opcode - (byte) EvmOpcode.Log0;
+                    if(!stack.TryPop(out UInt256? memoryOffset, out UInt256? length) || !stack.TryDrop(topicCount))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    if(!memory.TryExpand(in memoryOffset, in length))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.MemoryLimit, opcode);
+                    }
+
+                    break;
+                }
                 default:
                     return FinishSpeculation(count, SpeculationExitReason.Opcode, opcode);
             }
