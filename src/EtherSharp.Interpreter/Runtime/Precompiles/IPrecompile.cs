@@ -12,8 +12,8 @@ public interface IPrecompile
     public Address Address { get; }
 
     /// <summary>Executes the precompile.</summary>
-    /// <param name="host">The upstream host available to the precompile.</param>
+    /// <param name="data">The current interpreter state and upstream precompile access.</param>
     /// <param name="call">The message-call context and input.</param>
     /// <returns>The EVM execution outcome, including any specific precompile failure reason.</returns>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call);
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call);
 }

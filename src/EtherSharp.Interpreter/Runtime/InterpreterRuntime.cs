@@ -31,11 +31,18 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         public int NextFrameId { get; set; }
     }
 
-    private readonly InterpreterStorage _storage;
+    private readonly InterpreterStorage _storage = new();
     private readonly FrozenDictionary<Address, IPrecompile> _precompiles;
     private readonly InterpreterContext _context;
     private readonly InterpreterExecutionSpec _executionSpec;
     private ExecutionState? _executionState;
+    private long _interruptionCount;
+
+    private InterpreterData Data { get; }
+    internal InterpreterStateFork Fork { get; }
+    internal InterpreterStateFork.RunParticipant.Lane? Participant { get; set; }
+
+    public long InterruptionCount => Volatile.Read(ref _interruptionCount);
 
     /// <summary>The interpreter resource limits.</summary>
     public InterpreterResourceLimits ResourceLimits { get; }
@@ -50,7 +57,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         _context = fork.Context;
         _executionSpec = fork.ExecutionSpec;
         _precompiles = fork.Precompiles;
-        _storage = new InterpreterStorage(this);
+        Data = new InterpreterData(this, _storage);
     }
 
     internal InterpreterRuntime Clone()
@@ -62,6 +69,9 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         _storage.CopyTo(clone._storage);
         return clone;
     }
+
+    internal void RecordInterruption()
+        => Interlocked.Increment(ref _interruptionCount);
 
     /// <summary>
     /// Executes a transaction from the supplied sender and retains its state changes, including supplied state overrides.
@@ -280,13 +290,13 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
                 _storage.ApplyStateOverrides(stateOverrides);
             }
 
-            var (senderBalance, senderNonce, targetBalance, byteCode) = await _storage.GetAsync(
-                !environment.Input.Value.IsZero
-                    ? StateRequest.Balance(environment.Sender)
-                    : StateRequest.Default<UInt256>(),
-                !skipTopLevelNonceChecks
-                    ? StateRequest.Nonce(environment.Sender)
-                    : StateRequest.Default<ulong>(),
+            var (senderBalance, senderNonce, targetBalance, byteCode) = await Data.GetOrFetchAsync(
+                environment.Input.Value.IsZero
+                    ? StateRequest.Default<UInt256>()
+                    : StateRequest.Balance(environment.Sender),
+                skipTopLevelNonceChecks
+                    ? StateRequest.Default<ulong>()
+                    : StateRequest.Nonce(environment.Sender),
                 environment.Input.To is { } balanceTarget && !environment.Input.Value.IsZero
                     ? StateRequest.Balance(balanceTarget)
                     : StateRequest.Default<UInt256>(),
@@ -306,7 +316,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             execution.Transaction = environment;
             if(execution.Hooks is not null)
             {
-                await execution.Hooks.OnExecutionStartAsync(_context, environment, _storage);
+                await execution.Hooks.OnExecutionStartAsync(_context, environment, Data);
             }
 
             if(!skipTopLevelNonceChecks)
@@ -366,7 +376,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
             if(execution.Hooks is not null)
             {
-                await execution.Hooks.OnExecutionEndAsync(_context, environment, result, _storage);
+                await execution.Hooks.OnExecutionEndAsync(_context, environment, result, Data);
             }
 
             if(retainState)
@@ -396,13 +406,14 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
     private async ValueTask<ExecutionResult> ExecuteMessageCallAsync(CallFrame call)
     {
         bool transfersValue = !call.Value.IsZero && call.Type is EvmOpcode.Call or EvmOpcode.CallCode;
-        var (sourceBalance, targetBalance, byteCode) = await _storage.GetAsync(
+        var (sourceBalance, targetBalance, byteCode) = await Data.GetOrFetchAsync(
             transfersValue ? StateRequest.Balance(call.From) : StateRequest.Default<UInt256>(),
             transfersValue ? StateRequest.Balance(call.Address) : StateRequest.Default<UInt256>(),
-            !_precompiles.ContainsKey(call.To)
-                ? StateRequest.Code(call.To)
-                : StateRequest.Default<EvmRuntimeCode>()
+            _precompiles.ContainsKey(call.To)
+                ? StateRequest.Default<EvmRuntimeCode>()
+                : StateRequest.Code(call.To)
         );
+
         return await ExecuteMessageCallAsync(
             call,
             sourceBalance,
@@ -421,7 +432,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
         _precompiles.TryGetValue(call.To, out var precompile);
         if(_executionState!.Hooks is not null)
         {
-            await _executionState.Hooks.OnContractEnterAsync(call, _storage);
+            await _executionState.Hooks.OnContractEnterAsync(call, Data);
         }
 
         var accountStorage = _storage.GetAccountStorage(call.Address);
@@ -447,7 +458,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
         if(_executionState.Hooks is not null)
         {
-            await _executionState.Hooks.OnContractExitAsync(call, result, _storage);
+            await _executionState.Hooks.OnContractExitAsync(call, result, Data);
         }
 
         return result;
@@ -485,7 +496,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
         if(precompile is not null)
         {
-            return await precompile.ExecuteAsync(this, new PrecompileCall(
+            return await precompile.ExecuteAsync(Data, new PrecompileCall(
                 _context,
                 call.Origin,
                 call.Caller,
@@ -505,7 +516,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
             && byteCode.ByteCode.Span[2] == 0x00)
         {
             var delegationTarget = Address.FromBytes(byteCode.ByteCode.Span[3..]);
-            byteCode = await _storage.GetAsync(StateRequest.Code(delegationTarget));
+            byteCode = await Data.GetOrFetchAsync(StateRequest.Code(delegationTarget));
         }
 
         using var frame = new BytecodeFrame(
@@ -526,7 +537,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
     {
         if(_executionState!.Hooks is not null)
         {
-            await _executionState.Hooks.OnContractEnterAsync(call, _storage);
+            await _executionState.Hooks.OnContractEnterAsync(call, Data);
         }
 
         var result = await ExecuteContractCreationCoreAsync(call, creatorBalance, creatorNonce);
@@ -537,7 +548,7 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
         if(_executionState.Hooks is not null)
         {
-            await _executionState.Hooks.OnContractExitAsync(call, result, _storage);
+            await _executionState.Hooks.OnContractExitAsync(call, result, Data);
         }
 
         return result;
@@ -567,15 +578,16 @@ internal sealed partial class InterpreterRuntime : IInterpreter, IInterpreterLan
 
         creatorStorage.SetNonce(creatorNonce + 1);
         var createdStorage = _storage.GetAccountStorage(call.Address);
-        var (createdNonce, createdCodeHash, createdBalance) = await _storage.GetAsync(
+        var (createdNonce, createdCodeHash, createdBalance) = await Data.GetOrFetchAsync(
             StateRequest.Nonce(call.Address),
-            StateRequest.CodeHash(call.Address),
+            StateRequest.ExtCodeHash(call.Address),
             call.Value.IsZero
                 ? StateRequest.Default<UInt256>()
                 : StateRequest.Balance(call.Address)
         );
+
         if(createdNonce != 0
-            || (createdCodeHash is not null && createdCodeHash.Value != Bytes32.EmptyCodeHash))
+            || (createdCodeHash != Bytes32.Zero && createdCodeHash != Bytes32.EmptyCodeHash))
         {
             return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.ContractAddressCollision);
         }

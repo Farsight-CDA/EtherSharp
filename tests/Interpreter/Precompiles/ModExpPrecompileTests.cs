@@ -57,7 +57,7 @@ public sealed class ModExpPrecompileTests
     public async Task ExecuteAsync_ShouldMatchVector(string input, bool expectedSuccess, string expectedData)
     {
         var result = await new ModExpPrecompile(maxOperandLength: 1024).ExecuteAsync(
-            Substitute.For<IInterpreterHost>(), default(PrecompileCall) with { Input = Convert.FromHexString(input), Gas = new GasBudget(UInt64.MaxValue) }
+            Substitute.For<IInterpreterData>(), default(PrecompileCall) with { Input = Convert.FromHexString(input), Gas = new GasBudget(UInt64.MaxValue) }
         );
 
         Assert.Equal(expectedSuccess, result.IsSuccess);

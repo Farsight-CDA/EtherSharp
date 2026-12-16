@@ -17,7 +17,7 @@ public sealed class Sha256Precompile : IPrecompile
     public Address Address { get; } = Address.FromString("0x0000000000000000000000000000000000000002");
 
     /// <inheritdoc/>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
         => ValueTask.FromResult(call.Gas.TryCharge(GetGasCost(call.Input.Length))
             ? ExecutionResult.Success(SHA256.HashData(call.Input.Span))
             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas)

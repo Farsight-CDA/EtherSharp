@@ -32,7 +32,7 @@ public sealed class ModExpPrecompile : IPrecompile
     public Address Address { get; } = Address.FromString("0x0000000000000000000000000000000000000005");
 
     /// <inheritdoc/>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
         => ValueTask.FromResult(GetGasCost(call.Input.Span) is { } cost && call.Gas.TryCharge(cost)
             ? Execute(call.Input.Span)
             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas)

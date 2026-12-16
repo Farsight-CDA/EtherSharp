@@ -13,7 +13,7 @@ internal sealed class InterpreterStateCache
     public Dictionary<Address, UInt256> Balances { get; } = [];
     public Dictionary<Address, ulong> Nonces { get; } = [];
     public Dictionary<Address, EvmRuntimeCode> Code { get; } = [];
-    public Dictionary<Address, Bytes32?> CodeHashes { get; } = [];
+    public Dictionary<Address, Bytes32> CodeHashes { get; } = [];
     public Dictionary<(Address Address, Bytes32 Slot), Bytes32> Storage { get; } = [];
     public Dictionary<Bytes32, TxCallResult> PrecompileCalls { get; } = [];
 
@@ -65,9 +65,7 @@ internal sealed class InterpreterStateCache
             ),
             InterpreterDataResult.CodeHash codeHash => CodeHashes.TryAdd(
                 codeHash.Address,
-                codeHash.Value == Bytes32.Zero
-                    ? null
-                    : codeHash.Value
+                codeHash.Value
             ),
             InterpreterDataResult.Storage storage => Storage.TryAdd((storage.Address, storage.Key), storage.Value),
             InterpreterDataResult.PrecompileCall call => PrecompileCalls.TryAdd(

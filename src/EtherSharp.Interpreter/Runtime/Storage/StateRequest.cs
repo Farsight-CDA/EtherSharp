@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 
 namespace EtherSharp.Interpreter.Runtime.Storage;
 
-internal readonly struct StateRequest<TValue>(
+internal readonly ref struct StateRequest<TValue>(
     StateRequest<TValue>.Kind requestKind,
     Address address,
     Bytes32 key = default
@@ -18,7 +18,7 @@ internal readonly struct StateRequest<TValue>(
         Balance,
         Nonce,
         Code,
-        CodeHash,
+        ExtCodeHash,
         Storage
     }
 
@@ -26,7 +26,7 @@ internal readonly struct StateRequest<TValue>(
     public Address Address { get; } = address;
     public Bytes32 Key { get; } = key;
 
-    public bool TryResolve(out TValue value)
+    public bool TryGetDefault(out TValue value)
     {
         if(RequestKind == Kind.Default && typeof(TValue) == typeof(EvmRuntimeCode))
         {
@@ -47,7 +47,7 @@ internal readonly struct StateRequest<TValue>(
             Kind.Balance => new HostRequest.Balance(Address),
             Kind.Nonce => new HostRequest.Nonce(Address),
             Kind.Code => new HostRequest.Code(Address),
-            Kind.CodeHash => new HostRequest.CodeHash(Address),
+            Kind.ExtCodeHash => new HostRequest.CodeHash(Address),
             Kind.Storage => new HostRequest.Storage(Address, Key),
             _ => throw new ArgumentOutOfRangeException(nameof(RequestKind))
         };
@@ -69,8 +69,8 @@ internal static class StateRequest
     public static StateRequest<EvmRuntimeCode> Code(Address address)
         => new(StateRequest<EvmRuntimeCode>.Kind.Code, address);
 
-    public static StateRequest<Bytes32?> CodeHash(Address address)
-        => new(StateRequest<Bytes32?>.Kind.CodeHash, address);
+    public static StateRequest<Bytes32> ExtCodeHash(Address address)
+        => new(StateRequest<Bytes32>.Kind.ExtCodeHash, address);
 
     public static StateRequest<Bytes32> Storage(
         Address address,

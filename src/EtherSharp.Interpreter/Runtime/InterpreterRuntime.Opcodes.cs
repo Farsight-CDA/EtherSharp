@@ -1,6 +1,5 @@
 using EtherSharp.Contract;
 using EtherSharp.Crypto;
-using EtherSharp.Interpreter.Forking;
 using EtherSharp.Interpreter.Runtime.Memory;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
@@ -21,7 +20,7 @@ internal sealed partial class InterpreterRuntime
 
             if(_executionState!.Hooks is not null)
             {
-                await _executionState.Hooks.OnInstructionAsync(callFrame, programCounter, opcode, _storage);
+                await _executionState.Hooks.OnInstructionAsync(callFrame, programCounter, opcode, Data);
             }
 
             if(!callFrame.Call.Gas.TryCharge(_executionSpec.FixedOpcodeGasCosts[(byte) opcode]))
@@ -243,10 +242,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(_storage.Resolve(StateRequest.Balance(address), out var balance) is { } missing)
-                    {
-                        balance = await GetAsync(missing);
-                    }
+                    var balance = await Data.GetOrFetchAsync(StateRequest.Balance(address));
 
                     callFrame.Stack.Push(in balance);
                     break;
@@ -348,10 +344,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(_storage.Resolve(StateRequest.Code(address), out var byteCode) is { } missing)
-                    {
-                        byteCode = await GetAsync(missing);
-                    }
+                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address));
 
                     callFrame.Stack.Push((UInt256) byteCode.Length);
                     break;
@@ -368,10 +361,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(_storage.Resolve(StateRequest.Code(address), out var byteCode) is { } missing)
-                    {
-                        byteCode = await GetAsync(missing);
-                    }
+                    var byteCode = await Data.GetOrFetchAsync(StateRequest.Code(address));
 
                     var externalCode = new ZeroPaddedData(byteCode.ByteCode);
                     if(!callFrame.Memory.TryAccess(destinationOffset, length, out var destination))
@@ -419,7 +409,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    callFrame.Stack.Push(await _storage.GetExtCodeHashAsync(address));
+                    callFrame.Stack.Push(await Data.GetExtCodeHashAsync(address));
                     break;
                 }
                 case EvmOpcode.BlockHash:
@@ -488,10 +478,7 @@ internal sealed partial class InterpreterRuntime
                     break;
                 case EvmOpcode.SelfBalance:
                 {
-                    if(_storage.Resolve(StateRequest.Balance(callFrame.Call.Address), out var balance) is { } missing)
-                    {
-                        balance = await GetAsync(missing);
-                    }
+                    var balance = await Data.GetOrFetchAsync(StateRequest.Balance(callFrame.Call.Address));
 
                     if(!callFrame.Stack.TryPush(in balance))
                     {
@@ -600,11 +587,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(!callFrame.AccountStorage.TrySLoad(in key, out var value)
-                        && !Fork.TryGetCachedStorage(callFrame.Call.Address, key, out value))
-                    {
-                        value = await GetAsync(new HostRequest.Storage(callFrame.Call.Address, key));
-                    }
+                    var value = await Data.GetOrFetchAsync(StateRequest.Storage(callFrame.Call.Address, key));
 
                     callFrame.Stack.Push(in value);
                     break;
@@ -791,23 +774,23 @@ internal sealed partial class InterpreterRuntime
                     _storage.AddLog(callFrame.Call.Address, topics, data);
                     if(_executionState!.Hooks is not null)
                     {
-                        await _executionState.Hooks.OnLogAsync(callFrame, topics, data, _storage);
+                        await _executionState.Hooks.OnLogAsync(callFrame, topics, data, Data);
                     }
 
                     break;
                 }
-                case EvmOpcode.Create:
+                case EvmOpcode.Create or EvmOpcode.Create2:
                 {
                     if(callFrame.Call.IsStatic)
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.WriteProtection);
                     }
 
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 endowment,
-                        out UInt256 offset,
-                        out UInt256 length
-                    ))
+                    Bytes32 salt = default;
+                    bool hasOperands = opcode == EvmOpcode.Create
+                        ? callFrame.Stack.TryPop(out UInt256 endowment, out UInt256 offset, out UInt256 length)
+                        : callFrame.Stack.TryPop(out endowment, out offset, out length, out salt);
+                    if(!hasOperands)
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
@@ -817,84 +800,24 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InitCodeTooLarge);
                     }
 
-                    var (creatorBalance, creatorNonce) = await _storage.GetAsync(
+                    var (creatorBalance, creatorNonce) = await Data.GetOrFetchAsync(
                         endowment.IsZero
                             ? StateRequest.Default<UInt256>()
                             : StateRequest.Balance(callFrame.Call.Address),
                         StateRequest.Nonce(callFrame.Call.Address)
                     );
-                    var createdAddress = Address.DeriveCreate(callFrame.Call.Address, creatorNonce);
+
                     if(!callFrame.Memory.TryAccess(offset, length, out var initCode))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
                     }
 
+                    var createdAddress = opcode == EvmOpcode.Create
+                        ? Address.DeriveCreate(callFrame.Call.Address, creatorNonce)
+                        : Address.DeriveCreate2(callFrame.Call.Address, salt, Keccak256.HashData(initCode.Span));
                     var child = CallFrame.CreateContractCreation(
                         checked(_executionState!.NextFrameId++),
-                        EvmOpcode.Create,
-                        callFrame.Call,
-                        createdAddress,
-                        endowment,
-                        initCode.ReadOnlyMemory
-                    );
-                    var creationResult = await ExecuteContractCreationAsync(
-                        child,
-                        creatorBalance,
-                        creatorNonce
-                    );
-                    callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData = new(creationResult.IsRevert(out var revertData)
-                        ? revertData
-                        : ReadOnlyMemory<byte>.Empty
-                    );
-                    callFrame.Stack.Push(creationResult.IsSuccess
-                        ? createdAddress
-                        : Address.Zero
-                    );
-
-                    break;
-                }
-                case EvmOpcode.Create2:
-                {
-                    if(callFrame.Call.IsStatic)
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.WriteProtection);
-                    }
-
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 endowment,
-                        out UInt256 offset,
-                        out UInt256 length,
-                        out Bytes32 salt
-                    ))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(length > (UInt256) _executionSpec.MaxInitCodeLength)
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.InitCodeTooLarge);
-                    }
-
-                    var (creatorBalance, creatorNonce) = await _storage.GetAsync(
-                        endowment.IsZero
-                            ? StateRequest.Default<UInt256>()
-                            : StateRequest.Balance(callFrame.Call.Address),
-                        StateRequest.Nonce(callFrame.Call.Address)
-                    );
-                    if(!callFrame.Memory.TryAccess(offset, length, out var initCode))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    var createdAddress = Address.DeriveCreate2(
-                        callFrame.Call.Address,
-                        salt,
-                        Keccak256.HashData(initCode.Span)
-                    );
-                    var child = CallFrame.CreateContractCreation(
-                        checked(_executionState!.NextFrameId++),
-                        EvmOpcode.Create2,
+                        opcode,
                         callFrame.Call,
                         createdAddress,
                         endowment,
@@ -1118,7 +1041,7 @@ internal sealed partial class InterpreterRuntime
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    var (balance, beneficiaryBalance) = await _storage.GetAsync(
+                    var (balance, beneficiaryBalance) = await Data.GetOrFetchAsync(
                         StateRequest.Balance(callFrame.Call.Address),
                         StateRequest.Balance(beneficiary)
                     );
@@ -1147,7 +1070,7 @@ internal sealed partial class InterpreterRuntime
 
                     if(_executionState!.Hooks is not null)
                     {
-                        await _executionState.Hooks.OnSelfDestructAsync(callFrame, beneficiary, balance, _storage);
+                        await _executionState.Hooks.OnSelfDestructAsync(callFrame, beneficiary, balance, Data);
                     }
 
                     return ExecutionResult.Success();

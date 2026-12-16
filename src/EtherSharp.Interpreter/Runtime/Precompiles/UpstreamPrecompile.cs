@@ -1,4 +1,3 @@
-using EtherSharp.Interpreter.Forking;
 using EtherSharp.Types;
 
 namespace EtherSharp.Interpreter.Runtime.Precompiles;
@@ -16,16 +15,6 @@ public sealed class UpstreamPrecompile(Address address) : IPrecompile
     public Address Address { get; } = address;
 
     /// <inheritdoc/>
-    public async ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
-    {
-        var result = await host.GetAsync(new HostRequest.PrecompileCall(
-            call.Caller,
-            Address,
-            call.Value,
-            call.Input
-        ));
-        return result.Success
-            ? ExecutionResult.Success(result.Data)
-            : ExecutionResult.PrecompileFailure(PrecompileFailureReason.Unspecified);
-    }
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
+        => data.ExecuteUpstreamPrecompileAsync(Address, call);
 }

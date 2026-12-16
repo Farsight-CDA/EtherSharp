@@ -17,7 +17,7 @@ public sealed class Ripemd160Precompile : IPrecompile
     public Address Address { get; } = Address.FromString("0x0000000000000000000000000000000000000003");
 
     /// <inheritdoc/>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
     {
         if(!call.Gas.TryCharge(GetGasCost(call.Input.Length)))
         {

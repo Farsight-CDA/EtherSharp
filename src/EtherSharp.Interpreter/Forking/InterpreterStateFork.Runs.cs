@@ -119,6 +119,13 @@ public sealed partial class InterpreterStateFork
         }
 
         Dispatch(run, batch);
+
+        // A provider can complete the batch during dispatch without interrupting the lane.
+        if(!completion.Task.IsCompleted)
+        {
+            interpreter.RecordInterruption();
+        }
+
         return new ValueTask(completion.Task);
     }
 

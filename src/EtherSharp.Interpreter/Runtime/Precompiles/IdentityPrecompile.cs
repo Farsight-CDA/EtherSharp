@@ -17,7 +17,7 @@ public sealed class IdentityPrecompile : IPrecompile
     public Address Address { get; } = Address.FromString("0x0000000000000000000000000000000000000004");
 
     /// <inheritdoc/>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
         => ValueTask.FromResult(call.Gas.TryCharge(GetGasCost(call.Input.Length))
             ? ExecutionResult.Success(call.Input.ToArray())
             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas)

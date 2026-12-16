@@ -40,10 +40,6 @@ internal sealed class InterpreterAccountStorage(
         }
     }
 
-    public bool TrySLoad(in Bytes32 key, out Bytes32 value)
-        => _persistentStorage.TryGetValue(in key, out value)
-            || _persistentStorageReplaced.IsSet;
-
     public void SStore(in Bytes32 key, in Bytes32 value)
     {
         long revision = _nextRevision();
@@ -184,7 +180,7 @@ internal sealed class InterpreterAccountStorage(
     public bool TryGetLocalPresence(out bool value)
         => _present.TryGetValue(out value);
 
-    public bool TryGetLocal<TValue>(StateRequest<TValue> request, out TValue value)
+    public bool TryGetLocal<TValue>(in StateRequest<TValue> request, out TValue value)
     {
         switch(request.RequestKind)
         {
@@ -214,17 +210,17 @@ internal sealed class InterpreterAccountStorage(
                 }
 
                 break;
-            case StateRequest<TValue>.Kind.CodeHash:
+            case StateRequest<TValue>.Kind.ExtCodeHash:
                 if(_codeHash.TryGetValue(out var codeHash))
                 {
-                    Bytes32? nullableCodeHash = codeHash;
-                    value = Unsafe.As<Bytes32?, TValue>(ref nullableCodeHash);
+                    value = Unsafe.As<Bytes32, TValue>(ref codeHash);
                     return true;
                 }
 
                 break;
             case StateRequest<TValue>.Kind.Storage:
-                if(TrySLoad(request.Key, out var storage))
+                if(_persistentStorage.TryGetValue(request.Key, out var storage)
+                    || _persistentStorageReplaced.IsSet)
                 {
                     value = Unsafe.As<Bytes32, TValue>(ref storage);
                     return true;

@@ -1,12 +1,9 @@
-using EtherSharp.Interpreter.Runtime;
-using EtherSharp.Interpreter.Runtime.Tracing;
-using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Runtime.InteropServices;
 
 namespace EtherSharp.Interpreter.Runtime.Storage;
 
-internal sealed partial class InterpreterStorage : IInterpreterStorage
+internal sealed class InterpreterStorage
 {
     public readonly record struct Snapshot(
         long Revision,
@@ -19,15 +16,13 @@ internal sealed partial class InterpreterStorage : IInterpreterStorage
         ReadOnlyMemory<byte> Data
     );
 
-    private readonly InterpreterRuntime _host;
     private readonly Dictionary<Address, InterpreterAccountStorage> _accountStorages = [];
     private readonly List<JournalLog> _logs = [];
     private readonly Func<long> _nextRevision;
     private long _revision;
 
-    public InterpreterStorage(InterpreterRuntime host)
+    public InterpreterStorage()
     {
-        _host = host;
         _nextRevision = NextRevision;
     }
 
@@ -95,22 +90,21 @@ internal sealed partial class InterpreterStorage : IInterpreterStorage
         _revision = snapshot.Revision;
     }
 
-    ValueTask<UInt256> IInterpreterStorage.GetBalanceAsync(Address address)
-        => GetAsync(StateRequest.Balance(address));
+    public bool TryGetLocal<T>(in StateRequest<T> request, out T value)
+    {
+        value = default!;
+        return _accountStorages.TryGetValue(request.Address, out var account)
+            && account.TryGetLocal(request, out value);
+    }
 
-    ValueTask<ulong> IInterpreterStorage.GetNonceAsync(Address address)
-        => GetAsync(StateRequest.Nonce(address));
+    public bool TryGetLocalPresence(Address address, out bool present)
+    {
+        present = false;
+        return _accountStorages.TryGetValue(address, out var account)
+            && account.TryGetLocalPresence(out present);
+    }
 
-    async ValueTask<ReadOnlyMemory<byte>> IInterpreterStorage.GetCodeAsync(Address address)
-        => (await GetAsync(StateRequest.Code(address))).ByteCode;
-
-    ValueTask<Bytes32> IInterpreterStorage.GetCodeHashAsync(Address address)
-        => GetExtCodeHashAsync(address);
-
-    ValueTask<Bytes32> IInterpreterStorage.GetStorageAsync(Address address, Bytes32 key)
-        => GetAsync(StateRequest.Storage(address, key));
-
-    Bytes32 IInterpreterStorage.GetTransientStorage(Address address, Bytes32 key)
+    public Bytes32 GetTransientStorage(Address address, Bytes32 key)
         => _accountStorages.TryGetValue(address, out var account)
             ? account.TLoad(in key)
             : Bytes32.Zero;

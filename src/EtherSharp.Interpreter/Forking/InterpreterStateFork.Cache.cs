@@ -9,7 +9,7 @@ namespace EtherSharp.Interpreter.Forking;
 
 public sealed partial class InterpreterStateFork
 {
-    internal bool TryGetCached<TValue>(StateRequest<TValue> request, out TValue value)
+    internal bool TryGetCached<TValue>(in StateRequest<TValue> request, out TValue value)
     {
         lock(_lock)
         {
@@ -25,8 +25,8 @@ public sealed partial class InterpreterStateFork
                 case StateRequest<TValue>.Kind.Code when Cache.Code.TryGetValue(request.Address, out var code):
                     value = Unsafe.As<EvmRuntimeCode, TValue>(ref code);
                     return true;
-                case StateRequest<TValue>.Kind.CodeHash when Cache.CodeHashes.TryGetValue(request.Address, out var codeHash):
-                    value = Unsafe.As<Bytes32?, TValue>(ref codeHash);
+                case StateRequest<TValue>.Kind.ExtCodeHash when Cache.CodeHashes.TryGetValue(request.Address, out var codeHash):
+                    value = Unsafe.As<Bytes32, TValue>(ref codeHash);
                     return true;
                 case StateRequest<TValue>.Kind.Storage when Cache.Storage.TryGetValue((request.Address, request.Key), out var slot):
                     value = Unsafe.As<Bytes32, TValue>(ref slot);
@@ -66,7 +66,7 @@ public sealed partial class InterpreterStateFork
                 case HostRequest.CodeHash codeHash:
                 {
                     var value = Cache.CodeHashes[codeHash.Address];
-                    return Unsafe.As<Bytes32?, TValue>(ref value);
+                    return Unsafe.As<Bytes32, TValue>(ref value);
                 }
                 case HostRequest.Storage storage:
                 {
@@ -129,14 +129,7 @@ public sealed partial class InterpreterStateFork
     {
         lock(_lock)
         {
-            if(Cache.CodeHashes.TryGetValue(address, out var codeHash))
-            {
-                value = codeHash ?? Bytes32.Zero;
-                return true;
-            }
-
-            value = default;
-            return false;
+            return Cache.CodeHashes.TryGetValue(address, out value);
         }
     }
 

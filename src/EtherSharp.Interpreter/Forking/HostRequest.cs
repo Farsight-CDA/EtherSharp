@@ -54,9 +54,9 @@ public abstract record HostRequest
             => Address;
     }
 
-    /// <summary>Requests an account's canonical code hash.</summary>
+    /// <summary>Requests the upstream <c>EXTCODEHASH</c> result, including zero for an empty or nonexistent account.</summary>
     /// <param name="Address">The account address.</param>
-    public sealed record CodeHash(Address Address) : HostRequest<Bytes32?>
+    public sealed record CodeHash(Address Address) : HostRequest<Bytes32>
     {
         /// <inheritdoc/>
         public override Address GetAddress()

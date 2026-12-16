@@ -25,7 +25,7 @@ public sealed class P256VerifyPrecompile : IPrecompile
     public Address Address { get; } = Address.FromString("0x0000000000000000000000000000000000000100");
 
     /// <inheritdoc/>
-    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterHost host, PrecompileCall call)
+    public ValueTask<ExecutionResult> ExecuteAsync(IInterpreterData data, PrecompileCall call)
     {
         if(!call.Gas.TryCharge(GAS_COST))
         {
