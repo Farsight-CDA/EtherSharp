@@ -1,3 +1,5 @@
+using EtherSharp.Crypto;
+using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
 using System.Buffers;
@@ -8,6 +10,9 @@ namespace EtherSharp.Interpreter.Runtime.Memory;
 internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
 {
     private readonly record struct Write(int Offset, int Length, Bytes32? Value);
+
+    // Bound hashing work and temporary stack space even on a mispredicted path.
+    private const int MAX_HASH_BYTES = 4096;
 
     private readonly ReadOnlySpan<byte> _original = original;
     private readonly int _maxSize = maxSize;
@@ -25,8 +30,46 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
             return null;
         }
 
-        int start = (int) known;
         Span<byte> word = stackalloc byte[Bytes32.BYTE_LENGTH];
+        return TryReadChunk((int) known, word)
+            ? Bytes32.FromBytes(word)
+            : null;
+    }
+
+    public Bytes32? Hash(in UInt256? offset, in UInt256? length)
+    {
+        if(length?.IsZero == true)
+        {
+            return Bytes32.EmptyCodeHash;
+        }
+
+        if(offset is not { } start || length is not { } size || !TryAccess(in start, in size))
+        {
+            _size = null;
+            return null;
+        }
+
+        if(size > MAX_HASH_BYTES)
+        {
+            return null;
+        }
+
+        Span<byte> data = stackalloc byte[(int) size];
+        for(int i = 0; i < data.Length; i += Bytes32.BYTE_LENGTH)
+        {
+            var chunk = data.Slice(i, Math.Min(Bytes32.BYTE_LENGTH, data.Length - i));
+            if(!TryReadChunk((int) start + i, chunk))
+            {
+                return null;
+            }
+        }
+
+        return Keccak256.HashData(data);
+    }
+
+    // One bit per byte, so a chunk may contain at most one word.
+    private readonly bool TryReadChunk(int start, scoped Span<byte> word)
+    {
         word.Clear();
         if(start < _original.Length)
         {
@@ -44,7 +87,7 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
                 continue;
             }
 
-            uint mask = (UInt32.MaxValue >> (word.Length - (to - from))) << (from - start);
+            uint mask = (UInt32.MaxValue >> (Bytes32.BYTE_LENGTH - (to - from))) << (from - start);
             if(write.Value is not { } value)
             {
                 unknown |= mask;
@@ -56,7 +99,7 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
             unknown &= ~mask;
         }
 
-        return unknown == 0 ? Bytes32.FromBytes(word) : null;
+        return unknown == 0;
     }
 
     public bool TryStore(in UInt256 offset, in Bytes32? value, bool singleByte)

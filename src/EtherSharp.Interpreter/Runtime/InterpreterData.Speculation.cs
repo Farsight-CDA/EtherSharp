@@ -174,6 +174,16 @@ internal sealed partial class InterpreterData
                         ? stack.TryPush(EvmWordOperations.Unary(opcode, in knownWord))
                         : stack.TryPushUnknown();
                     break;
+                case EvmOpcode.Keccak256:
+                {
+                    if(!stack.TryPop(out UInt256? memoryOffset, out UInt256? length))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    _ = stack.TryPush(memory.Hash(in memoryOffset, in length));
+                    break;
+                }
                 case EvmOpcode.Address or EvmOpcode.Origin or EvmOpcode.Caller or EvmOpcode.Coinbase:
                     if(!stack.TryPush(runtime.ReadEnvironmentAddress(opcode, frame)))
                     {
