@@ -10,6 +10,7 @@ namespace EtherSharp.Interpreter.Runtime.Memory;
 internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
 {
     private readonly record struct Write(int Offset, int Length, Bytes32? Value);
+    public readonly record struct Checkpoint(int Count, int? Size);
 
     // Bound hashing work and temporary stack space even on a mispredicted path.
     private const int MAX_HASH_BYTES = 4096;
@@ -21,6 +22,12 @@ internal ref struct SpeculativeMemory(ReadOnlySpan<byte> original, int maxSize)
     private int? _size = original.Length;
 
     public readonly UInt256? Size => _size is { } size ? (UInt256) size : null;
+
+    public readonly Checkpoint CreateCheckpoint()
+        => new Checkpoint(_count, _size);
+
+    public void Restore(Checkpoint checkpoint)
+        => (_count, _size) = (checkpoint.Count, checkpoint.Size);
 
     public Bytes32? Load(in UInt256? offset)
     {

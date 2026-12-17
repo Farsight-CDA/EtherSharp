@@ -7,9 +7,16 @@ namespace EtherSharp.Interpreter.Runtime.Storage;
 internal ref struct SpeculativeStorage
 {
     private readonly record struct Write(Bytes32 Key, Bytes32? Value);
+    public readonly record struct Checkpoint(int Count);
 
     private Write[]? _writes;
     private int _count;
+
+    public readonly Checkpoint CreateCheckpoint()
+        => new Checkpoint(_count);
+
+    public void Restore(Checkpoint checkpoint)
+        => _count = checkpoint.Count;
 
     public readonly bool TryLoad(in Bytes32 key, out Bytes32? value)
     {

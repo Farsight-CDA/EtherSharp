@@ -8,6 +8,33 @@ namespace EtherSharp.Interpreter.Runtime.Stack;
 // A null word is an unknown value, distinct from an empty stack.
 internal ref struct SpeculativeStack
 {
+    public readonly ref struct Checkpoint
+    {
+        private readonly UInt256?[]? _buffer;
+
+        public int PrefixLength { get; }
+        public ReadOnlySpan<UInt256?> Suffix { get; }
+
+        public Checkpoint(int prefixLength, scoped ReadOnlySpan<UInt256?> suffix)
+        {
+            PrefixLength = prefixLength;
+            if(!suffix.IsEmpty)
+            {
+                _buffer = ArrayPool<UInt256?>.Shared.Rent(suffix.Length);
+                suffix.CopyTo(_buffer);
+                Suffix = _buffer.AsSpan(0, suffix.Length);
+            }
+        }
+
+        public void Dispose()
+        {
+            if(_buffer is not null)
+            {
+                ArrayPool<UInt256?>.Shared.Return(_buffer);
+            }
+        }
+    }
+
     private readonly ReadOnlySpan<UInt256> _original;
     private readonly UInt256?[] _overlay;
     private int _prefixLength;
@@ -21,6 +48,16 @@ internal ref struct SpeculativeStack
         _overlay = ArrayPool<UInt256?>.Shared.Rent(EvmConstants.MAX_STACK_DEPTH);
         _prefixLength = _original.Length;
         _count = _prefixLength;
+    }
+
+    public readonly Checkpoint CreateCheckpoint()
+        => new Checkpoint(_prefixLength, _overlay.AsSpan(_prefixLength, _count - _prefixLength));
+
+    public void Restore(scoped in Checkpoint checkpoint)
+    {
+        _prefixLength = checkpoint.PrefixLength;
+        _count = _prefixLength + checkpoint.Suffix.Length;
+        checkpoint.Suffix.CopyTo(_overlay.AsSpan(_prefixLength));
     }
 
     public bool TryPush<T>(in T value)
