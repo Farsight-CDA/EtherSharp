@@ -309,6 +309,12 @@ public partial interface IQuery
         => GetCompatibilityQueryOperation.Instance;
 
     /// <summary>
+    /// Measures storage gas costs in an isolated call. Requires RPC state overrides.
+    /// </summary>
+    public static IQuery<GasSchedule> GetGasSchedule()
+        => GetGasScheduleQuery.Instance;
+
+    /// <summary>
     /// Creates a query that returns the remaining gas inside the query execution context.
     /// </summary>
     public static IQuery<UInt256> GetRemainingGas()
