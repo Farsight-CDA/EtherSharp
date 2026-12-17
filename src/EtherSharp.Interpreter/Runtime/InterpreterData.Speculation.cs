@@ -1,5 +1,7 @@
 using EtherSharp.Contract;
 using EtherSharp.Interpreter.Forking;
+using EtherSharp.Interpreter.Runtime.Memory;
+using EtherSharp.Interpreter.Runtime.Stack;
 using EtherSharp.Interpreter.Runtime.Storage;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
@@ -10,6 +12,8 @@ namespace EtherSharp.Interpreter.Runtime;
 
 internal sealed partial class InterpreterData
 {
+    private const int MAX_BRANCH_DEPTH = 16;
+
     private enum SpeculationExitReason
     {
         Opcode,
@@ -95,13 +99,42 @@ internal sealed partial class InterpreterData
             return FinishSpeculation(count, SpeculationExitReason.MaxRequests);
         }
 
-        using var stack = frame.Stack.CreateOverlay(stackDepth);
-        using var memory = frame.Memory.CreateOverlay();
-        using var storageWrites = new SpeculativeStorage();
-        var options = runtime.Fork.SpeculativePrefetch;
-        // Step zero replays the interrupted opcode before spending the lookahead budget.
-        for(long step = 0; step <= options.MaxInstructions && count < requests.Length; step++)
+        var stack = frame.Stack.CreateOverlay(stackDepth);
+        var memory = frame.Memory.CreateOverlay();
+        var storageWrites = new SpeculativeStorage();
+        // Only the root gets an extra step to replay the interrupted opcode.
+        long remaining = (long) runtime.Fork.SpeculativePrefetch.MaxInstructions + 1;
+        try
         {
+            return Explore(
+                frame, programCounter, required, requests, count,
+                ref stack, ref memory, ref storageWrites, ref remaining, 0
+            );
+        }
+        finally
+        {
+            storageWrites.Dispose();
+            memory.Dispose();
+            stack.Dispose();
+        }
+    }
+
+    private int Explore(
+        BytecodeFrame frame,
+        int programCounter,
+        ReadOnlySpan<HostRequest?> required,
+        Span<HostRequest> requests,
+        int count,
+        ref SpeculativeStack stack,
+        ref SpeculativeMemory memory,
+        ref SpeculativeStorage storageWrites,
+        ref long remaining,
+        int depth
+    )
+    {
+        while(remaining > 0 && count < requests.Length)
+        {
+            remaining--;
             var opcode = (EvmOpcode) frame.CodeData[programCounter];
             switch(opcode)
             {
@@ -350,18 +383,33 @@ internal sealed partial class InterpreterData
                     storageWrites.Store(in known, in value);
                     break;
                 }
-                case EvmOpcode.Jump or EvmOpcode.JumpI:
+                case EvmOpcode.Jump:
                 {
-                    UInt256? condition = null;
-                    bool hasOperands = opcode == EvmOpcode.Jump
-                        ? stack.TryPop(out UInt256? target)
-                        : stack.TryPop(out target, out condition);
-                    if(!hasOperands)
+                    if(!stack.TryPop(out UInt256? target))
                     {
                         return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
                     }
 
-                    // Predict the jump as taken unless the condition is known to be zero.
+                    if(target is not { } destination)
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.UnknownJumpTarget, opcode);
+                    }
+
+                    if(!frame.Code.IsValidJumpDestination(in destination))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.InvalidJumpTarget, opcode);
+                    }
+
+                    programCounter = (int) destination;
+                    continue;
+                }
+                case EvmOpcode.JumpI:
+                {
+                    if(!stack.TryPop(out UInt256? target, out UInt256? condition))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
                     if(condition?.IsZero == true)
                     {
                         break;
@@ -377,8 +425,31 @@ internal sealed partial class InterpreterData
                         return FinishSpeculation(count, SpeculationExitReason.InvalidJumpTarget, opcode);
                     }
 
-                    programCounter = (int) destination;
-                    continue;
+                    if(condition is not null || depth >= MAX_BRANCH_DEPTH || remaining < 2)
+                    {
+                        programCounter = (int) destination;
+                        continue;
+                    }
+
+                    using var stackCheckpoint = stack.CreateCheckpoint();
+                    var memoryCheckpoint = memory.CreateCheckpoint();
+                    var storageCheckpoint = storageWrites.CreateCheckpoint();
+
+                    // Explore taken first. Only the overlays roll back for fall-through.
+                    count = Explore(
+                        frame, (int) destination, required, requests, count,
+                        ref stack, ref memory, ref storageWrites, ref remaining, depth + 1
+                    );
+
+                    if(remaining == 0 || count == requests.Length)
+                    {
+                        return count;
+                    }
+
+                    stack.Restore(in stackCheckpoint);
+                    memory.Restore(memoryCheckpoint);
+                    storageWrites.Restore(storageCheckpoint);
+                    break;
                 }
                 case EvmOpcode.JumpDest:
                     break;
@@ -411,7 +482,7 @@ internal sealed partial class InterpreterData
 
         return FinishSpeculation(
             count,
-            count == options.MaxRequests
+            count == runtime.Fork.SpeculativePrefetch.MaxRequests
                 ? SpeculationExitReason.MaxRequests
                 : SpeculationExitReason.MaxInstructions
         );
