@@ -141,6 +141,18 @@ public interface IPendingTx<TTxParams, TTxGasParams> : IPendingTx
     );
 
     /// <summary>
+    /// Estimates current fees and signs a replacement only if the estimate exceeds the latest fees.
+    /// Keeps the gas limit and applies at least the default replacement bump. Does not persist or broadcast.
+    /// </summary>
+    /// <param name="maxFeePerGasCap">Inclusive upper bound on the replacement fee per gas.</param>
+    /// <param name="cancellationToken">Token used to cancel estimation or signing.</param>
+    /// <returns>False if the current fees suffice or the replacement would exceed the cap; otherwise true.</returns>
+    public Task<bool> TryRepriceFromEstimateAsync(
+        UInt256 maxFeePerGasCap,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Signs a replacement at the same nonce using the latest fees scaled by 1105/1000 (a 10.5% bump),
     /// with a minimum increase of 1 wei per gas. Does not persist or broadcast.
     /// Does not check whether the nonce is still open: if it was already consumed, <see cref="IPendingTx.PublishAsync"/>

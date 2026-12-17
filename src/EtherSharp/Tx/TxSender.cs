@@ -21,7 +21,7 @@ namespace EtherSharp.Tx;
 /// </summary>
 internal sealed class TxSender : IAsyncDisposable
 {
-    private readonly ulong _chainId;
+    private readonly IEtherClient _client;
     private readonly IEtherSigner _signer;
     private readonly INonceAllocator _nonceAllocator;
     private readonly ITxPublisher _txPublisher;
@@ -42,7 +42,7 @@ internal sealed class TxSender : IAsyncDisposable
     public CancellationToken DisposalToken { get; }
 
     public TxSender(
-        ulong chainId,
+        IEtherClient client,
         IEtherSigner signer,
         INonceAllocator nonceAllocator,
         ITxPublisher txPublisher,
@@ -53,7 +53,7 @@ internal sealed class TxSender : IAsyncDisposable
         IServiceProvider provider
     )
     {
-        _chainId = chainId;
+        _client = client;
         _signer = signer;
         _nonceAllocator = nonceAllocator;
         _txPublisher = txPublisher;
@@ -68,6 +68,16 @@ internal sealed class TxSender : IAsyncDisposable
 
     public void ThrowIfDisposed()
         => ObjectDisposedException.ThrowIf(_isDisposed, typeof(IEtherTxClient));
+
+    public Task<TTxGasParams> EstimateGasParamsAsync<TTxParams, TTxGasParams>(
+        TxSubmission<TTxParams, TTxGasParams> submission,
+        CancellationToken cancellationToken
+    )
+        where TTxParams : class, ITxParams<TTxParams>
+        where TTxGasParams : class, ITxGasParams<TTxGasParams>
+        => _client.EstimateTxGasParamsAsync<TTxParams, TTxGasParams>(
+            submission.Call, submission.Params, Address, cancellationToken: cancellationToken
+        );
 
     public async Task<PendingTx<TTransaction, TTxParams, TTxGasParams>> PrepareAsync<TTransaction, TTxParams, TTxGasParams>(
         Guid? replacedTxId, ITxInput call, TTxParams txParams, TTxGasParams txGasParams,
@@ -89,10 +99,10 @@ internal sealed class TxSender : IAsyncDisposable
 
             try
             {
-                var transaction = TTransaction.Create(_chainId, nonce, call, txParams, txGasParams);
+                var transaction = TTransaction.Create(_client.ChainId, nonce, call, txParams, txGasParams);
                 var signedTransaction = await _signer.SignTransactionAsync(transaction, linkedCts.Token);
                 var submission = new TxSubmission<TTxParams, TTxGasParams>(
-                    _chainId,
+                    _client.ChainId,
                     nonce,
                     0,
                     signedTransaction.Hash,
@@ -150,7 +160,7 @@ internal sealed class TxSender : IAsyncDisposable
         }
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(DisposalToken, cancellationToken);
-        var senderKey = new TxSenderKey(_chainId, Address);
+        var senderKey = new TxSenderKey(_client.ChainId, Address);
         var stored = await _resiliencyLayer.FetchTxSubmissionsAsync(senderKey, id, linkedCts.Token);
         linkedCts.Token.ThrowIfCancellationRequested();
 
@@ -256,7 +266,7 @@ internal sealed class TxSender : IAsyncDisposable
                 try
                 {
                     await resiliencyLayer.DeleteTxSubmissionsAsync(
-                        new TxSenderKey(_chainId, Address),
+                        new TxSenderKey(_client.ChainId, Address),
                         id,
                         CancellationToken.None
                     );

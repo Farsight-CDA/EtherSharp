@@ -42,6 +42,20 @@ public sealed record EIP1559GasParams(
     }
 
     /// <inheritdoc/>
+    public EIP1559GasParams? GetReplacementFromEstimate(EIP1559GasParams estimate, UInt256 maxFeePerGasCap)
+    {
+        if(MaxFeePerGas >= estimate.MaxFeePerGas && MaxPriorityFeePerGas >= estimate.MaxPriorityFeePerGas)
+        {
+            return null;
+        }
+
+        var minimum = IncrementByFactor(1105, 1000, 1);
+        var fee = UInt256.Max(minimum.MaxFeePerGas, estimate.MaxFeePerGas);
+        var tip = UInt256.Max(minimum.MaxPriorityFeePerGas, estimate.MaxPriorityFeePerGas);
+        return fee <= maxFeePerGasCap ? new EIP1559GasParams(GasLimit, fee, tip) : null;
+    }
+
+    /// <inheritdoc/>
     public EIP1559GasParams IncrementByFactor(UInt256 multiplier, UInt256 divider, UInt256 minimumIncrement)
     {
         if(multiplier < divider)

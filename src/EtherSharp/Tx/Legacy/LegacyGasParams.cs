@@ -35,6 +35,18 @@ public sealed record LegacyGasParams(
         );
 
     /// <inheritdoc/>
+    public LegacyGasParams? GetReplacementFromEstimate(LegacyGasParams estimate, UInt256 maxFeePerGasCap)
+    {
+        if(GasPrice >= estimate.GasPrice)
+        {
+            return null;
+        }
+
+        var price = UInt256.Max(IncrementByFactor(1105, 1000, 1).GasPrice, estimate.GasPrice);
+        return price <= maxFeePerGasCap ? new LegacyGasParams(GasLimit, price) : null;
+    }
+
+    /// <inheritdoc/>
     public LegacyGasParams IncrementByFactor(UInt256 multiplier, UInt256 divider, UInt256 minimumIncrement)
     {
         if(multiplier < divider)

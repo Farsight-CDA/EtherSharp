@@ -26,6 +26,14 @@ public interface ITxGasParams<TSelf> : ITxGasParams
     public TSelf IncrementByFactor(UInt256 multiplier, UInt256 divider, UInt256 minimumIncrement);
 
     /// <summary>
+    /// Calculates replacement fees covering both the current estimate and the minimum fee bump.
+    /// </summary>
+    /// <param name="estimate">Current network fee estimate. The original gas limit is preserved.</param>
+    /// <param name="maxFeePerGasCap">Inclusive upper bound on the replacement fee per gas.</param>
+    /// <returns>Replacement gas parameters, or <see langword="null"/> if the current fees suffice or the replacement would exceed the cap.</returns>
+    public TSelf? GetReplacementFromEstimate(TSelf estimate, UInt256 maxFeePerGasCap);
+
+    /// <summary>
     /// Encodes this instance to bytes.
     /// </summary>
     /// <returns>Encoded gas-parameter payload.</returns>

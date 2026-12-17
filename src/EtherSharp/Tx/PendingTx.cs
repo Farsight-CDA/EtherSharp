@@ -96,13 +96,28 @@ internal sealed class PendingTx<TTransaction, TTxParams, TTxGasParams> : IPendin
         }
     }
 
-    public async Task<TxSubmission<TTxParams, TTxGasParams>> RepriceAsync(
+    public Task<TxSubmission<TTxParams, TTxGasParams>> RepriceAsync(
         TTxGasParams gasParams,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(gasParams);
-        return await RepriceAsync(_ => gasParams, cancellationToken);
+        return TryRepriceAsync(_ => gasParams, cancellationToken)!;
+    }
+
+    public async Task<bool> TryRepriceFromEstimateAsync(
+        UInt256 maxFeePerGasCap,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        _sender.ThrowIfDisposed();
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            _disposalCts.Token, _sender.DisposalToken, cancellationToken
+        );
+
+        var estimate = await _sender.EstimateGasParamsAsync(LatestSubmission, linkedCts.Token);
+        return await TryRepriceAsync(current => current.GetReplacementFromEstimate(estimate, maxFeePerGasCap), cancellationToken) is not null;
     }
 
     public Task<TxSubmission<TTxParams, TTxGasParams>> BumpFeesAsync(
@@ -112,11 +127,11 @@ internal sealed class PendingTx<TTransaction, TTxParams, TTxGasParams> : IPendin
     {
         ArgumentOutOfRangeException.ThrowIfEqual(divider, UInt256.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(multiplier, divider);
-        return RepriceAsync(latest => latest.IncrementByFactor(multiplier, divider, minimumIncrement), cancellationToken);
+        return TryRepriceAsync(latest => latest.IncrementByFactor(multiplier, divider, minimumIncrement), cancellationToken)!;
     }
 
-    private async Task<TxSubmission<TTxParams, TTxGasParams>> RepriceAsync(
-        Func<TTxGasParams, TTxGasParams> getGasParams, CancellationToken cancellationToken
+    private async Task<TxSubmission<TTxParams, TTxGasParams>?> TryRepriceAsync(
+        Func<TTxGasParams, TTxGasParams?> getGasParams, CancellationToken cancellationToken
     )
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -132,7 +147,11 @@ internal sealed class PendingTx<TTransaction, TTxParams, TTxGasParams> : IPendin
 
             var submissions = _txSubmissions;
             var latest = submissions[0];
-            var gasParams = getGasParams(latest.GasParams);
+            if(getGasParams(latest.GasParams) is not { } gasParams)
+            {
+                return null;
+            }
+
             var transaction = TTransaction.Create(
                 latest.ChainId,
                 latest.Nonce,

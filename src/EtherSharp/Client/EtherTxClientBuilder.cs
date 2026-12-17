@@ -184,7 +184,7 @@ public sealed class EtherTxClientBuilder
                 : new BasicTxPublisher(ethRpcModule);
 
             sender = new TxSender(
-                _baseClient.ChainId,
+                _baseClient,
                 _signer,
                 nonceAllocator,
                 txPublisher,
