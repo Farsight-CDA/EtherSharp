@@ -97,7 +97,7 @@ internal sealed partial class InterpreterData
 
         using var stack = frame.Stack.CreateOverlay(stackDepth);
         using var memory = frame.Memory.CreateOverlay();
-        Dictionary<Bytes32, Bytes32?>? storageWrites = null;
+        using var storageWrites = new SpeculativeStorage();
         var options = runtime.Fork.SpeculativePrefetch;
         // Step zero replays the interrupted opcode before spending the lookahead budget.
         for(long step = 0; step <= options.MaxInstructions && count < requests.Length; step++)
@@ -310,7 +310,7 @@ internal sealed partial class InterpreterData
                     }
 
                     Bytes32? value = null;
-                    if(slot is { } known && storageWrites?.TryGetValue(known, out value) != true)
+                    if(slot is { } known && !storageWrites.TryLoad(in known, out value))
                     {
                         var read = StateRequest.Storage(frame.Call.Address, known);
                         if(TryGetCurrent(read, out var stored))
@@ -347,8 +347,7 @@ internal sealed partial class InterpreterData
                         return FinishSpeculation(count, SpeculationExitReason.UnknownStorageKey, opcode);
                     }
 
-                    storageWrites ??= [];
-                    storageWrites[known] = value;
+                    storageWrites.Store(in known, in value);
                     break;
                 }
                 case EvmOpcode.Jump or EvmOpcode.JumpI:
