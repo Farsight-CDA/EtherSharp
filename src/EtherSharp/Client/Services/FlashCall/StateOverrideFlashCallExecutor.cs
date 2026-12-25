@@ -27,7 +27,7 @@ internal sealed class StateOverrideFlashCallExecutor(
             ? []
             : new Dictionary<Address, AccountOverride>(options.StateOverrides);
 
-        var flashCodeOverride = new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtimeCode.ByteCode);
+        var flashCodeOverride = new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtimeCode);
         ref var existingOverride = ref CollectionsMarshal.GetValueRefOrAddDefault(
             stateOverrides, address, out bool exists
         );

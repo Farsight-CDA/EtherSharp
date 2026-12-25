@@ -1,3 +1,4 @@
+using EtherSharp.Contract;
 using EtherSharp.Numerics;
 
 namespace EtherSharp.Types;
@@ -20,7 +21,7 @@ public sealed record AccountOverride
     /// <summary>
     /// Gets the account code override.
     /// </summary>
-    public ReadOnlyMemory<byte>? Code { get; }
+    public EvmRuntimeCode? Code { get; }
 
     /// <summary>
     /// Gets the replacement storage view.
@@ -39,7 +40,7 @@ public sealed record AccountOverride
     public AccountOverride(
         UInt256? balance = null,
         ulong? nonce = null,
-        ReadOnlyMemory<byte>? code = null,
+        EvmRuntimeCode? code = null,
         IReadOnlyDictionary<Bytes32, Bytes32>? state = null,
         IReadOnlyDictionary<Bytes32, Bytes32>? stateDiff = null)
     {
@@ -73,7 +74,7 @@ public sealed record AccountOverride
         hashCode.Add(Code is not null);
         if(Code is { } code)
         {
-            foreach(byte value in code.Span)
+            foreach(byte value in code.ByteCode.Span)
             {
                 hashCode.Add(value);
             }
@@ -86,10 +87,10 @@ public sealed record AccountOverride
         return hashCode.ToHashCode();
     }
 
-    private static bool CodeEquals(ReadOnlyMemory<byte>? left, ReadOnlyMemory<byte>? right)
+    private static bool CodeEquals(EvmRuntimeCode? left, EvmRuntimeCode? right)
         => left is null
             ? right is null
-            : right is { } rightCode && left.Value.Span.SequenceEqual(rightCode.Span);
+            : right is not null && left.ByteCode.Span.SequenceEqual(right.ByteCode.Span);
 
     private static bool StateEquals(
         IReadOnlyDictionary<Bytes32, Bytes32>? left,

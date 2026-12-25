@@ -75,7 +75,7 @@ public partial interface IQuery
 
         var runtime = plan.CreateRuntime(usesStateOverrides: true);
         var target = FlashCallEncoding.GetStateOverrideAddress(FlashCallEncoding.GetInitCodeHash(runtime));
-        plan.AddStateOverride(target, new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime.ByteCode));
+        plan.AddStateOverride(target, new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime));
 
         var encodingContext = new QueryEncodingContext(usesStateOverrides: true);
         byte[] payload = new byte[IQuerier.Functions.Query.GetPayloadLength(plan.Queries, plan.FlashCodes, encodingContext)];
