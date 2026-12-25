@@ -17,7 +17,6 @@ internal sealed class InterpreterAccountStorage(
     private readonly JournaledValue<UInt256> _balance = new();
     private readonly JournaledValue<ulong> _nonce = new();
     private readonly JournaledValue<EvmRuntimeCode> _code = new();
-    private readonly JournaledValue<Bytes32> _codeHash = new();
     private readonly JournaledValue<bool> _present = new();
     private readonly JournaledFlag _persistentStorageReplaced = new();
     private readonly JournaledFlag _createdInTransaction = new();
@@ -32,7 +31,6 @@ internal sealed class InterpreterAccountStorage(
         _balance.CopyTo(target._balance);
         _nonce.CopyTo(target._nonce);
         _code.CopyTo(target._code);
-        _codeHash.CopyTo(target._codeHash);
         _present.CopyTo(target._present);
         if(_persistentStorageReplaced.IsSet)
         {
@@ -72,10 +70,8 @@ internal sealed class InterpreterAccountStorage(
     public void SetCode(in EvmRuntimeCode value)
     {
         long revision = _nextRevision();
-        var codeHash = Keccak256.HashData(value.ByteCode.Span);
         EnsurePresent(revision);
         _code.Set(revision, in value);
-        _codeHash.Set(revision, in codeHash);
     }
 
     public void InitializeCreatedContract()
@@ -84,7 +80,6 @@ internal sealed class InterpreterAccountStorage(
         EnsurePresent(revision);
         _nonce.Set(revision, 1);
         _code.Set(revision, EvmRuntimeCode.Empty);
-        _codeHash.Set(revision, Bytes32.EmptyCodeHash);
         _persistentStorage.Clear(revision);
         _persistentStorageReplaced.Set(revision);
         _createdInTransaction.Set(revision);
@@ -115,7 +110,7 @@ internal sealed class InterpreterAccountStorage(
 
         if(accountOverride.Code is { } code)
         {
-            SetCode(new EvmRuntimeCode(code));
+            SetCode(in code);
         }
 
         if(accountOverride.State is { } state)
@@ -147,7 +142,6 @@ internal sealed class InterpreterAccountStorage(
             _balance.Set(revision, UInt256.Zero);
             _nonce.Set(revision, 0);
             _code.Set(revision, EvmRuntimeCode.Empty);
-            _codeHash.Set(revision, Bytes32.EmptyCodeHash);
             _present.Set(revision, false);
         }
 
@@ -156,7 +150,6 @@ internal sealed class InterpreterAccountStorage(
         _balance.Commit();
         _nonce.Commit();
         _code.Commit();
-        _codeHash.Commit();
         _present.Commit();
         _persistentStorageReplaced.Commit();
         _createdInTransaction.Clear();
@@ -170,7 +163,6 @@ internal sealed class InterpreterAccountStorage(
         _balance.Reset(revision);
         _nonce.Reset(revision);
         _code.Reset(revision);
-        _codeHash.Reset(revision);
         _present.Reset(revision);
         _persistentStorageReplaced.Reset(revision);
         _createdInTransaction.Reset(revision);
@@ -211,8 +203,9 @@ internal sealed class InterpreterAccountStorage(
 
                 break;
             case StateRequest<TValue>.Kind.ExtCodeHash:
-                if(_codeHash.TryGetValue(out var codeHash))
+                if(_code.TryGetValue(out var localCode))
                 {
+                    var codeHash = Keccak256.HashData(localCode.ByteCode.Span);
                     value = Unsafe.As<Bytes32, TValue>(ref codeHash);
                     return true;
                 }

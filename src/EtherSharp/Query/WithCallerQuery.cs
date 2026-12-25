@@ -35,12 +35,12 @@ internal sealed class WithCallerQuery<T> : IQueryOperation, IQuery<T>
         {
             var originalCodeAddress = GetTransientAddress(originalByteCode.ByteCode.Span);
             var delegateCode = IQuerierDelegate.Code.CreatePreserving(in originalCodeAddress);
-            _callerOverride = new AccountOverride(code: delegateCode.ByteCode);
-            _originalCodeOverride = (originalCodeAddress, new AccountOverride(code: originalByteCode.ByteCode));
+            _callerOverride = new AccountOverride(code: delegateCode);
+            _originalCodeOverride = (originalCodeAddress, new AccountOverride(code: originalByteCode));
         }
         else
         {
-            _callerOverride = new AccountOverride(code: IQuerierDelegate.Code.Runtime.ByteCode);
+            _callerOverride = new AccountOverride(code: IQuerierDelegate.Code.Runtime);
         }
     }
 

@@ -16,7 +16,7 @@ internal sealed class StorageBatchQuery(List<StorageBatchQuery.Read> reads, byte
     private const QueryOperationId READ_STORAGE_BATCH = (QueryOperationId) 33;
     private const int HEADER_LENGTH = 2 + sizeof(int);
     private const int READ_LENGTH = Address.BYTES_LENGTH + 1 + Bytes32.BYTE_LENGTH;
-    private static readonly AccountOverride _delegate = new AccountOverride(code: IQuerierDelegate.Code.Runtime.ByteCode);
+    private static readonly AccountOverride _delegate = new AccountOverride(code: IQuerierDelegate.Code.Runtime);
 
     private readonly List<Read> _reads = reads;
     private readonly byte _distance = distance;

@@ -90,7 +90,7 @@ internal sealed class QueryPlan(
             {
                 AddStateOverride(
                     address,
-                    new AccountOverride(balance: UInt256.Zero, nonce: 1, code: flashCode.ByteCode)
+                    new AccountOverride(balance: UInt256.Zero, nonce: 1, code: flashCode)
                 );
             }
         }
@@ -100,7 +100,7 @@ internal sealed class QueryPlan(
         {
             AddStateOverride(
                 IQuerier.StateOverride.Address,
-                new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime.ByteCode)
+                new AccountOverride(balance: UInt256.Zero, nonce: 1, code: runtime)
             );
         }
 
