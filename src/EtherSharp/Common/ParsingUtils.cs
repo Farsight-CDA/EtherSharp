@@ -43,6 +43,8 @@ public static class ParsingUtils
         FixedBytesJsonConverters.Register(options.Converters);
         options.Converters.Add(HexStringByteArrayConverter.Instance);
         options.Converters.Add(HexStringReadOnlyMemoryByteConverter.Instance);
+        options.Converters.Add(EvmRuntimeCodeConverter.Instance);
+        options.Converters.Add(EvmInitCodeConverter.Instance);
         options.Converters.Add(IntHexConverter.Instance);
         options.Converters.Add(UIntHexConverter.Instance);
         options.Converters.Add(LongHexConverter.Instance);
