@@ -1,4 +1,5 @@
 using EtherSharp.Numerics;
+using System.Text.Json.Serialization;
 
 namespace EtherSharp.Types;
 
@@ -20,9 +21,12 @@ namespace EtherSharp.Types;
 /// <param name="TransactionIndex">Position of the transaction within its block.</param>
 /// <param name="Type">Transaction envelope type, when returned by the node.</param>
 /// <param name="L1Fee">Layer-1 data fee reported by OP Stack compatible chains.</param>
-/// <param name="L1FeeScalar">Chain-specific scaling factor used in L1 fee calculation.</param>
+/// <param name="L1FeeScalar">Decimal multiplier used for OP Stack L1 fees before Ecotone.</param>
 /// <param name="L1GasPrice">Layer-1 gas price used for L1 data fee accounting.</param>
 /// <param name="L1GasUsed">Layer-1 gas units attributed to this transaction.</param>
+/// <param name="L1BlobBaseFee">Layer-1 blob base fee reported by OP Stack chains starting with Ecotone.</param>
+/// <param name="L1BaseFeeScalar">Integer weight applied to the L1 base fee starting with Ecotone.</param>
+/// <param name="L1BlobBaseFeeScalar">Integer weight applied to the L1 blob base fee starting with Ecotone.</param>
 public sealed record TxReceipt(
     Bytes32 BlockHash,
     ulong BlockNumber,
@@ -39,9 +43,12 @@ public sealed record TxReceipt(
     uint? TransactionIndex,
     TxType? Type,
     UInt256? L1Fee,
-    UInt256? L1FeeScalar,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? L1FeeScalar,
     UInt256? L1GasPrice,
-    ulong? L1GasUsed
+    ulong? L1GasUsed,
+    UInt256? L1BlobBaseFee = null,
+    ulong? L1BaseFeeScalar = null,
+    ulong? L1BlobBaseFeeScalar = null
 )
 {
     /// <summary>
