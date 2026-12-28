@@ -390,9 +390,9 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                         .AddArgument("System.Threading.CancellationToken", "cancellationToken", true, "default")
                         .AddStatement(
                             $"""
-                            return _client.CallAsync(
+                            return this._client.CallAsync(
                                 {contractName}.Functions.{functionTypeName}.Create(
-                                Address{(inputNameList.Count > 0 ? "," : "")}
+                                this.Address{(inputNameList.Count > 0 ? "," : "")}
                                  {String.Join(",", inputNameList)}),
                                   {callOptionsArgumentName},
                                   {requestOptionsArgumentName},
@@ -412,7 +412,7 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                         .AddStatement(
                             $"""
                             return {contractName}.Functions.{functionTypeName}.Create(
-                                Address{(inputNameList.Count > 0 ? "," : "")}
+                                this.Address{(inputNameList.Count > 0 ? "," : "")}
                                 {String.Join(",", inputNameList)}{(isPayable ? ',' : "")}
                                 {(isPayable ? "ethValue" : "")}
                             )

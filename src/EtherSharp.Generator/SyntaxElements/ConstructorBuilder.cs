@@ -49,12 +49,12 @@ public sealed class ConstructorBuilder(string className) : ISyntaxBuilder
         {
             if(field.Name.StartsWith("_", StringComparison.Ordinal))
             {
-                _ = assignmentSb.AppendLine($"{field.Name} = {field.Name.Substring(1)};");
+                _ = assignmentSb.AppendLine($"this.{field.Name} = {field.Name.Substring(1)};");
                 _ = argumentBuilder.AddArgument(field.Type, field.Name.Substring(1));
             }
             else
             {
-                _ = assignmentSb.AppendLine($"{field.Name} = _{field.Name};");
+                _ = assignmentSb.AppendLine($"this.{field.Name} = _{field.Name};");
                 _ = argumentBuilder.AddArgument(field.Type, $"_{field.Name}");
             }
         }
@@ -63,12 +63,12 @@ public sealed class ConstructorBuilder(string className) : ISyntaxBuilder
         {
             if(property.Name.StartsWith("_", StringComparison.Ordinal))
             {
-                _ = assignmentSb.AppendLine($"{property.Name} = {property.Name.Substring(1)};");
+                _ = assignmentSb.AppendLine($"this.{property.Name} = {property.Name.Substring(1)};");
                 _ = argumentBuilder.AddArgument(property.Type, property.Name.Substring(1));
             }
             else
             {
-                _ = assignmentSb.AppendLine($"{property.Name} = _{property.Name};");
+                _ = assignmentSb.AppendLine($"this.{property.Name} = _{property.Name};");
                 _ = argumentBuilder.AddArgument(property.Type, $"_{property.Name}");
             }
         }
