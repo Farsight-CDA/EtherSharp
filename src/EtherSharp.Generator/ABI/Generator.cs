@@ -6,7 +6,6 @@ using EtherSharp.Generator.Util;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Buffers.Binary;
-using System.Collections.Immutable;
 using System.Text.Json;
 
 namespace EtherSharp.Generator.ABI;
@@ -38,14 +37,15 @@ public sealed class Generator : IIncrementalGenerator
             .Collect()
             .Select(static (files, _) =>
             {
-                var builder = ImmutableDictionary.CreateBuilder<string, ImmutableArray<string?>>(StringComparer.OrdinalIgnoreCase);
-
-                foreach(var group in files.GroupBy(file => file.FileName, StringComparer.OrdinalIgnoreCase))
+                var matches = new Dictionary<string, AdditionalFileMatch>(files.Length, StringComparer.OrdinalIgnoreCase);
+                foreach(var (name, content) in files)
                 {
-                    builder[group.Key] = [.. group.Select(file => file.Content)];
+                    matches[name] = matches.TryGetValue(name, out var previous)
+                        ? new AdditionalFileMatch(previous.Count + 1, null)
+                        : new AdditionalFileMatch(1, content);
                 }
 
-                return builder.ToImmutable();
+                return matches;
             });
 
         var combined = contractTypesProvider

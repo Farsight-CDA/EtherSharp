@@ -1,6 +1,5 @@
 using EtherSharp.Generator.Util;
 using Microsoft.CodeAnalysis;
-using System.Text;
 
 namespace EtherSharp.Generator.SyntaxElements;
 
@@ -28,23 +27,7 @@ public sealed class TypedArgumentsBuilder : ISyntaxBuilder
     }
 
     public string Build()
-    {
-        var sb = new StringBuilder();
-
-        for(int i = 0; i < _arguments.Count; i++)
-        {
-            string argument = _arguments[i];
-
-            _ = sb.Append(argument);
-
-            if(i + 1 < _arguments.Count)
-            {
-                _ = sb.Append(", ");
-            }
-        }
-
-        return sb.ToString();
-    }
+        => String.Join(", ", _arguments);
 
     private static string ArgumentToString(INamedTypeSymbol type, string variableName, bool hasExplicityDefaultValue, object? defaultValue)
     {

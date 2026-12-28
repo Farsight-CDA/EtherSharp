@@ -1,6 +1,5 @@
 using EtherSharp.Generator.Util;
 using Microsoft.CodeAnalysis;
-using System.Globalization;
 using System.Text;
 
 namespace EtherSharp.Generator.SyntaxElements;
@@ -103,30 +102,36 @@ public sealed class FunctionBuilder(string name) : ISyntaxBuilder
         }
     }
 
-    public string BuildInterfaceDefinition()
+    public void AppendInterfaceDefinition(StringBuilder sb)
     {
         if(_visibility == FunctionVisibility.Omit)
         {
-            return String.Empty;
+            return;
         }
-
-        var sb = new StringBuilder();
 
         if(_summaryComment is not null)
         {
             _ = sb.AppendLine(CommentUtils.MakeSummaryComment(_summaryComment));
         }
 
-        sb.Append($"{_visibility.ToString().ToLower(CultureInfo.InvariantCulture)} ");
-        _ = sb.Append($"{(_returnType is null ? "void" : _returnType)} {_name}({_argumentBuilder.Build()});");
-
-        return sb.ToString();
+        sb.Append(_visibility == FunctionVisibility.Public ? "public " : "private ");
+        AppendSignature(sb);
+        sb.Append(';');
     }
+
+    private void AppendSignature(StringBuilder sb)
+        => sb.Append(_returnType ?? "void").Append(' ').Append(_name).Append('(')
+            .Append(_argumentBuilder.Build()).Append(')');
 
     public string BuildMethodCode()
     {
         var sb = new StringBuilder();
+        AppendMethodCode(sb);
+        return sb.ToString();
+    }
 
+    public void AppendMethodCode(StringBuilder sb)
+    {
         if(_summaryComment is not null)
         {
             _ = sb.AppendLine(CommentUtils.MakeSummaryComment(_summaryComment));
@@ -139,7 +144,7 @@ public sealed class FunctionBuilder(string name) : ISyntaxBuilder
 
         if(_visibility != FunctionVisibility.Omit)
         {
-            _ = sb.Append($"{_visibility.ToString().ToLower(CultureInfo.InvariantCulture)} ");
+            sb.Append(_visibility == FunctionVisibility.Public ? "public " : "private ");
         }
 
         if(_isStatic)
@@ -152,19 +157,15 @@ public sealed class FunctionBuilder(string name) : ISyntaxBuilder
             _ = sb.Append("async ");
         }
 
-        _ = sb.Append($"""
-        {(_returnType is null ? "void" : _returnType)} {_name}({_argumentBuilder.Build()})
-        """);
-        _ = sb.AppendLine("{");
+        AppendSignature(sb);
+        sb.AppendLine("{");
 
         foreach(string statement in _statements)
         {
-            _ = sb.AppendLine($"{statement}");
+            _ = sb.AppendLine(statement);
         }
 
         _ = sb.AppendLine("}");
-
-        return sb.ToString();
     }
 
     public FunctionBuilder Clone()

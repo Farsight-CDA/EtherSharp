@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace EtherSharp.Generator.SyntaxElements;
 
 public sealed class TupleElement(string type, string? name) : ISyntaxBuilder
@@ -33,6 +35,9 @@ public sealed class TupleBuilder : ITypeBuilder
         => _elements.Count == 0
             ? throw new InvalidOperationException("Tuple requires at least one element")
             : $"({String.Join(",", _elements.Select(element => $"{element.Type}{(element.Name is null ? "" : $" {element.Name}")}"))})";
+
+    public void AppendTo(StringBuilder output)
+        => output.Append(Build());
 
     public SyntaxId GetSyntaxId()
         => GetContentId().Combine(new SyntaxId(HashCode.Combine(TypeName)));

@@ -64,12 +64,14 @@ internal sealed class ContractSourceWriter(
         _eventSectionWriter.GenerateContractEventSection(contractInterface, @namespace, contractName, members.OfType<EventAbiMember>());
         _typesSectionWriter.GenerateContractTypesSection(contractInterface);
 
-        var output = new StringBuilder();
+        var output = new StringBuilder(4096);
+        output.Append(namespaceDeclaration);
+        contractInterface.AppendTo(output);
+        output.Append('\n');
+        contractImplementation.WithAutoConstructor().AppendTo(output);
+        output.Append("\n\n");
         output.AppendLine(
             $$"""
-            {{namespaceDeclaration}}{{contractInterface.Build()}}
-            {{contractImplementation.WithAutoConstructor().Build()}}
-
             file static class {{implementationName}}_Registration
             {
                 [global::System.Runtime.CompilerServices.ModuleInitializer]

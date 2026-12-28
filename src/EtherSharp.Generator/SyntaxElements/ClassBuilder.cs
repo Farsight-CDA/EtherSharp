@@ -140,60 +140,16 @@ public sealed class ClassBuilder(string name) : ITypeBuilder
 
     public string Build(bool generateInterface = false, string? interfaceName = null)
     {
-        var bodySb = new StringBuilder();
-        var baseTypeSb = new StringBuilder();
-
-        foreach(var function in _functions)
-        {
-            _ = bodySb.AppendLine(function.BuildMethodCode());
-        }
-
-        foreach(var property in _properties)
-        {
-            _ = bodySb.AppendLine(property.Build());
-        }
-
-        foreach(var field in _fields)
-        {
-            _ = bodySb.AppendLine(field.Build());
-        }
-
-        foreach(var type in _innerTypes)
-        {
-            _ = bodySb.AppendLine(type.Build());
-        }
-
-        foreach(string content in _rawContents)
-        {
-            _ = bodySb.AppendLine(content);
-        }
-
-        var orderedBaseTypes = _baseTypes.OrderBy(x => !x.IsInterface).ToList();
-
-        if(generateInterface)
-        {
-            orderedBaseTypes.Add(new BaseType($"I{_name}", true));
-        }
-
-        for(int i = 0; i < orderedBaseTypes.Count; i++)
-        {
-            var baseType = orderedBaseTypes[i];
-
-            if(i == 0)
-            {
-                _ = baseTypeSb.Append(" : ");
-            }
-
-            _ = baseTypeSb.Append(baseType.Name);
-
-            if(i < orderedBaseTypes.Count - 1)
-            {
-                _ = baseTypeSb.Append(", ");
-            }
-        }
-
         var outputSb = new StringBuilder();
+        AppendTo(outputSb, generateInterface, interfaceName);
+        return outputSb.ToString();
+    }
 
+    public void AppendTo(StringBuilder output)
+        => AppendTo(output, false, null);
+
+    private void AppendTo(StringBuilder outputSb, bool generateInterface, string? interfaceName)
+    {
         if(generateInterface)
         {
             outputSb.AppendLine(
@@ -233,7 +189,20 @@ public sealed class ClassBuilder(string name) : ITypeBuilder
             outputSb.Append(" static");
         }
 
-        outputSb.AppendLine($" class {_name} {baseTypeSb}");
+        outputSb.Append(" class ").Append(_name).Append(' ');
+        string separator = " : ";
+        foreach(var baseType in _baseTypes.OrderBy(static x => !x.IsInterface))
+        {
+            outputSb.Append(separator).Append(baseType.Name);
+            separator = ", ";
+        }
+
+        if(generateInterface)
+        {
+            outputSb.Append(separator).Append('I').Append(_name);
+        }
+
+        outputSb.AppendLine();
         outputSb.AppendLine("{");
 
         if(_containsAutoConstructor)
@@ -245,9 +214,40 @@ public sealed class ClassBuilder(string name) : ITypeBuilder
                     .Build());
         }
 
-        outputSb.AppendLine(bodySb.ToString().TrimEnd('\n', '\r'));
-        outputSb.AppendLine("}");
-        return outputSb.ToString();
+        int bodyStart = outputSb.Length;
+        foreach(var function in _functions)
+        {
+            function.AppendMethodCode(outputSb);
+            outputSb.AppendLine();
+        }
+
+        foreach(var property in _properties)
+        {
+            outputSb.AppendLine(property.Build());
+        }
+
+        foreach(var field in _fields)
+        {
+            outputSb.AppendLine(field.Build());
+        }
+
+        foreach(var type in _innerTypes)
+        {
+            type.AppendTo(outputSb);
+            outputSb.AppendLine();
+        }
+
+        foreach(string content in _rawContents)
+        {
+            outputSb.AppendLine(content);
+        }
+
+        while(outputSb.Length > bodyStart && outputSb[outputSb.Length - 1] is '\n' or '\r')
+        {
+            outputSb.Length--;
+        }
+
+        outputSb.AppendLine().AppendLine("}");
     }
 
     public string Build()

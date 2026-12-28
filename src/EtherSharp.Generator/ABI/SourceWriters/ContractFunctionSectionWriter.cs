@@ -292,8 +292,9 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                     interfaceFunction.AddArgument(paramType, paramName);
                     createTxFunction.AddArgument(paramType, paramName);
                     createFlashFunction.AddArgument(paramType, paramName);
-                    createTxFunction.AddStatement(encodeFunc(paramName));
-                    createFlashFunction.AddStatement(encodeFunc(paramName));
+                    string encodeStatement = encodeFunc(paramName);
+                    createTxFunction.AddStatement(encodeStatement);
+                    createFlashFunction.AddStatement(encodeStatement);
                 }
 
                 if(isPayable)

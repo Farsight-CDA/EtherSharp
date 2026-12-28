@@ -79,46 +79,44 @@ public sealed class InterfaceBuilder(string name)
 
     public string Build()
     {
-        var bodySb = new StringBuilder();
-        var baseInterfacesSb = new StringBuilder();
+        var output = new StringBuilder();
+        AppendTo(output);
+        return output.ToString();
+    }
 
+    public void AppendTo(StringBuilder output)
+    {
+        output.Append(PrintVisibility(_visibility));
+        if(_isPartial)
+        {
+            output.Append("partial ");
+        }
+
+        output.Append("interface ").Append(_name).Append(' ');
+        if(_baseInterfaces.Count > 0)
+        {
+            output.Append(" : ").Append(String.Join(", ", _baseInterfaces));
+        }
+
+        output.Append(" \n{\n    ");
         foreach(var function in _functions)
         {
-            _ = bodySb.AppendLine(function.BuildInterfaceDefinition());
+            function.AppendInterfaceDefinition(output);
+            output.AppendLine();
         }
 
         foreach(var innerType in _innerTypes)
         {
-            _ = bodySb.AppendLine(innerType.Build());
+            innerType.AppendTo(output);
+            output.AppendLine();
         }
 
         foreach(string rawContent in _rawContents)
         {
-            _ = bodySb.AppendLine(rawContent);
+            output.AppendLine(rawContent);
         }
 
-        for(int i = 0; i < _baseInterfaces.Count; i++)
-        {
-            if(i == 0)
-            {
-                _ = baseInterfacesSb.Append(" : ");
-            }
-
-            _ = baseInterfacesSb.Append(_baseInterfaces[i]);
-
-            if(i < _baseInterfaces.Count - 1)
-            {
-                _ = baseInterfacesSb.Append(", ");
-            }
-        }
-
-        return
-            $$"""
-            {{PrintVisibility(_visibility)}}{{(_isPartial ? "partial " : "")}}interface {{_name}} {{baseInterfacesSb}} 
-            {
-                {{bodySb}}
-            }
-            """;
+        output.Append("\n}");
     }
 
     private static string PrintVisibility(InterfaceVisibility visibility)

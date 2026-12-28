@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 namespace EtherSharp.Generator.ABI;
 
 internal readonly struct ContractGenerationInput(
@@ -10,11 +8,12 @@ internal readonly struct ContractGenerationInput(
     public AdditionalFileMatch AbiFile { get; } = abiFile;
 
     public static ContractGenerationInput Create(
-        ContractInfo contract, ImmutableDictionary<string, ImmutableArray<string?>> additionalFilesByName)
-        => new ContractGenerationInput(
-            contract,
-            AdditionalFileMatch.Resolve(contract.AbiFileName, additionalFilesByName)
-        );
+        ContractInfo contract,
+        IReadOnlyDictionary<string, AdditionalFileMatch> additionalFilesByName
+    ) => new ContractGenerationInput(
+        contract,
+        contract.AbiFileName is { } name && additionalFilesByName.TryGetValue(name, out var match) ? match : default
+    );
 
     public bool Equals(ContractGenerationInput other)
         => Contract.Equals(other.Contract)

@@ -66,6 +66,9 @@ public sealed class EnumerationBuilder(string name) : ITypeBuilder
             """;
     }
 
+    public void AppendTo(StringBuilder output)
+        => output.Append(Build());
+
     public SyntaxId GetSyntaxId()
         => GetContentId().Combine(new SyntaxId(HashCode.Combine(_name)));
 

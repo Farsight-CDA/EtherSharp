@@ -10,18 +10,14 @@ internal sealed class MemberTypeWriter(ParamEncodingWriter paramEncodingWriter)
 {
     private readonly ParamEncodingWriter _paramEncodingWriter = paramEncodingWriter;
 
-    public void AddInputProperties(ClassBuilder classBuilder, AbiParameter[] inputs, IReadOnlyCollection<string>? reservedPropertyNames = null)
+    public void AddInputProperties(ClassBuilder classBuilder, AbiParameter[] inputs, IReadOnlyCollection<string> reservedPropertyNames)
     {
-        HashSet<string> usedNames = [with(StringComparer.Ordinal)];
-
-        if(reservedPropertyNames is not null)
+        if(inputs.Length == 0)
         {
-            foreach(string reservedPropertyName in reservedPropertyNames)
-            {
-                usedNames.Add(reservedPropertyName);
-            }
+            return;
         }
 
+        var usedNames = new HashSet<string>(reservedPropertyNames, StringComparer.Ordinal);
         for(int i = 0; i < inputs.Length; i++)
         {
             var (outputTypeName, _, _) = _paramEncodingWriter.GetOutputDecoding(

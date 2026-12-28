@@ -18,11 +18,10 @@ internal sealed class ContractErrorSectionWriter(ErrorTypeWriter errorTypeWriter
 
         var errorTypeNames = new List<string>();
 
-        foreach(var errorMemberGroup in GetDistinctErrors(errorMembers).GroupBy(x => NameUtils.ToValidClassName(x.Name)))
+        foreach(var errorMemberGroup in GetDistinctErrors(errorMembers).GroupBy(static x => NameUtils.ToValidClassName(x.Member.Name)))
         {
-            foreach(var errorMember in errorMemberGroup)
+            foreach(var (errorMember, signature, signatureBytes) in errorMemberGroup)
             {
-                byte[] signatureBytes = errorMember.GetSignatureBytes(out string signature);
                 string errorTypeName = errorMemberGroup.Count() > 1
                     ? $"{errorMemberGroup.Key}_{HexUtils.ToHexStringUpper(signatureBytes)}"
                     : errorMemberGroup.Key;
@@ -73,22 +72,18 @@ internal sealed class ContractErrorSectionWriter(ErrorTypeWriter errorTypeWriter
         interfaceBuilder.AddInnerType(sectionBuilder);
     }
 
-    private static IEnumerable<ErrorAbiMember> GetDistinctErrors(IEnumerable<ErrorAbiMember> errorMembers)
+    private static IEnumerable<(ErrorAbiMember Member, string Signature, byte[] Selector)> GetDistinctErrors(
+        IEnumerable<ErrorAbiMember> errorMembers
+    )
     {
-        var mappedMembers = errorMembers
-            .Select(x =>
+        var signatures = new HashSet<string>(StringComparer.Ordinal);
+        foreach(var member in errorMembers)
+        {
+            byte[] selector = member.GetSignatureBytes(out string signature);
+            if(signatures.Add(signature))
             {
-                _ = x.GetSignatureBytes(out string? errorSignature);
-                return new
-                {
-                    Member = x,
-                    Signature = errorSignature
-                };
-            })
-            .ToArray();
-
-        return mappedMembers
-            .Where(x => x == mappedMembers.First(y => y.Signature == x.Signature))
-            .Select(x => x.Member);
+                yield return (member, signature, selector);
+            }
+        }
     }
 }

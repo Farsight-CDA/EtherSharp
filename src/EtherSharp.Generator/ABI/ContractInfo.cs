@@ -1,8 +1,6 @@
-using EtherSharp.Generator.ABI.Util;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System.Collections.Immutable;
 
 namespace EtherSharp.Generator.ABI;
 
@@ -32,29 +30,42 @@ internal readonly struct ContractInfo(
     public static ContractInfo? Create(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         if(context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol symbol
-            || !symbol.AllInterfaces.Any(TypeIdentificationUtils.IsIEvmContract))
+            || !symbol.AllInterfaces.Any(static type => type.Name == "IEvmContract" && IsContractNamespace(type)))
         {
             return null;
         }
 
-        bool isPartial = symbol.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax(cancellationToken))
-            .OfType<InterfaceDeclarationSyntax>()
-            .Any(declaration => declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
+        int abiFileCount = 0;
+        int bytecodeCount = 0;
+        AttributeData? abiFile = null;
+        AttributeData? bytecode = null;
+        foreach(var attribute in symbol.GetAttributes())
+        {
+            if(attribute.AttributeClass is not { } type || !IsContractNamespace(type))
+            {
+                continue;
+            }
 
-        var rawAttributes = symbol.GetAttributes().Where(attribute => attribute.AttributeClass is not null).ToArray();
-        var abiFileAttributes = rawAttributes
-            .Where(attribute => TypeIdentificationUtils.IsAbiFileAttribute(attribute.AttributeClass!))
-            .ToArray();
-        var bytecodeAttributes = rawAttributes
-            .Where(attribute => TypeIdentificationUtils.IsBytecodeAttribute(attribute.AttributeClass!))
-            .ToArray();
-        if(abiFileAttributes.Length == 0 && bytecodeAttributes.Length == 0)
+            switch(type.Name)
+            {
+                case "AbiFileAttribute":
+                    abiFileCount++;
+                    abiFile = attribute;
+                    break;
+                case "BytecodeAttribute":
+                    bytecodeCount++;
+                    bytecode = attribute;
+                    break;
+            }
+        }
+
+        if(abiFileCount == 0 && bytecodeCount == 0)
         {
             return null;
         }
 
-        var (initCode, runtimeCode) = GetBytecode(bytecodeAttributes);
+        bool isPartial = symbol.DeclaringSyntaxReferences.Any(reference =>
+            reference.GetSyntax(cancellationToken) is InterfaceDeclarationSyntax part && part.Modifiers.Any(SyntaxKind.PartialKeyword));
 
         return new ContractInfo(
             symbol.ContainingNamespace.IsGlobalNamespace
@@ -63,11 +74,11 @@ internal readonly struct ContractInfo(
             symbol.Name,
             symbol.MetadataName,
             isPartial,
-            abiFileAttributes.Length,
-            GetFileName(abiFileAttributes),
-            bytecodeAttributes.Length,
-            initCode,
-            runtimeCode,
+            abiFileCount,
+            GetStringArgument(abiFile, 0),
+            bytecodeCount,
+            GetStringArgument(bytecode, 0),
+            GetStringArgument(bytecode, 1),
             symbol.Locations.FirstOrDefault()
         );
     }
@@ -110,36 +121,16 @@ internal readonly struct ContractInfo(
             : left.SourceTree == right.SourceTree
             && left.SourceSpan.Equals(right.SourceSpan);
 
-    private static string? GetFileName(AttributeData[] attributes)
-    {
-        if(attributes.Length != 1 || attributes[0].ConstructorArguments.Length == 0)
+    private static bool IsContractNamespace(INamedTypeSymbol type)
+        => type.ContainingNamespace is
         {
-            return null;
-        }
+            Name: "Contract",
+            ContainingNamespace: { Name: "EtherSharp", ContainingNamespace.IsGlobalNamespace: true }
+        };
 
-        var argument = attributes[0].ConstructorArguments[0];
-        return argument.Kind == TypedConstantKind.Primitive
-            ? argument.Value?.ToString()
-            : null;
-    }
-
-    private static (string? InitCode, string? RuntimeCode) GetBytecode(AttributeData[] attributes)
-    {
-        if(attributes.Length != 1)
-        {
-            return (null, null);
-        }
-
-        var arguments = attributes[0].ConstructorArguments;
-        return (
-            GetStringArgument(arguments, 0),
-            GetStringArgument(arguments, 1)
-        );
-    }
-
-    private static string? GetStringArgument(ImmutableArray<TypedConstant> arguments, int index)
-        => arguments.Length > index
-            && arguments[index] is { Kind: TypedConstantKind.Primitive, Value: string value }
+    private static string? GetStringArgument(AttributeData? attribute, int index)
+        => attribute is not null && attribute.ConstructorArguments.Length > index
+            && attribute.ConstructorArguments[index] is { Kind: TypedConstantKind.Primitive, Value: string value }
                 ? value
                 : null;
 }

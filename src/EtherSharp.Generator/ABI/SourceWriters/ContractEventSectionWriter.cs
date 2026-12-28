@@ -37,47 +37,40 @@ internal sealed class ContractEventSectionWriter(EventTypeWriter eventTypeWriter
             """
         );
 
-        var eventNameTopics = new Dictionary<string, List<byte[]>>();
-        foreach(var eventMember in eventMembers)
-        {
-            string rawEventTypeName = NameUtils.ToValidClassName(eventMember.Name);
-            byte[] eventTopic = eventMember.GetEventTopic(out _);
-
-            if(!eventNameTopics.TryGetValue(rawEventTypeName, out var topics))
+        var topics = eventMembers
+            .Select(static member =>
             {
-                eventNameTopics.Add(rawEventTypeName, [eventTopic]);
-                continue;
-            }
-
-            if(topics.Any(x => x.SequenceEqual(eventTopic)))
+                byte[] topic = member.GetEventTopic(out string signature);
+                return (Member: member, Signature: signature, Topic: topic);
+            })
+            .GroupBy(static item => HexUtils.ToHexStringUpper(item.Topic))
+            .Select(static group =>
             {
-                continue;
-            }
-
-            topics.Add(eventTopic);
-        }
-
-        string GetEventName(EventAbiMember eventMember)
-        {
-            string rawEventTypeName = NameUtils.ToValidClassName(eventMember.Name);
-            byte[] topicBytes = eventMember.GetEventTopic(out _);
-            string name = eventNameTopics[rawEventTypeName].Count == 1
-                ? rawEventTypeName
-                : $"{rawEventTypeName}_{HexUtils.ToHexStringUpper(topicBytes.AsSpan(0, 4))}";
-            return name.EndsWith("Event")
-                ? name
-                : $"{name}Event";
-        }
+                var (member, signature, topic) = group.First();
+                return (Name: NameUtils.ToValidClassName(member.Name), Signature: signature, Topic: topic, Members: group);
+            })
+            .ToArray();
+        var topicsByName = topics.ToLookup(static topic => topic.Name);
 
         var topicClassNames = new List<string>();
 
-        foreach(var eventMembersGroup in eventMembers.GroupBy(x => HexUtils.ToHexStringUpper(x.GetEventTopic(out _))))
+        foreach(var (name, eventSignature, topicBytes, members) in topics)
         {
-            string eventTypeName = GetEventName(eventMembersGroup.First());
-            topicClassNames.Add(eventTypeName);
-            byte[] topicBytes = eventMembersGroup.First().GetEventTopic(out string? eventSignature);
+            string eventTypeName = topicsByName[name].Count() == 1
+                ? name
+                : $"{name}_{HexUtils.ToHexStringUpper(topicBytes.AsSpan(0, 4))}";
+            if(!eventTypeName.EndsWith("Event"))
+            {
+                eventTypeName += "Event";
+            }
 
-            var typeBuilder = _eventTypeWriter.GenerateEventType(eventTypeName, [.. eventMembersGroup], out var supportedTopicCounts);
+            topicClassNames.Add(eventTypeName);
+
+            var typeBuilder = _eventTypeWriter.GenerateEventType(
+                eventTypeName,
+                [.. members.Select(static item => item.Member)],
+                out var supportedTopicCounts
+            );
 
             typeBuilder.AddRawContent(
                 $$"""
