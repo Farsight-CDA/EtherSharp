@@ -145,6 +145,7 @@ public static partial class AbiTypes
         public static TInner[] Decode(ReadOnlyMemory<byte> bytes, int metaDataOffset)
         {
             var (data, length) = DecodeArrayPayload(bytes, metaDataOffset);
+            var words = data.Span;
 
             switch(typeof(TInner))
             {
@@ -153,8 +154,8 @@ public static partial class AbiTypes
                     byte[] arr = new byte[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = Byte.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = Byte.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -164,8 +165,8 @@ public static partial class AbiTypes
                     sbyte[] arr = new sbyte[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = SByte.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = SByte.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -175,8 +176,8 @@ public static partial class AbiTypes
                     ushort[] arr = new ushort[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = UShort.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = UShort.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -186,8 +187,8 @@ public static partial class AbiTypes
                     short[] arr = new short[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = Short.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = Short.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -197,8 +198,8 @@ public static partial class AbiTypes
                     uint[] arr = new uint[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = UInt.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = UInt.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -208,8 +209,8 @@ public static partial class AbiTypes
                     int[] arr = new int[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = Int.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = Int.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -220,8 +221,8 @@ public static partial class AbiTypes
                     ulong[] arr = new ulong[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = ULong.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = ULong.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
@@ -231,8 +232,8 @@ public static partial class AbiTypes
                     long[] arr = new long[length];
                     for(int i = 0; i < length; i++)
                     {
-                        var slot = data[(i * 32)..((i * 32) + 32)];
-                        arr[i] = Long.Decode(slot.Span);
+                        var slot = words.Slice(i * 32, 32);
+                        arr[i] = Long.Decode(slot);
                     }
 
                     return (TInner[]) (object) arr;
