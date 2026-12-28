@@ -14,6 +14,6 @@ public sealed record TransactionTrace(
     TraceResult? Result,
     int Subtraces,
     int[] TraceAddress,
-    string Type,
+    TraceActionType Type,
     string? Error
 );

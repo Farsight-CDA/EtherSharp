@@ -44,16 +44,31 @@ internal sealed class TraceModule(ITraceRpcModule traceRpcModule) : ITraceModule
             .Select(x => ConvertToCallTrace(x, allTraces))
             .ToArray();
 
+        var (type, isCreate) = trace.Type switch
+        {
+            TraceActionType.Create => (trace.Action.CreationMethod ?? CallType.Create, true),
+            TraceActionType.Suicide => (CallType.SelfDestruct, false),
+            _ => (trace.Action.CallType, false)
+        };
+
         return new CallTrace(
             From: trace.Action.From,
-            To: trace.Action.To,
+            To: isCreate
+                ? trace.Result?.Address ?? Address.Zero
+                : trace.Action.To,
             Gas: trace.Action.Gas,
             GasUsed: trace.Result?.GasUsed ?? 0,
             Value: trace.Action.Value,
-            Input: trace.Action.Input,
-            Output: trace.Result?.Output,
-            Type: trace.Action.CallType,
-            Calls: children.Length > 0 ? children : null,
+            Input: isCreate
+                ? trace.Action.Init ?? []
+                : trace.Action.Input,
+            Output: isCreate
+                ? trace.Result?.Code
+                : trace.Result?.Output,
+            Type: type,
+            Calls: children.Length > 0
+                ? children
+                : null,
             Error: trace.Error
         );
     }
