@@ -28,13 +28,15 @@ public static partial class AbiTypes
         /// <inheritdoc />
         public override void Encode(Span<byte> metadata, Span<byte> payload, int payloadOffset)
         {
-            BinaryPrimitives.WriteUInt32BigEndian(metadata[28..32], (uint) payloadOffset);
-            BinaryPrimitives.WriteUInt32BigEndian(payload[28..32], (uint) PackedSize);
+            WriteWord(metadata, (uint) payloadOffset);
+            WriteWord(payload, (uint) PackedSize);
 
             if(!Encoding.UTF8.TryGetBytes(Value, payload[32..], out _))
             {
                 throw new InvalidOperationException("Failed to write bytes");
             }
+
+            payload[(32 + PackedSize)..].Clear();
         }
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)

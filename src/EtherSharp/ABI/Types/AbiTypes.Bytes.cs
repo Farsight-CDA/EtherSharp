@@ -23,10 +23,11 @@ public static partial class AbiTypes
         /// <inheritdoc />
         public override void Encode(Span<byte> metadata, Span<byte> payload, int payloadOffset)
         {
-            BinaryPrimitives.WriteUInt32BigEndian(metadata[28..32], (uint) payloadOffset);
-            BinaryPrimitives.WriteUInt32BigEndian(payload[28..32], (uint) Value.Length);
+            WriteWord(metadata, (uint) payloadOffset);
+            WriteWord(payload, (uint) Value.Length);
 
             Value.AsSpan().CopyTo(payload[32..]);
+            payload[(32 + Value.Length)..].Clear();
         }
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)

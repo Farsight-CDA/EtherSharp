@@ -28,11 +28,13 @@ public static partial class AbiTypes
         /// </summary>
         public static void EncodeInto(short value, Span<byte> buffer)
         {
-            BinaryPrimitives.WriteInt16BigEndian(buffer[(buffer.Length - 2)..], value);
-
-            if(value < 0)
+            if(buffer.Length == 32)
             {
-                buffer[..(buffer.Length - 2)].Fill(System.Byte.MaxValue);
+                WriteWord(buffer, value);
+            }
+            else
+            {
+                BinaryPrimitives.WriteInt16BigEndian(buffer[^2..], value);
             }
         }
 

@@ -26,7 +26,16 @@ public static partial class AbiTypes
         /// Encodes a byte value.
         /// </summary>
         public static void EncodeInto(byte value, Span<byte> buffer)
-            => buffer[^1] = value;
+        {
+            if(buffer.Length == 32)
+            {
+                WriteWord(buffer, value);
+            }
+            else
+            {
+                buffer[^1] = value;
+            }
+        }
 
         /// <summary>
         /// Decodes a byte from an ABI word.

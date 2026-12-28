@@ -27,12 +27,14 @@ public static partial class AbiTypes
         /// </summary>
         public static void EncodeInto(in EtherSharp.Types.Address value, Span<byte> buffer, bool isPacked)
         {
-            if(!isPacked)
+            if(isPacked)
             {
-                buffer = buffer[12..];
+                value.CopyTo(buffer);
             }
-
-            value.CopyTo(buffer);
+            else
+            {
+                WriteWord(buffer, in value);
+            }
         }
 
         /// <summary>

@@ -20,11 +20,10 @@ public partial interface IAbiEncoder
     public int PayloadSize { get; }
 
     /// <summary>
-    /// Attempts to write the encoded data to the output buffer.
+    /// Writes the encoded values to the supplied buffer.
     /// </summary>
     /// <param name="outputBuffer">The buffer to write to.</param>
-    /// <returns>True if the write was successful; otherwise, false.</returns>
-    internal bool TryWriteTo(Span<byte> outputBuffer);
+    internal void WriteTo(Span<byte> outputBuffer);
 
     /// <summary>
     /// Encodes a boolean value.

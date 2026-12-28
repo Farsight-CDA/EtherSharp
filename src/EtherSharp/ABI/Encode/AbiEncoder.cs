@@ -281,16 +281,15 @@ public partial class AbiEncoder : IAbiEncoder
         : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(TExpected)}");
 
     /// <summary>
-    /// Writes the encoded payload into a caller-provided buffer.
+    /// Writes the entire ABI payload, including padding, into the first <see cref="Size"/> bytes of the buffer.
     /// </summary>
-    /// <param name="outputBuffer">Destination buffer. Must be at least <see cref="Size"/> bytes long.</param>
-    /// <returns><see langword="true"/> when writing succeeds.</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="outputBuffer"/> is too small.</exception>
+    /// <param name="outputBuffer">Destination buffer. Its initial contents do not affect the encoding.</param>
+    /// <returns><see langword="false"/> if the buffer is too small, leaving it unchanged; otherwise, <see langword="true"/>.</returns>
     public bool TryWriteTo(Span<byte> outputBuffer)
     {
         if(outputBuffer.Length < Size)
         {
-            throw new ArgumentException("Output buffer too small", nameof(outputBuffer));
+            return false;
         }
 
         int metaDataOffset = 0;
@@ -328,13 +327,35 @@ public partial class AbiEncoder : IAbiEncoder
     }
 
     /// <summary>
+    /// Writes the entire ABI payload, including padding, into the first <see cref="Size"/> bytes of the buffer.
+    /// </summary>
+    /// <param name="outputBuffer">Destination buffer. Its initial contents do not affect the encoding.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="outputBuffer"/> is too small.</exception>
+    public void WriteTo(Span<byte> outputBuffer)
+    {
+        if(!TryWriteTo(outputBuffer))
+        {
+            throw new ArgumentException("Output buffer too small", nameof(outputBuffer));
+        }
+    }
+
+    /// <summary>
     /// Materializes the current encoded payload as a new byte array.
     /// </summary>
     /// <returns>The encoded ABI payload.</returns>
     public byte[] Build()
+        => Build(default);
+
+    /// <summary>
+    /// Prepends the supplied bytes to the encoded payload.
+    /// </summary>
+    /// <param name="prefix">Bytes to copy before the payload, such as a function selector.</param>
+    /// <returns>A new array containing the prefix followed by the ABI payload.</returns>
+    public byte[] Build(ReadOnlySpan<byte> prefix)
     {
-        byte[] buffer = new byte[Size];
-        _ = TryWriteTo(buffer);
+        byte[] buffer = new byte[checked(prefix.Length + Size)];
+        prefix.CopyTo(buffer);
+        WriteTo(buffer.AsSpan(prefix.Length));
         return buffer;
     }
 }

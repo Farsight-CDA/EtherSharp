@@ -29,7 +29,16 @@ public static partial class AbiTypes
         /// Encodes an unsigned short value.
         /// </summary>
         public static void EncodeInto(ushort value, Span<byte> buffer)
-            => BinaryPrimitives.WriteUInt16BigEndian(buffer[(buffer.Length - 2)..], value);
+        {
+            if(buffer.Length == 32)
+            {
+                WriteWord(buffer, value);
+            }
+            else
+            {
+                BinaryPrimitives.WriteUInt16BigEndian(buffer[^2..], value);
+            }
+        }
 
         /// <summary>
         /// Decodes an unsigned short from an ABI word.

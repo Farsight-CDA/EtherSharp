@@ -31,7 +31,16 @@ public static partial class AbiTypes
         /// Encodes a fixed-size byte array value.
         /// </summary>
         public static void EncodeInto(in TBytes value, Span<byte> buffer)
-            => value.CopyTo(buffer[..TBytes.BYTE_LENGTH]);
+        {
+            if(buffer.Length == 32)
+            {
+                WriteWord(buffer, in value);
+            }
+            else
+            {
+                value.CopyTo(buffer[..TBytes.BYTE_LENGTH]);
+            }
+        }
 
         /// <summary>
         /// Decodes a fixed-size byte array value.

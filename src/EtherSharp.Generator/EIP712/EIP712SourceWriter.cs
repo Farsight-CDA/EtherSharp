@@ -72,8 +72,7 @@ public static class EIP712SourceWriter
                 try
                 {
                     var encoding = buffer[..encoder.Size];
-                    encoding.Clear();
-                    _ = encoder.TryWriteTo(encoding);
+                    encoder.WriteTo(encoding);
                     return global::EtherSharp.Crypto.Keccak256.HashData(encoding);
                 }
                 finally

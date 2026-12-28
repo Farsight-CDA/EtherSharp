@@ -27,9 +27,7 @@ public interface IFlashCall
     /// <returns></returns>
     public static IFlashCall ForFlashCall(UInt256 value, ReadOnlyMemory<byte> functionSignature, AbiEncoder encoder)
     {
-        byte[] data = new byte[functionSignature.Length + encoder.Size];
-        functionSignature.CopyTo(data);
-        encoder.TryWriteTo(data.AsSpan()[functionSignature.Length..]);
+        byte[] data = encoder.Build(functionSignature.Span);
         return new FlashCallInput(value, data);
     }
 
@@ -85,9 +83,7 @@ public interface IFlashCall<T> : IFlashCall
     /// <returns></returns>
     public static IFlashCall<T> ForFlashCall(UInt256 value, ReadOnlyMemory<byte> functionSignature, AbiEncoder encoder, Func<AbiDecoder, T> decoder)
     {
-        byte[] data = new byte[functionSignature.Length + encoder.Size];
-        functionSignature.CopyTo(data);
-        encoder.TryWriteTo(data.AsSpan()[functionSignature.Length..]);
+        byte[] data = encoder.Build(functionSignature.Span);
         return new FlashCallInput<T>(value, data, x => decoder(new AbiDecoder(x)));
     }
 

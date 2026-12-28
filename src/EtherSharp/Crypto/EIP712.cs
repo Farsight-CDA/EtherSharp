@@ -79,8 +79,7 @@ public static class EIP712
         }
 
         Span<byte> encoding = stackalloc byte[encoder.Size];
-        encoding.Clear();
-        _ = encoder.TryWriteTo(encoding);
+        encoder.WriteTo(encoding);
         return Keccak256.HashData(encoding);
     }
 

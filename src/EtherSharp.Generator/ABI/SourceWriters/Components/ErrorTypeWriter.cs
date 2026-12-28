@@ -87,7 +87,7 @@ internal sealed class ErrorTypeWriter
             """
             byte[] data = new byte[4 + encoder.Size];
             Selector.CopyTo(data);
-            encoder.TryWriteTo(data.AsSpan(4));
+            encoder.WriteTo(data.AsSpan(4));
             return data;
             """, false
         );

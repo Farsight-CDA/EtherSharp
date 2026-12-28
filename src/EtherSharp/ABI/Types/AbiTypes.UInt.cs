@@ -50,7 +50,7 @@ public static partial class AbiTypes
             }
             else
             {
-                BinaryPrimitives.WriteUInt32BigEndian(buffer[(buffer.Length - 4)..], value);
+                WriteWord(buffer, value);
             }
         }
 

@@ -64,7 +64,8 @@ public sealed class OtherAbiEncoderTests
 
         _ = _encoder.Int8(1).String(bigIntValue);
         byte[] actualOutput = new byte[_encoder.Size];
-        _ = _encoder.TryWriteTo(actualOutput.AsSpan());
+        actualOutput.AsSpan().Fill(0xFF);
+        Assert.True(_encoder.TryWriteTo(actualOutput));
         Assert.Equal(stringByte, actualOutput);
     }
 }

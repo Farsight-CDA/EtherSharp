@@ -24,12 +24,9 @@ public static partial class AbiTypes
                 throw new InvalidOperationException("Tried to encode a fixed value as a dynamic tuple");
             }
 
-            BinaryPrimitives.WriteUInt32BigEndian(metadata[28..32], (uint) payloadOffset);
+            WriteWord(metadata, (uint) payloadOffset);
 
-            if(!Value.TryWriteTo(payload))
-            {
-                throw new InvalidOperationException("Failed to write bytes");
-            }
+            Value.WriteTo(payload);
         }
 
         /// <summary>

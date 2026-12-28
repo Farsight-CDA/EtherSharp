@@ -27,11 +27,13 @@ public static partial class AbiTypes
         /// </summary>
         public static void EncodeInto(sbyte value, Span<byte> buffer)
         {
-            buffer[^1] = (byte) value;
-
-            if(value < 0)
+            if(buffer.Length == 32)
             {
-                buffer[..(buffer.Length - 1)].Fill(System.Byte.MaxValue);
+                WriteWord(buffer, value);
+            }
+            else
+            {
+                buffer[^1] = (byte) value;
             }
         }
 

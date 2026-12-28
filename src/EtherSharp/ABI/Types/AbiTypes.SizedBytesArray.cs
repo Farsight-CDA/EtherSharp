@@ -1,6 +1,5 @@
 using EtherSharp.ABI.Types.Base;
 using EtherSharp.Types;
-using System.Buffers.Binary;
 using System.Collections.Immutable;
 
 namespace EtherSharp.ABI.Types;
@@ -25,8 +24,8 @@ public static partial class AbiTypes
         /// <inheritdoc />
         public override void Encode(Span<byte> metadata, Span<byte> payload, int payloadOffset)
         {
-            BinaryPrimitives.WriteUInt32BigEndian(metadata[28..32], (uint) payloadOffset);
-            BinaryPrimitives.WriteUInt32BigEndian(payload[28..32], (uint) Value.Length);
+            WriteWord(metadata, (uint) payloadOffset);
+            WriteWord(payload, (uint) Value.Length);
 
             for(int i = 0; i < Value.Length; i++)
             {

@@ -146,14 +146,7 @@ internal sealed class ContractFunctionSectionWriter(ParamEncodingWriter paramEnc
                     create2Function.AddArgument("EtherSharp.Numerics.UInt256", "ethValue");
                 }
 
-                createCodeFunction.AddStatement(
-                    $"""
-                    var buffer = new byte[Code.Init.Length + encoder.Size];
-                    Code.Init.ByteCode.Span.CopyTo(buffer);
-                    encoder.TryWriteTo(buffer.AsSpan(Code.Init.Length));
-                    return new EtherSharp.Contract.EvmInitCode(buffer)
-                    """
-                );
+                createCodeFunction.AddStatement("return new EtherSharp.Contract.EvmInitCode(encoder.Build(Code.Init.ByteCode.Span))");
                 createFunction.AddStatement(
                     $"""
                     var contractByteCode = CreateCode({createCallBuilder.Build()});

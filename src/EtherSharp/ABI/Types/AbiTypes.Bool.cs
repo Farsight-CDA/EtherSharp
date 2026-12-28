@@ -36,7 +36,7 @@ public static partial class AbiTypes
         /// Encodes a boolean value.
         /// </summary>
         public static void EncodeInto(bool value, Span<byte> buffer)
-            => buffer[^1] = value ? (byte) 1 : (byte) 0;
+            => Byte.EncodeInto(value ? (byte) 1 : (byte) 0, buffer);
 
         /// <summary>
         /// Decodes a boolean from an ABI word.

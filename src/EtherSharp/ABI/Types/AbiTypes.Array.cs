@@ -46,13 +46,10 @@ public static partial class AbiTypes
         /// <inheritdoc />
         public override void Encode(Span<byte> metadata, Span<byte> payload, int payloadOffset)
         {
-            BinaryPrimitives.WriteUInt32BigEndian(metadata[28..32], (uint) payloadOffset);
-            BinaryPrimitives.WriteUInt32BigEndian(payload[28..32], _length);
+            WriteWord(metadata, (uint) payloadOffset);
+            WriteWord(payload, _length);
 
-            if(!Value.TryWriteTo(payload[32..]))
-            {
-                throw new InvalidOperationException("Failed to write bytes");
-            }
+            Value.WriteTo(payload[32..]);
         }
 
         /// <summary>

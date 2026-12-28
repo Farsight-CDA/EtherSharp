@@ -22,9 +22,7 @@ public interface IContractCall : ITxInput
     /// <returns></returns>
     public static IContractCall ForContractCall(in Address contractAddress, UInt256 value, ReadOnlyMemory<byte> functionSignature, AbiEncoder encoder)
     {
-        byte[] data = new byte[functionSignature.Length + encoder.Size];
-        functionSignature.CopyTo(data);
-        encoder.TryWriteTo(data.AsSpan()[functionSignature.Length..]);
+        byte[] data = encoder.Build(functionSignature.Span);
         return new TxInput(contractAddress, value, data);
     }
 
@@ -102,9 +100,7 @@ public interface IContractCall<T> : IContractCall, ITxInput<T>
     /// <returns></returns>
     public static IContractCall<T> ForContractCall(in Address contractAddress, UInt256 value, ReadOnlyMemory<byte> functionSignature, AbiEncoder encoder, Func<AbiDecoder, T> decoder)
     {
-        byte[] data = new byte[functionSignature.Length + encoder.Size];
-        functionSignature.CopyTo(data);
-        encoder.TryWriteTo(data.AsSpan()[functionSignature.Length..]);
+        byte[] data = encoder.Build(functionSignature.Span);
         return new TxInput<T>(contractAddress, value, data, x => decoder(new AbiDecoder(x)));
     }
 
