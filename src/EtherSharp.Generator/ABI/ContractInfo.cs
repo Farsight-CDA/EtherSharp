@@ -29,8 +29,7 @@ internal readonly struct ContractInfo(
 
     public static ContractInfo? Create(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
-        if(context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol symbol
-            || !symbol.AllInterfaces.Any(static type => type.Name == "IEvmContract" && IsContractNamespace(type)))
+        if(context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol symbol)
         {
             return null;
         }

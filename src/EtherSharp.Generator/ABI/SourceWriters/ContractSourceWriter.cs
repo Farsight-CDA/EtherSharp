@@ -27,6 +27,7 @@ internal sealed class ContractSourceWriter(
             : $"namespace {@namespace};\n\n";
         var contractInterface = new InterfaceBuilder(contractName)
             .WithIsPartial(true)
+            .AddBaseInterface("global::EtherSharp.Contract.IEvmContract")
             .AddRawContent($"public Logs.EventsModule Events => new Logs.EventsModule(this);");
 
         if(members.Any(x => (x is FallbackAbiMember fallbackMember && fallbackMember.StateMutability == StateMutability.Payable)

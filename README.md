@@ -76,14 +76,16 @@ Generated message members currently support `bool`, `Address`, `string`, `byte[]
 
 The source generator is bundled with the `EtherSharp` package, so no separate generator package is required.
 
-Define a partial interface and decorate it with `[AbiFile]`, naming an ABI file included as `AdditionalFiles`. Add `[Bytecode]` if you also want generated deployment helpers. Supply runtime code when the contract can execute without constructor logic; the generator creates its initcode wrapper at compile time and exposes the runtime code as `Code.Runtime` for flash calls. Supply initcode for contracts that require constructor execution.
+Define a partial interface and decorate it with `[AbiFile]`, naming an ABI file included as `AdditionalFiles`. The generator adds `IEvmContract` automatically to interfaces marked with `[AbiFile]` or `[Bytecode]`. Existing declarations with `: IEvmContract` still work.
+
+Add `[Bytecode]` if you also want generated deployment helpers. Supply runtime code when the contract can execute without constructor logic; the generator creates its initcode wrapper at compile time and exposes the runtime code as `Code.Runtime` for flash calls. Supply initcode for contracts that require constructor execution.
 
 ```csharp
 using EtherSharp.Contract;
 
 [AbiFile("erc20.json")]
 [Bytecode(runtimeCode: "0x...")]
-public partial interface IERC20 : IEvmContract;
+public partial interface IERC20;
 ```
 
 ### Calling Contracts

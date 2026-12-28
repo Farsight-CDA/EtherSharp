@@ -5,8 +5,8 @@ namespace EtherSharp.Contract;
 
 /// <summary>
 /// Marker interface for source-generated contract bindings and their shared runtime contract surface.
-/// Contract interfaces inheriting from <see cref="IEvmContract"/> are discovered by the EtherSharp generator,
-/// which emits concrete implementations that use these members for calls against the target contract address.
+/// The generator adds this base interface to partial interfaces marked with
+/// <see cref="AbiFileAttribute"/> or <see cref="BytecodeAttribute"/>.
 /// </summary>
 public interface IEvmContract
 {
