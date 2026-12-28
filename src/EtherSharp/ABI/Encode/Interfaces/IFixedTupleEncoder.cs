@@ -37,11 +37,4 @@ public partial interface IFixedTupleEncoder
     /// <param name="func">An action that encodes the tuple elements.</param>
     /// <returns>This encoder instance for method chaining.</returns>
     public IFixedTupleEncoder FixedTuple(Action<IFixedTupleEncoder> func);
-
-    /// <summary>
-    /// Attempts to write the encoded data to the output buffer.
-    /// </summary>
-    /// <param name="outputBuffer">The buffer to write to.</param>
-    /// <returns>True if the write was successful; otherwise, false.</returns>
-    internal bool TryWriteTo(Span<byte> outputBuffer);
 }

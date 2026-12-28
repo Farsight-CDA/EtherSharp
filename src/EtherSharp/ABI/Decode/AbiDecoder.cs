@@ -231,10 +231,7 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IFixedTupleDecoder
     /// <param name="func">Projection that reads tuple fields from a fixed-tuple decoder.</param>
     /// <returns>The projected tuple result.</returns>
     public T FixedTuple<T>(Func<IFixedTupleDecoder, T> func)
-    {
-        var result = AbiTypes.FixedTuple.Decode(this, func);
-        return result;
-    }
+        => func(this);
 
     /// <summary>
     /// Decodes the next ABI slot as a dynamic tuple.
