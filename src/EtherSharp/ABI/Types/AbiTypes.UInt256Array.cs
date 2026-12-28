@@ -42,11 +42,7 @@ public static partial class AbiTypes
             WriteWord(metadata, (uint) payloadOffset);
             WriteWord(payload, (uint) Value.Length);
 
-            for(int i = 0; i < Value.Length; i++)
-            {
-                var slot = payload.Slice(32 + (i * 32), 32);
-                UInt256.EncodeInto(Value[i], slot);
-            }
+            EncodeValues<Numerics.UInt256, UInt256>(Value.AsSpan(), payload);
         }
 
         /// <summary>
@@ -60,13 +56,13 @@ public static partial class AbiTypes
             }
 
             var (data, length) = DecodeArrayPayload(bytes, metaDataOffset);
+            var words = data.Span;
 
             var arr = new Numerics.UInt256[length];
 
             for(int i = 0; i < length; i++)
             {
-                var slot = data[(i * 32)..((i * 32) + 32)];
-                var value = UInt256.Decode(slot.Span);
+                var value = UInt256.Decode(words.Slice(i * 32, 32));
                 if(bitSize < 256 && value.GetShortestBitLength() > bitSize)
                 {
                     throw new ArgumentException($"Value is too large to fit in a {bitSize}-bit unsigned integer", nameof(bytes));

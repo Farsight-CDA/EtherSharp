@@ -9,7 +9,7 @@ public static partial class AbiTypes
     /// Represents an ABI unsigned 64-bit value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class ULong : FixedType<ulong>, IPackedEncodeType
+    public sealed class ULong : FixedType<ulong>, IFixedCodec<ulong>
     {
         /// <inheritdoc />
         public int PackedSize { get; }
@@ -40,13 +40,13 @@ public static partial class AbiTypes
         /// <summary>
         /// Encodes an unsigned long as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(ulong value, Span<byte> buffer)
+        public static void EncodeInto(in ulong value, Span<byte> buffer)
             => WriteWord(buffer, value);
 
         /// <summary>
         /// Writes the low <paramref name="buffer"/>.Length bytes in big-endian order.
         /// </summary>
-        public static void EncodeIntoPacked(ulong value, Span<byte> buffer)
+        public static void EncodeIntoPacked(in ulong value, Span<byte> buffer)
         {
             Span<byte> tempBuffer = stackalloc byte[8];
             BinaryPrimitives.WriteUInt64BigEndian(tempBuffer, value);

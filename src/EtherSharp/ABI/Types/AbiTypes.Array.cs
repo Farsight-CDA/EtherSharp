@@ -1,5 +1,6 @@
 using EtherSharp.ABI.Types.Base;
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace EtherSharp.ABI.Types;
 
@@ -25,6 +26,30 @@ public static partial class AbiTypes
         return encodedLength <= data.Length / 32
             ? (data, (int) encodedLength)
             : throw new ArgumentException("ABI array length exceeds the available payload.", nameof(bytes));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EncodeValues<T, TCodec>(ReadOnlySpan<T> values, Span<byte> payload)
+        where TCodec : IFixedCodec<T>
+    {
+        for(int i = 0; i < values.Length; i++)
+        {
+            var slot = payload.Slice(32 + (i * 32), 32);
+            TCodec.EncodeInto(in values[i], slot);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static T[] DecodeValues<T, TCodec>(ReadOnlySpan<byte> words, int length)
+        where TCodec : IFixedCodec<T>
+    {
+        var result = new T[length];
+        for(int i = 0; i < length; i++)
+        {
+            result[i] = TCodec.Decode(words.Slice(i * 32, 32));
+        }
+
+        return result;
     }
 
     /// <summary>

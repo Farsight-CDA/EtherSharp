@@ -9,7 +9,7 @@ public static partial class AbiTypes
     /// Represents an ABI unsigned 16-bit value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class UShort : FixedType<ushort>, IPackedEncodeType
+    public sealed class UShort : FixedType<ushort>, IFixedCodec<ushort>
     {
         /// <inheritdoc />
         public int PackedSize => 2;
@@ -28,13 +28,13 @@ public static partial class AbiTypes
         /// <summary>
         /// Encodes an unsigned short as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(ushort value, Span<byte> buffer)
+        public static void EncodeInto(in ushort value, Span<byte> buffer)
             => WriteWord(buffer, value);
 
         /// <summary>
         /// Writes an unsigned short without padding.
         /// </summary>
-        public static void EncodeIntoPacked(ushort value, Span<byte> buffer)
+        public static void EncodeIntoPacked(in ushort value, Span<byte> buffer)
             => BinaryPrimitives.WriteUInt16BigEndian(buffer, value);
 
         /// <summary>

@@ -8,7 +8,7 @@ public static partial class AbiTypes
     /// Represents an ABI <c>uint8</c> value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class Byte : FixedType<byte>, IPackedEncodeType
+    public sealed class Byte : FixedType<byte>, IFixedCodec<byte>
     {
         /// <inheritdoc />
         public int PackedSize => 1;
@@ -25,13 +25,13 @@ public static partial class AbiTypes
         /// <summary>
         /// Encodes a byte as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(byte value, Span<byte> buffer)
+        public static void EncodeInto(in byte value, Span<byte> buffer)
             => WriteWord(buffer, value);
 
         /// <summary>
         /// Writes a single byte without padding.
         /// </summary>
-        public static void EncodeIntoPacked(byte value, Span<byte> buffer)
+        public static void EncodeIntoPacked(in byte value, Span<byte> buffer)
             => buffer[0] = value;
 
         /// <summary>

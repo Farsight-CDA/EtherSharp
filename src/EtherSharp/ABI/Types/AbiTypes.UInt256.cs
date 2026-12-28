@@ -10,7 +10,7 @@ public static partial class AbiTypes
     /// Represents an ABI unsigned 256-bit value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class UInt256 : FixedType<Numerics.UInt256>, IPackedEncodeType
+    public sealed class UInt256 : FixedType<Numerics.UInt256>, IFixedCodec<Numerics.UInt256>
     {
         /// <inheritdoc />
         public int PackedSize { get; }
@@ -41,13 +41,13 @@ public static partial class AbiTypes
         /// <summary>
         /// Encodes an unsigned 256-bit value as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(Numerics.UInt256 value, Span<byte> buffer)
+        public static void EncodeInto(in Numerics.UInt256 value, Span<byte> buffer)
             => WriteWord(buffer, in value);
 
         /// <summary>
         /// Writes the low <paramref name="buffer"/>.Length bytes in big-endian order.
         /// </summary>
-        public static void EncodeIntoPacked(Numerics.UInt256 value, Span<byte> buffer)
+        public static void EncodeIntoPacked(in Numerics.UInt256 value, Span<byte> buffer)
         {
             Span<byte> tempBuffer = stackalloc byte[32];
             WriteWord(tempBuffer, in value);

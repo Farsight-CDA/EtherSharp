@@ -8,7 +8,7 @@ public static partial class AbiTypes
     /// Represents an ABI <c>address</c> value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class Address : FixedType<EtherSharp.Types.Address>, IPackedEncodeType
+    public sealed class Address : FixedType<EtherSharp.Types.Address>, IFixedCodec<EtherSharp.Types.Address>
     {
         /// <inheritdoc />
         public int PackedSize => 20;

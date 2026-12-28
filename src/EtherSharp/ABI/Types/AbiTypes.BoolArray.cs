@@ -25,10 +25,7 @@ public static partial class AbiTypes
             WriteWord(metadata, (uint) payloadOffset);
             WriteWord(payload, (uint) Value.Length);
 
-            for(int i = 0; i < Value.Length; i++)
-            {
-                Bool.EncodeInto(Value[i], payload.Slice(32 + (i * 32), 32));
-            }
+            EncodeValues<bool, Bool>(Value.AsSpan(), payload);
         }
     }
 }

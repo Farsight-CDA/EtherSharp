@@ -8,7 +8,7 @@ public static partial class AbiTypes
     /// Represents an ABI <c>bool</c> value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class Bool : FixedType<bool>, IPackedEncodeType
+    public sealed class Bool : FixedType<bool>, IFixedCodec<bool>
     {
         /// <summary>
         /// Gets the shared ABI boolean wrapper for <see langword="true"/>.
@@ -35,13 +35,13 @@ public static partial class AbiTypes
         /// <summary>
         /// Encodes a boolean as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(bool value, Span<byte> buffer)
+        public static void EncodeInto(in bool value, Span<byte> buffer)
             => WriteWord(buffer, value ? 1u : 0u);
 
         /// <summary>
         /// Encodes a boolean as a single byte.
         /// </summary>
-        public static void EncodeIntoPacked(bool value, Span<byte> buffer)
+        public static void EncodeIntoPacked(in bool value, Span<byte> buffer)
             => buffer[0] = value ? (byte) 1 : (byte) 0;
 
         /// <summary>

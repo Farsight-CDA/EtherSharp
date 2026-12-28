@@ -9,7 +9,7 @@ public static partial class AbiTypes
     /// Represents an ABI fixed-size byte array value.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class SizedBytes<TBytes> : FixedType<TBytes>, IPackedEncodeType
+    public sealed class SizedBytes<TBytes> : FixedType<TBytes>, IFixedCodec<TBytes>
         where TBytes : struct, IFixedBytes<TBytes>
     {
         internal SizedBytes(in TBytes value)
@@ -42,7 +42,7 @@ public static partial class AbiTypes
         /// <summary>
         /// Decodes a fixed-size byte array value.
         /// </summary>
-        public static TBytes Decode(ReadOnlyMemory<byte> bytes)
-            => TBytes.FromBytes(bytes.Span[..TBytes.BYTE_LENGTH]);
+        public static TBytes Decode(ReadOnlySpan<byte> bytes)
+            => TBytes.FromBytes(bytes[..TBytes.BYTE_LENGTH]);
     }
 }

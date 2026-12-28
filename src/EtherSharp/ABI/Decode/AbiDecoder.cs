@@ -91,18 +91,10 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IAbiDecoder
     /// <exception cref="IndexOutOfRangeException">Thrown when the encoded offsets/lengths point outside the payload.</exception>
     public bool[] BoolArray()
     {
-        var (data, arrayLength) = AbiTypes.DecodeArrayPayload(_bytes, BytesRead);
-        bool[] values = new bool[arrayLength];
-
-        int offset = 0;
-        for(int i = 0; i < arrayLength; i++)
-        {
-            values[i] = AbiTypes.Bool.Decode(data.Span[offset..(offset + 32)]);
-            offset += 32;
-        }
-
+        var (data, length) = AbiTypes.DecodeArrayPayload(_bytes, BytesRead);
+        bool[] result = AbiTypes.DecodeValues<bool, AbiTypes.Bool>(data.Span, length);
         ConsumeBytes();
-        return values;
+        return result;
     }
 
     /// <summary>
@@ -112,18 +104,10 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IAbiDecoder
     /// <exception cref="IndexOutOfRangeException">Thrown when the encoded offsets/lengths point outside the payload.</exception>
     public Address[] AddressArray()
     {
-        var (data, arrayLength) = AbiTypes.DecodeArrayPayload(_bytes, BytesRead);
-        var addresses = new Address[arrayLength];
-
-        int offset = 0;
-        for(int i = 0; i < arrayLength; i++)
-        {
-            addresses[i] = AbiTypes.Address.Decode(data.Span[offset..(offset + 32)]);
-            offset += 32;
-        }
-
+        var (data, length) = AbiTypes.DecodeArrayPayload(_bytes, BytesRead);
+        var result = AbiTypes.DecodeValues<Address, AbiTypes.Address>(data.Span, length);
         ConsumeBytes();
-        return addresses;
+        return result;
     }
 
     /// <summary>

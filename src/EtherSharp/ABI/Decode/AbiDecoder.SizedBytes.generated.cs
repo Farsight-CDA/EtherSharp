@@ -12,7 +12,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 1-byte value.</returns>
     public Bytes1 Bytes1()
     {
-        var result = AbiTypes.SizedBytes<Bytes1>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes1>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -23,7 +23,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 2-byte value.</returns>
     public Bytes2 Bytes2()
     {
-        var result = AbiTypes.SizedBytes<Bytes2>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes2>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -34,7 +34,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 3-byte value.</returns>
     public Bytes3 Bytes3()
     {
-        var result = AbiTypes.SizedBytes<Bytes3>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes3>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -45,7 +45,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 4-byte value.</returns>
     public Bytes4 Bytes4()
     {
-        var result = AbiTypes.SizedBytes<Bytes4>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes4>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -56,7 +56,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 5-byte value.</returns>
     public Bytes5 Bytes5()
     {
-        var result = AbiTypes.SizedBytes<Bytes5>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes5>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -67,7 +67,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 6-byte value.</returns>
     public Bytes6 Bytes6()
     {
-        var result = AbiTypes.SizedBytes<Bytes6>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes6>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -78,7 +78,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 7-byte value.</returns>
     public Bytes7 Bytes7()
     {
-        var result = AbiTypes.SizedBytes<Bytes7>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes7>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -89,7 +89,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 8-byte value.</returns>
     public Bytes8 Bytes8()
     {
-        var result = AbiTypes.SizedBytes<Bytes8>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes8>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -100,7 +100,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 9-byte value.</returns>
     public Bytes9 Bytes9()
     {
-        var result = AbiTypes.SizedBytes<Bytes9>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes9>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -111,7 +111,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 10-byte value.</returns>
     public Bytes10 Bytes10()
     {
-        var result = AbiTypes.SizedBytes<Bytes10>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes10>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -122,7 +122,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 11-byte value.</returns>
     public Bytes11 Bytes11()
     {
-        var result = AbiTypes.SizedBytes<Bytes11>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes11>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -133,7 +133,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 12-byte value.</returns>
     public Bytes12 Bytes12()
     {
-        var result = AbiTypes.SizedBytes<Bytes12>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes12>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -144,7 +144,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 13-byte value.</returns>
     public Bytes13 Bytes13()
     {
-        var result = AbiTypes.SizedBytes<Bytes13>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes13>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -155,7 +155,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 14-byte value.</returns>
     public Bytes14 Bytes14()
     {
-        var result = AbiTypes.SizedBytes<Bytes14>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes14>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -166,7 +166,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 15-byte value.</returns>
     public Bytes15 Bytes15()
     {
-        var result = AbiTypes.SizedBytes<Bytes15>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes15>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -177,7 +177,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 16-byte value.</returns>
     public Bytes16 Bytes16()
     {
-        var result = AbiTypes.SizedBytes<Bytes16>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes16>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -188,7 +188,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 17-byte value.</returns>
     public Bytes17 Bytes17()
     {
-        var result = AbiTypes.SizedBytes<Bytes17>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes17>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -199,7 +199,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 18-byte value.</returns>
     public Bytes18 Bytes18()
     {
-        var result = AbiTypes.SizedBytes<Bytes18>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes18>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -210,7 +210,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 19-byte value.</returns>
     public Bytes19 Bytes19()
     {
-        var result = AbiTypes.SizedBytes<Bytes19>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes19>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -221,7 +221,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 20-byte value.</returns>
     public Bytes20 Bytes20()
     {
-        var result = AbiTypes.SizedBytes<Bytes20>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes20>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -232,7 +232,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 21-byte value.</returns>
     public Bytes21 Bytes21()
     {
-        var result = AbiTypes.SizedBytes<Bytes21>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes21>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -243,7 +243,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 22-byte value.</returns>
     public Bytes22 Bytes22()
     {
-        var result = AbiTypes.SizedBytes<Bytes22>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes22>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -254,7 +254,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 23-byte value.</returns>
     public Bytes23 Bytes23()
     {
-        var result = AbiTypes.SizedBytes<Bytes23>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes23>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -265,7 +265,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 24-byte value.</returns>
     public Bytes24 Bytes24()
     {
-        var result = AbiTypes.SizedBytes<Bytes24>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes24>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -276,7 +276,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 25-byte value.</returns>
     public Bytes25 Bytes25()
     {
-        var result = AbiTypes.SizedBytes<Bytes25>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes25>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -287,7 +287,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 26-byte value.</returns>
     public Bytes26 Bytes26()
     {
-        var result = AbiTypes.SizedBytes<Bytes26>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes26>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -298,7 +298,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 27-byte value.</returns>
     public Bytes27 Bytes27()
     {
-        var result = AbiTypes.SizedBytes<Bytes27>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes27>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -309,7 +309,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 28-byte value.</returns>
     public Bytes28 Bytes28()
     {
-        var result = AbiTypes.SizedBytes<Bytes28>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes28>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -320,7 +320,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 29-byte value.</returns>
     public Bytes29 Bytes29()
     {
-        var result = AbiTypes.SizedBytes<Bytes29>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes29>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -331,7 +331,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 30-byte value.</returns>
     public Bytes30 Bytes30()
     {
-        var result = AbiTypes.SizedBytes<Bytes30>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes30>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -342,7 +342,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 31-byte value.</returns>
     public Bytes31 Bytes31()
     {
-        var result = AbiTypes.SizedBytes<Bytes31>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes31>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }
@@ -353,7 +353,7 @@ public partial class AbiDecoder
     /// <returns>The decoded 32-byte value.</returns>
     public Bytes32 Bytes32()
     {
-        var result = AbiTypes.SizedBytes<Bytes32>.Decode(_bytes.Slice(BytesRead, 32));
+        var result = AbiTypes.SizedBytes<Bytes32>.Decode(CurrentSlot);
         ConsumeBytes();
         return result;
     }

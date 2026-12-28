@@ -27,12 +27,7 @@ public static partial class AbiTypes
             WriteWord(metadata, (uint) payloadOffset);
             WriteWord(payload, (uint) Value.Length);
 
-            for(int i = 0; i < Value.Length; i++)
-            {
-                var slot = payload.Slice(32 + (i * 32), 32);
-
-                SizedBytes<TBytes>.EncodeInto(Value[i], slot);
-            }
+            EncodeValues<TBytes, SizedBytes<TBytes>>(Value.AsSpan(), payload);
         }
 
         /// <summary>
@@ -41,15 +36,7 @@ public static partial class AbiTypes
         public static TBytes[] Decode(ReadOnlyMemory<byte> bytes, int metaDataOffset)
         {
             var (data, length) = DecodeArrayPayload(bytes, metaDataOffset);
-
-            var results = new TBytes[length];
-
-            for(int i = 0; i < length; i++)
-            {
-                results[i] = TBytes.FromBytes(data.Slice(i * 32, TBytes.BYTE_LENGTH).Span);
-            }
-
-            return results;
+            return DecodeValues<TBytes, SizedBytes<TBytes>>(data.Span, length);
         }
     }
 }

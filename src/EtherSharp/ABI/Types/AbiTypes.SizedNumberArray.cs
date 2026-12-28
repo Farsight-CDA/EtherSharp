@@ -1,7 +1,6 @@
 using EtherSharp.ABI.Types.Base;
 using System.Collections.Immutable;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace EtherSharp.ABI.Types;
@@ -51,89 +50,33 @@ public static partial class AbiTypes
             WriteWord(metadata, (uint) payloadOffset);
             WriteWord(payload, (uint) Value.Length);
 
-            var value = ImmutableCollectionsMarshal.AsArray(Value)!;
-            switch(typeof(TInner))
+            object values = ImmutableCollectionsMarshal.AsArray(Value)!;
+            switch(default(TInner))
             {
-                case Type us8 when us8 == typeof(byte):
-                {
-                    byte[] values = Unsafe.As<TInner[], byte[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        Byte.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case byte:
+                    EncodeValues<byte, Byte>((byte[]) values, payload);
                     break;
-                }
-                case Type s8 when s8 == typeof(sbyte):
-                {
-                    sbyte[] values = Unsafe.As<TInner[], sbyte[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        SByte.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case sbyte:
+                    EncodeValues<sbyte, SByte>((sbyte[]) values, payload);
                     break;
-                }
-                case Type us16 when us16 == typeof(ushort):
-                {
-                    ushort[] values = Unsafe.As<TInner[], ushort[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        UShort.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case ushort:
+                    EncodeValues<ushort, UShort>((ushort[]) values, payload);
                     break;
-                }
-                case Type s16 when s16 == typeof(short):
-                {
-                    short[] values = Unsafe.As<TInner[], short[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        Short.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case short:
+                    EncodeValues<short, Short>((short[]) values, payload);
                     break;
-                }
-                case Type us32 when us32 == typeof(uint):
-                {
-                    uint[] values = Unsafe.As<TInner[], uint[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        UInt.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case uint:
+                    EncodeValues<uint, UInt>((uint[]) values, payload);
                     break;
-                }
-                case Type s32 when s32 == typeof(int):
-                {
-                    int[] values = Unsafe.As<TInner[], int[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        Int.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case int:
+                    EncodeValues<int, Int>((int[]) values, payload);
                     break;
-                }
-                case Type us64 when us64 == typeof(ulong):
-                {
-                    ulong[] values = Unsafe.As<TInner[], ulong[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        ULong.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case ulong:
+                    EncodeValues<ulong, ULong>((ulong[]) values, payload);
                     break;
-                }
-                case Type s64 when s64 == typeof(long):
-                {
-                    long[] values = Unsafe.As<TInner[], long[]>(ref value);
-                    for(int i = 0; i < values.Length; i++)
-                    {
-                        Long.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
-                    }
-
+                case long:
+                    EncodeValues<long, Long>((long[]) values, payload);
                     break;
-                }
                 default:
                     throw new NotImplementedException();
             }
@@ -145,102 +88,21 @@ public static partial class AbiTypes
         public static TInner[] Decode(ReadOnlyMemory<byte> bytes, int metaDataOffset)
         {
             var (data, length) = DecodeArrayPayload(bytes, metaDataOffset);
-            var words = data.Span;
 
-            switch(typeof(TInner))
+            object result = default(TInner) switch
             {
-                case Type us8 when us8 == typeof(byte):
-                {
-                    byte[] arr = new byte[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = Byte.Decode(slot);
-                    }
+                byte => DecodeValues<byte, Byte>(data.Span, length),
+                sbyte => DecodeValues<sbyte, SByte>(data.Span, length),
+                ushort => DecodeValues<ushort, UShort>(data.Span, length),
+                short => DecodeValues<short, Short>(data.Span, length),
+                uint => DecodeValues<uint, UInt>(data.Span, length),
+                int => DecodeValues<int, Int>(data.Span, length),
+                ulong => DecodeValues<ulong, ULong>(data.Span, length),
+                long => DecodeValues<long, Long>(data.Span, length),
+                _ => throw new ArgumentException($"Expected primitive number type, got {typeof(TInner)}")
+            };
 
-                    return (TInner[]) (object) arr;
-                }
-                case Type s8 when s8 == typeof(sbyte):
-                {
-                    sbyte[] arr = new sbyte[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = SByte.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                case Type us16 when us16 == typeof(ushort):
-                {
-                    ushort[] arr = new ushort[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = UShort.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                case Type s16 when s16 == typeof(short):
-                {
-                    short[] arr = new short[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = Short.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                case Type us32 when us32 == typeof(uint):
-                {
-                    uint[] arr = new uint[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = UInt.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                case Type s32 when s32 == typeof(int):
-                {
-                    int[] arr = new int[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = Int.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                    ;
-                case Type us64 when us64 == typeof(ulong):
-                {
-                    ulong[] arr = new ulong[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = ULong.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                case Type s64 when s64 == typeof(long):
-                {
-                    long[] arr = new long[length];
-                    for(int i = 0; i < length; i++)
-                    {
-                        var slot = words.Slice(i * 32, 32);
-                        arr[i] = Long.Decode(slot);
-                    }
-
-                    return (TInner[]) (object) arr;
-                }
-                default:
-                    throw new ArgumentException($"Expected primitive number type, got {typeof(TInner)}");
-            }
+            return (TInner[]) result;
         }
     }
 }
