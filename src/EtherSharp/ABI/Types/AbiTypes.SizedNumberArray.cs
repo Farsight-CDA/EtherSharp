@@ -99,7 +99,7 @@ public static partial class AbiTypes
                     uint[] values = Unsafe.As<TInner[], uint[]>(ref value);
                     for(int i = 0; i < values.Length; i++)
                     {
-                        UInt.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32), false);
+                        UInt.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
                     }
 
                     break;
@@ -109,7 +109,7 @@ public static partial class AbiTypes
                     int[] values = Unsafe.As<TInner[], int[]>(ref value);
                     for(int i = 0; i < values.Length; i++)
                     {
-                        Int.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32), false);
+                        Int.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
                     }
 
                     break;
@@ -119,7 +119,7 @@ public static partial class AbiTypes
                     ulong[] values = Unsafe.As<TInner[], ulong[]>(ref value);
                     for(int i = 0; i < values.Length; i++)
                     {
-                        ULong.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32), false);
+                        ULong.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
                     }
 
                     break;
@@ -129,7 +129,7 @@ public static partial class AbiTypes
                     long[] values = Unsafe.As<TInner[], long[]>(ref value);
                     for(int i = 0; i < values.Length; i++)
                     {
-                        Long.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32), false);
+                        Long.EncodeInto(values[i], payload.Slice(32 + (i * 32), 32));
                     }
 
                     break;

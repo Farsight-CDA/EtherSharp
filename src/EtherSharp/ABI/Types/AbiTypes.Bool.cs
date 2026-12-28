@@ -30,13 +30,19 @@ public static partial class AbiTypes
             => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes a boolean value.
+        /// Encodes a boolean as a 32-byte ABI word.
         /// </summary>
         public static void EncodeInto(bool value, Span<byte> buffer)
-            => Byte.EncodeInto(value ? (byte) 1 : (byte) 0, buffer);
+            => WriteWord(buffer, value ? 1u : 0u);
+
+        /// <summary>
+        /// Encodes a boolean as a single byte.
+        /// </summary>
+        public static void EncodeIntoPacked(bool value, Span<byte> buffer)
+            => buffer[0] = value ? (byte) 1 : (byte) 0;
 
         /// <summary>
         /// Decodes a boolean from an ABI word.

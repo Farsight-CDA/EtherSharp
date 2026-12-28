@@ -44,7 +44,7 @@ public static partial class AbiTypes
             for(int i = 0; i < Value.Length; i++)
             {
                 var slot = payload.Slice(32 + (i * 32), 32);
-                Int256.EncodeInto(Value[i], slot, false);
+                Int256.EncodeInto(Value[i], slot);
             }
         }
 

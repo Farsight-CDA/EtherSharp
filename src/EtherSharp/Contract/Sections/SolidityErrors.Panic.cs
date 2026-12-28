@@ -56,7 +56,7 @@ public static partial class SolidityErrors
         {
             byte[] data = new byte[4 + 32];
             Selector.CopyTo(data);
-            AbiTypes.UInt256.EncodeInto((UInt256) (byte) type, data.AsSpan(4), false);
+            AbiTypes.UInt256.EncodeInto((UInt256) (byte) type, data.AsSpan(4));
             return data;
         }
 

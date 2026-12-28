@@ -32,26 +32,25 @@ public static partial class AbiTypes
 
         /// <inheritdoc />
         public override void Encode(Span<byte> buffer)
-            => EncodeInto(Value, buffer, false);
+            => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer, true);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes an unsigned long into ABI or packed form.
+        /// Encodes an unsigned long as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(ulong value, Span<byte> buffer, bool isPacked)
+        public static void EncodeInto(ulong value, Span<byte> buffer)
+            => WriteWord(buffer, value);
+
+        /// <summary>
+        /// Writes the low <paramref name="buffer"/>.Length bytes in big-endian order.
+        /// </summary>
+        public static void EncodeIntoPacked(ulong value, Span<byte> buffer)
         {
-            if(isPacked)
-            {
-                Span<byte> tempBuffer = stackalloc byte[8];
-                BinaryPrimitives.WriteUInt64BigEndian(tempBuffer, value);
-                tempBuffer[^buffer.Length..].CopyTo(buffer);
-            }
-            else
-            {
-                WriteWord(buffer, value);
-            }
+            Span<byte> tempBuffer = stackalloc byte[8];
+            BinaryPrimitives.WriteUInt64BigEndian(tempBuffer, value);
+            tempBuffer[^buffer.Length..].CopyTo(buffer);
         }
 
         /// <summary>

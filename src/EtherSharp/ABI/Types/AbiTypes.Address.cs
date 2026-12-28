@@ -17,25 +17,22 @@ public static partial class AbiTypes
 
         /// <inheritdoc />
         public override void Encode(Span<byte> buffer)
-            => EncodeInto(Value, buffer, false);
+            => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer, true);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes an address into ABI or packed form.
+        /// Encodes an address as a 32-byte ABI word.
         /// </summary>
-        public static void EncodeInto(in EtherSharp.Types.Address value, Span<byte> buffer, bool isPacked)
-        {
-            if(isPacked)
-            {
-                value.CopyTo(buffer);
-            }
-            else
-            {
-                WriteWord(buffer, in value);
-            }
-        }
+        public static void EncodeInto(in EtherSharp.Types.Address value, Span<byte> buffer)
+            => WriteWord(buffer, in value);
+
+        /// <summary>
+        /// Writes the 20 address bytes without padding.
+        /// </summary>
+        public static void EncodeIntoPacked(in EtherSharp.Types.Address value, Span<byte> buffer)
+            => value.CopyTo(buffer);
 
         /// <summary>
         /// Decodes an address from a 32-byte ABI word.

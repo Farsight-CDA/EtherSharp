@@ -27,7 +27,7 @@ public static partial class AbiTypes
 
             for(int i = 0; i < Value.Length; i++)
             {
-                Address.EncodeInto(Value[i], payload.Slice(32 + (i * 32), 32), false);
+                Address.EncodeInto(Value[i], payload.Slice(32 + (i * 32), 32));
             }
         }
     }

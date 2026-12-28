@@ -25,22 +25,19 @@ public static partial class AbiTypes
             => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes a fixed-size byte array value.
+        /// Encodes fixed-size bytes as a 32-byte ABI word.
         /// </summary>
         public static void EncodeInto(in TBytes value, Span<byte> buffer)
-        {
-            if(buffer.Length == 32)
-            {
-                WriteWord(buffer, in value);
-            }
-            else
-            {
-                value.CopyTo(buffer[..TBytes.BYTE_LENGTH]);
-            }
-        }
+            => WriteWord(buffer, in value);
+
+        /// <summary>
+        /// Writes the fixed-size bytes without padding.
+        /// </summary>
+        public static void EncodeIntoPacked(in TBytes value, Span<byte> buffer)
+            => value.CopyTo(buffer[..TBytes.BYTE_LENGTH]);
 
         /// <summary>
         /// Decodes a fixed-size byte array value.

@@ -21,22 +21,19 @@ public static partial class AbiTypes
             => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes a signed short value.
+        /// Encodes a signed short as a 32-byte ABI word.
         /// </summary>
         public static void EncodeInto(short value, Span<byte> buffer)
-        {
-            if(buffer.Length == 32)
-            {
-                WriteWord(buffer, value);
-            }
-            else
-            {
-                BinaryPrimitives.WriteInt16BigEndian(buffer[^2..], value);
-            }
-        }
+            => WriteWord(buffer, value);
+
+        /// <summary>
+        /// Writes a signed short without padding.
+        /// </summary>
+        public static void EncodeIntoPacked(short value, Span<byte> buffer)
+            => BinaryPrimitives.WriteInt16BigEndian(buffer, value);
 
         /// <summary>
         /// Decodes a signed short from an ABI word.

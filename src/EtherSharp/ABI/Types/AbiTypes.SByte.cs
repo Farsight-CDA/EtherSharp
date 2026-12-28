@@ -20,22 +20,19 @@ public static partial class AbiTypes
             => EncodeInto(Value, buffer);
 
         void IPackedEncodeType.EncodePacked(Span<byte> buffer)
-            => EncodeInto(Value, buffer);
+            => EncodeIntoPacked(Value, buffer);
 
         /// <summary>
-        /// Encodes a signed byte value.
+        /// Encodes a signed byte as a 32-byte ABI word.
         /// </summary>
         public static void EncodeInto(sbyte value, Span<byte> buffer)
-        {
-            if(buffer.Length == 32)
-            {
-                WriteWord(buffer, value);
-            }
-            else
-            {
-                buffer[^1] = (byte) value;
-            }
-        }
+            => WriteWord(buffer, value);
+
+        /// <summary>
+        /// Writes a signed byte without padding.
+        /// </summary>
+        public static void EncodeIntoPacked(sbyte value, Span<byte> buffer)
+            => buffer[0] = (byte) value;
 
         /// <summary>
         /// Decodes a signed byte from an ABI word.
