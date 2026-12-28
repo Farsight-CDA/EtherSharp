@@ -60,7 +60,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     /// Creates a websocket JSON-RPC transport bound to the provided endpoint URI.
     /// </summary>
     /// <param name="uri">Websocket RPC endpoint URI.</param>
-    /// <param name="requestTimeout">Timeout used for each connection attempt and pending RPC calls.</param>
+    /// <param name="requestTimeout">Timeout per connection attempt and per RPC call, including the send queue, write and response.</param>
     /// <param name="provider">Service provider used for logging, instrumentation, and serializer configuration.</param>
     /// <param name="additionalTags">Additional OpenTelemetry tags.</param>
     /// <param name="configureWebSocketOptions">Optional callback invoked before every connection attempt, including reconnects. Compression is disabled unless configured through the socket options.</param>
@@ -170,7 +170,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
 
             foreach(var r in _pendingRequests)
             {
-                r.Value.SetException(connectionError);
+                _ = r.Value.TrySetException(connectionError);
             }
 
             _pendingRequests.Clear();
@@ -322,7 +322,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
                 }
                 catch(Exception ex)
                 {
-                    value.SetException(ex);
+                    _ = value.TrySetException(ex);
                 }
 
                 break;
@@ -572,70 +572,80 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     {
         long startTimestamp = Stopwatch.GetTimestamp();
         var responseHandler = new JsonRpcResponseHandler<TResult>();
-
-        // The socket copies (masks) the payload into its own send buffer, so the rented buffer can be returned
-        // as soon as SendAsync completes.
-        using(payload)
-        {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
-
-            try
-            {
-                if(_socket is null || _socket.State != WebSocketState.Open)
-                {
-                    throw new RpcTransportException("The WebSocket is not connected.");
-                }
-
-                _pendingRequests.TryAdd(requestId, responseHandler);
-
-                try
-                {
-                    await _sendSemaphore.WaitAsync(cancellationToken);
-                    try
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if(requestOptions.TryGetValue(
-                            RpcRequestOptionsKeys.Statistics,
-                            out var statistics
-                        ))
-                        {
-                            statistics.RecordRequest(method, payload.Length);
-                        }
-
-                        await _socket.SendAsync(payload.Memory, WebSocketMessageType.Text, true, cancellationToken);
-                    }
-                    finally
-                    {
-                        _sendSemaphore.Release();
-                    }
-                }
-                catch
-                {
-                    _pendingRequests.TryRemove(requestId, out _);
-                    throw;
-                }
-            }
-            catch(ObjectDisposedException)
-            {
-                throw new RpcTransportException("The WebSocket is not connected.");
-            }
-        }
+        using var timeoutCts = new CancellationTokenSource();
 
         JsonRpcResponse<TResult> jsonRpcResponse;
         try
         {
-            jsonRpcResponse = await responseHandler.Task.WaitAsync(_requestTimeout, cancellationToken);
+            using(payload)
+            {
+                ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+                // A queued request must never move to a replacement connection.
+                var socket = _socket;
+                if(socket?.State != WebSocketState.Open)
+                {
+                    throw new RpcTransportException("The WebSocket is not connected.");
+                }
+
+                timeoutCts.CancelAfter(_requestTimeout);
+                if(!await _sendSemaphore.WaitAsync(_requestTimeout, cancellationToken))
+                {
+                    throw new TimeoutException();
+                }
+
+                try
+                {
+                    if(socket.State != WebSocketState.Open)
+                    {
+                        throw new RpcTransportException("The WebSocket is not connected.");
+                    }
+
+                    if(requestOptions.TryGetValue(RpcRequestOptionsKeys.Statistics, out var statistics))
+                    {
+                        statistics.RecordRequest(method, payload.Length);
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    timeoutCts.Token.ThrowIfCancellationRequested();
+                    _pendingRequests.TryAdd(requestId, responseHandler);
+
+                    // Passing the caller's token here would abort the shared socket on cancellation.
+                    await socket.SendAsync(payload.Memory, WebSocketMessageType.Text, true, timeoutCts.Token);
+                }
+                catch(ObjectDisposedException)
+                {
+                    throw new RpcTransportException("The WebSocket is not connected.");
+                }
+                finally
+                {
+                    _sendSemaphore.Release();
+                }
+            }
+
+            using var timeoutRegistration = responseHandler.RegisterCancellation(timeoutCts.Token);
+            using var callerRegistration = responseHandler.RegisterCancellation(cancellationToken);
+            jsonRpcResponse = await responseHandler.Task;
         }
-        catch(TimeoutException)
+        catch(Exception ex)
         {
             _pendingRequests.TryRemove(requestId, out _);
             _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
-            throw new TimeoutException($"No response received from server within {_requestTimeout} timeout");
-        }
-        catch(OperationCanceledException)
-        {
-            _pendingRequests.TryRemove(requestId, out _);
-            _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
+
+            // A failed send can race a disconnect that faults the response before we await it.
+            if(!responseHandler.TrySetCanceled(CancellationToken.None))
+            {
+                _ = responseHandler.Task.Exception;
+            }
+
+            bool timedOut = ex is OperationCanceledException canceled
+                && timeoutCts.IsCancellationRequested
+                && canceled.CancellationToken == timeoutCts.Token;
+            if(timedOut || ex is TimeoutException)
+            {
+                throw new TimeoutException($"WebSocket RPC request timed out after {_requestTimeout}.", ex);
+            }
+
             throw;
         }
 
@@ -655,7 +665,6 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
             return RpcResult<TResult>.Null.Instance;
         }
 
-        //
         _rpcRequestMetrics.Add(method, RpcRequestStatus.Success, startTimestamp);
         return new RpcResult<TResult>.Success(jsonRpcResponse.Result!);
     }

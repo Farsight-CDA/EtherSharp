@@ -9,9 +9,12 @@ internal sealed class JsonRpcResponseHandler<TResult> : TaskCompletionSource<Jso
     {
     }
 
+    public CancellationTokenRegistration RegisterCancellation(CancellationToken cancellationToken)
+        => cancellationToken.Register(static (state, token) => ((JsonRpcResponseHandler<TResult>) state!).TrySetCanceled(token), this);
+
     public void SetResponse(ReadOnlySpan<byte> json, JsonSerializerOptions options)
     {
         var response = JsonSerializer.Deserialize<JsonRpcResponse<TResult>>(json, options);
-        SetResult(response);
+        _ = TrySetResult(response);
     }
 }
