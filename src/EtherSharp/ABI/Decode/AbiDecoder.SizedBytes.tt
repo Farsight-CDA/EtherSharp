@@ -12,11 +12,7 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded 1-byte value.</returns>
     public Bytes1 Bytes1()
-    {
-        var result = AbiTypes.SizedBytes<Bytes1>.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Bytes1, AbiTypes.SizedBytes<Bytes1>>();
 
 <#
     for(var i = 2; i <= 32; i++)
@@ -27,11 +23,7 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded <#=i#>-byte value.</returns>
     public Bytes<#=i#> Bytes<#=i#>()
-    {
-        var result = AbiTypes.SizedBytes<Bytes<#=i#>>.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Bytes<#=i#>, AbiTypes.SizedBytes<Bytes<#=i#>>>();
 
 <#
     }

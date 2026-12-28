@@ -12,44 +12,28 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded signed byte value.</returns>
     public sbyte Int8()
-    {
-        var result = AbiTypes.SByte.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<sbyte, AbiTypes.SByte>();
 
     /// <summary>
     /// Reads a uint8 value from the input.
     /// </summary>
     /// <returns>The decoded byte value.</returns>
     public byte UInt8()
-    {
-        var result = AbiTypes.Byte.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<byte, AbiTypes.Byte>();
 
     /// <summary>
     /// Reads an int16 value from the input.
     /// </summary>
     /// <returns>The decoded short value.</returns>
     public short Int16()
-    {
-        var result = AbiTypes.Short.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<short, AbiTypes.Short>();
 
     /// <summary>
     /// Reads a uint16 value from the input.
     /// </summary>
     /// <returns>The decoded unsigned short value.</returns>
     public ushort UInt16()
-    {
-        var result = AbiTypes.UShort.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ushort, AbiTypes.UShort>();
 
 <#
     for (var i = 24; i <= 32; i += 8) {
@@ -59,22 +43,14 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded int value.</returns>
     public int Int<#=i#>()
-    {
-        var result = AbiTypes.Int.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<int, AbiTypes.Int>();
 
     /// <summary>
     /// Reads a uint<#=i#> value from the input.
     /// </summary>
     /// <returns>The decoded uint value.</returns>
     public uint UInt<#=i#>()
-    {
-        var result = AbiTypes.UInt.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<uint, AbiTypes.UInt>();
 <#
     }
 #>
@@ -87,22 +63,14 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded long value.</returns>
     public long Int<#=i#>()
-    {
-        var result = AbiTypes.Long.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<long, AbiTypes.Long>();
 
     /// <summary>
     /// Reads a uint<#=i#> value from the input.
     /// </summary>
     /// <returns>The decoded ulong value.</returns>
     public ulong UInt<#=i#>()
-    {
-        var result = AbiTypes.ULong.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ulong, AbiTypes.ULong>();
 <#
     }
 #>
@@ -115,22 +83,14 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int<#=i#>()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint<#=i#> value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt<#=i#>()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
 <#
     }
 #>

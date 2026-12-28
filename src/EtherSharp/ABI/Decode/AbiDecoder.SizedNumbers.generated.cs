@@ -11,675 +11,419 @@ public partial class AbiDecoder
     /// </summary>
     /// <returns>The decoded signed byte value.</returns>
     public sbyte Int8()
-    {
-        var result = AbiTypes.SByte.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<sbyte, AbiTypes.SByte>();
 
     /// <summary>
     /// Reads a uint8 value from the input.
     /// </summary>
     /// <returns>The decoded byte value.</returns>
     public byte UInt8()
-    {
-        var result = AbiTypes.Byte.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<byte, AbiTypes.Byte>();
 
     /// <summary>
     /// Reads an int16 value from the input.
     /// </summary>
     /// <returns>The decoded short value.</returns>
     public short Int16()
-    {
-        var result = AbiTypes.Short.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<short, AbiTypes.Short>();
 
     /// <summary>
     /// Reads a uint16 value from the input.
     /// </summary>
     /// <returns>The decoded unsigned short value.</returns>
     public ushort UInt16()
-    {
-        var result = AbiTypes.UShort.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ushort, AbiTypes.UShort>();
 
     /// <summary>
     /// Reads an int24 value from the input.
     /// </summary>
     /// <returns>The decoded int value.</returns>
     public int Int24()
-    {
-        var result = AbiTypes.Int.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<int, AbiTypes.Int>();
 
     /// <summary>
     /// Reads a uint24 value from the input.
     /// </summary>
     /// <returns>The decoded uint value.</returns>
     public uint UInt24()
-    {
-        var result = AbiTypes.UInt.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<uint, AbiTypes.UInt>();
     /// <summary>
     /// Reads an int32 value from the input.
     /// </summary>
     /// <returns>The decoded int value.</returns>
     public int Int32()
-    {
-        var result = AbiTypes.Int.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<int, AbiTypes.Int>();
 
     /// <summary>
     /// Reads a uint32 value from the input.
     /// </summary>
     /// <returns>The decoded uint value.</returns>
     public uint UInt32()
-    {
-        var result = AbiTypes.UInt.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<uint, AbiTypes.UInt>();
 
     /// <summary>
     /// Reads an int40 value from the input.
     /// </summary>
     /// <returns>The decoded long value.</returns>
     public long Int40()
-    {
-        var result = AbiTypes.Long.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<long, AbiTypes.Long>();
 
     /// <summary>
     /// Reads a uint40 value from the input.
     /// </summary>
     /// <returns>The decoded ulong value.</returns>
     public ulong UInt40()
-    {
-        var result = AbiTypes.ULong.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ulong, AbiTypes.ULong>();
     /// <summary>
     /// Reads an int48 value from the input.
     /// </summary>
     /// <returns>The decoded long value.</returns>
     public long Int48()
-    {
-        var result = AbiTypes.Long.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<long, AbiTypes.Long>();
 
     /// <summary>
     /// Reads a uint48 value from the input.
     /// </summary>
     /// <returns>The decoded ulong value.</returns>
     public ulong UInt48()
-    {
-        var result = AbiTypes.ULong.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ulong, AbiTypes.ULong>();
     /// <summary>
     /// Reads an int56 value from the input.
     /// </summary>
     /// <returns>The decoded long value.</returns>
     public long Int56()
-    {
-        var result = AbiTypes.Long.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<long, AbiTypes.Long>();
 
     /// <summary>
     /// Reads a uint56 value from the input.
     /// </summary>
     /// <returns>The decoded ulong value.</returns>
     public ulong UInt56()
-    {
-        var result = AbiTypes.ULong.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ulong, AbiTypes.ULong>();
     /// <summary>
     /// Reads an int64 value from the input.
     /// </summary>
     /// <returns>The decoded long value.</returns>
     public long Int64()
-    {
-        var result = AbiTypes.Long.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<long, AbiTypes.Long>();
 
     /// <summary>
     /// Reads a uint64 value from the input.
     /// </summary>
     /// <returns>The decoded ulong value.</returns>
     public ulong UInt64()
-    {
-        var result = AbiTypes.ULong.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<ulong, AbiTypes.ULong>();
 
     /// <summary>
     /// Reads an int72 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int72()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint72 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt72()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int80 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int80()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint80 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt80()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int88 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int88()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint88 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt88()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int96 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int96()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint96 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt96()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int104 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int104()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint104 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt104()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int112 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int112()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint112 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt112()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int120 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int120()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint120 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt120()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int128 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int128()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint128 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt128()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int136 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int136()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint136 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt136()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int144 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int144()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint144 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt144()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int152 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int152()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint152 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt152()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int160 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int160()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint160 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt160()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int168 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int168()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint168 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt168()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int176 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int176()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint176 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt176()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int184 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int184()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint184 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt184()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int192 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int192()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint192 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt192()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int200 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int200()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint200 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt200()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int208 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int208()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint208 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt208()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int216 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int216()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint216 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt216()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int224 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int224()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint224 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt224()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int232 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int232()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint232 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt232()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int240 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int240()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint240 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt240()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int248 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int248()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint248 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt248()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
     /// <summary>
     /// Reads an int256 value from the input.
     /// </summary>
     /// <returns>The decoded Int256 value.</returns>
     public Int256 Int256()
-    {
-        var result = AbiTypes.Int256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Int256, AbiTypes.Int256>();
 
     /// <summary>
     /// Reads a uint256 value from the input.
     /// </summary>
     /// <returns>The decoded UInt256 value.</returns>
     public UInt256 UInt256()
-    {
-        var result = AbiTypes.UInt256.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<UInt256, AbiTypes.UInt256>();
 }

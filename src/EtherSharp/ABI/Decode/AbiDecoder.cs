@@ -1,4 +1,5 @@
 using EtherSharp.ABI.Types;
+using EtherSharp.ABI.Types.Base;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
 
@@ -22,27 +23,27 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IAbiDecoder
     private void ConsumeBytes()
         => BytesRead += 32;
 
+    private T ReadWord<T, TCodec>()
+        where TCodec : IFixedCodec<T>
+    {
+        var result = TCodec.Decode(CurrentSlot);
+        ConsumeBytes();
+        return result;
+    }
+
     /// <summary>
     /// Decodes the next ABI slot as a boolean value.
     /// </summary>
     /// <returns>The decoded boolean.</returns>
     public bool Bool()
-    {
-        bool result = AbiTypes.Bool.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<bool, AbiTypes.Bool>();
 
     /// <summary>
     /// Decodes the next ABI slot as an Ethereum address.
     /// </summary>
     /// <returns>The decoded address.</returns>
     public Address Address()
-    {
-        var result = AbiTypes.Address.Decode(CurrentSlot);
-        ConsumeBytes();
-        return result;
-    }
+        => ReadWord<Address, AbiTypes.Address>();
 
     /// <summary>
     /// Decodes the next ABI slot as a dynamic UTF-8 string.
