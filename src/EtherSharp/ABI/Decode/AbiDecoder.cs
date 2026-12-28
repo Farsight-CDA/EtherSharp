@@ -143,43 +143,28 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IFixedTupleDecoder
             throw new ArgumentException("Invalid bitLength", nameof(bitLength));
         }
 
-        var result = bitLength switch
+        Array result = bitLength switch
         {
-            8 when isUnsigned => AbiTypes.SizedNumberArray<byte>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(byte)}")
-                : b,
-            8 when !isUnsigned => AbiTypes.SizedNumberArray<sbyte>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(sbyte)}")
-                : b,
-            16 when isUnsigned => AbiTypes.SizedNumberArray<ushort>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(ushort)}")
-                : b,
-            16 when !isUnsigned => AbiTypes.SizedNumberArray<short>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(short)}")
-                : b,
-            > 16 and <= 32 when isUnsigned => AbiTypes.SizedNumberArray<uint>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(uint)}")
-                : b,
-            > 16 and <= 32 when !isUnsigned => AbiTypes.SizedNumberArray<int>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(int)}")
-                : b,
-            > 32 and <= 64 when isUnsigned => AbiTypes.SizedNumberArray<ulong>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(ulong)}")
-                : b,
-            > 32 and <= 64 when !isUnsigned => AbiTypes.SizedNumberArray<long>.Decode(_bytes, BytesRead) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(long)}")
-                : b,
-            > 64 and <= 256 when isUnsigned => AbiTypes.UInt256Array.Decode(_bytes, BytesRead, bitLength) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(UInt256)}")
-                : b,
-            > 64 and <= 256 when !isUnsigned => AbiTypes.Int256Array.Decode(_bytes, BytesRead, bitLength) is not TNumber[] b
-                ? throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(Int256)}")
-                : b,
+            8 when isUnsigned => AbiTypes.SizedNumberArray<byte>.Decode(_bytes, BytesRead),
+            8 => AbiTypes.SizedNumberArray<sbyte>.Decode(_bytes, BytesRead),
+            16 when isUnsigned => AbiTypes.SizedNumberArray<ushort>.Decode(_bytes, BytesRead),
+            16 => AbiTypes.SizedNumberArray<short>.Decode(_bytes, BytesRead),
+            <= 32 when isUnsigned => AbiTypes.SizedNumberArray<uint>.Decode(_bytes, BytesRead),
+            <= 32 => AbiTypes.SizedNumberArray<int>.Decode(_bytes, BytesRead),
+            <= 64 when isUnsigned => AbiTypes.SizedNumberArray<ulong>.Decode(_bytes, BytesRead),
+            <= 64 => AbiTypes.SizedNumberArray<long>.Decode(_bytes, BytesRead),
+            <= 256 when isUnsigned => AbiTypes.UInt256Array.Decode(_bytes, BytesRead, bitLength),
+            <= 256 => AbiTypes.Int256Array.Decode(_bytes, BytesRead, bitLength),
             _ => throw new NotSupportedException()
         };
 
+        if(result.GetType() != typeof(TNumber[]))
+        {
+            throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {result.GetType().GetElementType()}");
+        }
+
         ConsumeBytes();
-        return result;
+        return (TNumber[]) result;
     }
 
     /// <summary>

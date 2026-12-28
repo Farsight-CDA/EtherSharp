@@ -305,63 +305,7 @@ public partial class AbiEncoder : IArrayAbiEncoder, IFixedTupleEncoder, IDynamic
     /// <param name="numbers">Values to encode.</param>
     /// <returns>This encoder instance for fluent chaining.</returns>
     public AbiEncoder NumberArray<TNumber>(bool isUnsigned, int bitLength, params TNumber[] numbers)
-    {
-        if(bitLength % 8 != 0 || bitLength < 8 || bitLength > 256)
-        {
-            throw new ArgumentException("Invalid bitLength", nameof(bitLength));
-        }
-
-        //
-        return AddElement(bitLength switch
-        {
-            8 => isUnsigned
-                ? new AbiTypes.SizedNumberArray<byte>(
-                    numbers is byte[] us ? ImmutableArray.CreateRange(us) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(byte)}"),
-                    bitLength
-                )
-                : new AbiTypes.SizedNumberArray<sbyte>(
-                    numbers is sbyte[] s ? ImmutableArray.CreateRange(s) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(sbyte)}"),
-                    bitLength
-                ),
-            16 => isUnsigned
-                ? new AbiTypes.SizedNumberArray<ushort>(
-                    numbers is ushort[] us ? ImmutableArray.CreateRange(us) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(ushort)}"),
-                    bitLength
-                )
-                : new AbiTypes.SizedNumberArray<short>(
-                    numbers is short[] s ? ImmutableArray.CreateRange(s) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(short)}"),
-                    bitLength
-                ),
-            > 16 and <= 32 => isUnsigned
-                ? new AbiTypes.SizedNumberArray<uint>(
-                    numbers is uint[] us ? ImmutableArray.CreateRange(us) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(uint)}"),
-                    bitLength
-                )
-                : new AbiTypes.SizedNumberArray<int>(
-                    numbers is int[] s ? ImmutableArray.CreateRange(s) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(int)}"),
-                    bitLength
-                ),
-            > 32 and <= 64 => isUnsigned
-                ? new AbiTypes.SizedNumberArray<ulong>(
-                    numbers is ulong[] us ? ImmutableArray.CreateRange(us) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(ulong)}"),
-                    bitLength
-                )
-                : new AbiTypes.SizedNumberArray<long>(
-                    numbers is long[] s ? ImmutableArray.CreateRange(s) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(long)}"),
-                    bitLength
-                ),
-            > 64 and <= 256 => isUnsigned
-                ? new AbiTypes.UInt256Array(
-                    numbers is UInt256[] us ? ImmutableArray.CreateRange(us) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(UInt256)}"),
-                    bitLength
-                )
-                : new AbiTypes.Int256Array(
-                    numbers is Int256[] s ? ImmutableArray.CreateRange(s) : throw new ArgumentException($"Unexpected number type for length {bitLength}, expected {typeof(Int256)}"),
-                    bitLength
-                ),
-            _ => throw new NotSupportedException()
-        });
-    }
+        => NumberArray(isUnsigned, bitLength, ImmutableArray.CreateRange(numbers));
 
     /// <summary>
     /// Encodes immutable numeric values without copying. A default array is treated as empty.
