@@ -51,35 +51,11 @@ public sealed class EIP1559GasFeeProvider : IGasFeeProvider<EIP1559TxParams, EIP
             requestOptions,
             cancellationToken
         );
-        var feeHistoryTask = _ethRpcModule.GetFeeHistoryAsync(
-            _feeHistoryRange, TargetHeight.Latest, _rewardPercentiles, requestOptions, cancellationToken);
+        var feesTask = EstimateFeesAsync(requestOptions, cancellationToken);
 
+        await Task.WhenAll(gasEstimationTask, feesTask);
         ulong gasEstimation = await gasEstimationTask;
-        var feeHistory = await feeHistoryTask;
-
-        UInt256 baseFee;
-        UInt256 priorityFee;
-
-        if(feeHistory.BaseFeePerGas.Length == 0)
-        {
-            baseFee = await _ethRpcModule.GasPriceAsync(requestOptions, cancellationToken);
-        }
-        else
-        {
-            var summedBaseFees = feeHistory.BaseFeePerGas.Sum();
-            baseFee = summedBaseFees / (uint) feeHistory.BaseFeePerGas.Length;
-        }
-
-        var nonZeroRewards = feeHistory.Reward.Where(x => !x[0].IsZero).ToArray();
-        if(nonZeroRewards.Length == 0)
-        {
-            priorityFee = await _ethRpcModule.MaxPriorityFeePerGasAsync(requestOptions, cancellationToken);
-        }
-        else
-        {
-            var summedPriorityFees = nonZeroRewards.Sum(x => x[0]);
-            priorityFee = summedPriorityFees / (uint) nonZeroRewards.Length;
-        }
+        var (baseFee, priorityFee) = await feesTask;
 
         var adjustedBaseFee = baseFee * (UInt256) (100 + _baseFeeOffsetPercentage) / 100;
         var adjustedPriorityFee = priorityFee * (UInt256) (100 + _priorityFeeOffsetPercentage) / 100;
@@ -89,5 +65,47 @@ public sealed class EIP1559GasFeeProvider : IGasFeeProvider<EIP1559TxParams, EIP
             adjustedBaseFee + adjustedPriorityFee,
             adjustedPriorityFee
         );
+    }
+
+    private async Task<(UInt256 BaseFee, UInt256 PriorityFee)> EstimateFeesAsync(
+        RpcRequestOptions requestOptions, CancellationToken cancellationToken
+    )
+    {
+        var history = await _ethRpcModule.GetFeeHistoryAsync(
+            _feeHistoryRange, TargetHeight.Latest, _rewardPercentiles, requestOptions, cancellationToken
+        );
+
+        var baseFeeTask = history.BaseFeePerGas.Length == 0
+            ? _ethRpcModule.GasPriceAsync(requestOptions, cancellationToken)
+            : null;
+
+        var rewardSum = UInt256.Zero;
+        uint rewardCount = 0;
+
+        foreach(var rewards in history.Reward ?? [])
+        {
+            if(rewards is [var reward, ..] && !reward.IsZero)
+            {
+                rewardSum += reward;
+                rewardCount++;
+            }
+        }
+
+        var priorityFeeTask = rewardCount == 0
+            ? _ethRpcModule.MaxPriorityFeePerGasAsync(requestOptions, cancellationToken)
+            : null;
+
+        if(baseFeeTask is not null && priorityFeeTask is not null)
+        {
+            await Task.WhenAll(baseFeeTask, priorityFeeTask);
+        }
+
+        var baseFee = baseFeeTask is null
+            ? history.BaseFeePerGas[^1]
+            : await baseFeeTask;
+        var priorityFee = priorityFeeTask is null
+            ? rewardSum / rewardCount
+            : await priorityFeeTask;
+        return (baseFee, priorityFee);
     }
 }
