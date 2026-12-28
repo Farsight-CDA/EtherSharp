@@ -265,10 +265,8 @@ internal sealed class EtherClient : IEtherClient, IInternalEtherClient
             deployedFlashCallExecutor.Initialize(chainId);
         }
 
-        foreach(var initializeableService in _provider.GetServices<IInitializableService>())
-        {
-            await initializeableService.InitializeAsync(_chainId, requestOptions, cancellationToken);
-        }
+        await _provider.GetRequiredService<InitializableServices>()
+            .InitializeAsync(_provider, _chainId, requestOptions, cancellationToken);
 
         _initialized = true;
     }

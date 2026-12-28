@@ -42,6 +42,7 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
     private (ulong ChainId, ChainIdMode Mode)? _configuredChainId;
     private ulong? _ethCallGasLimit;
     private ulong? _flashCallGasLimit;
+    private bool _buildStarted;
 
     private Func<IServiceProvider, IRPCTransport>? _transportRegistration;
 
@@ -399,32 +400,20 @@ public sealed class EtherClientBuilder : IInternalEtherClientBuilder
             new JsonSerializerOptions(provider.GetRequiredService<JsonSerializerOptions>())
         ));
 
-        foreach(var service in _services.ToArray())
-        {
-            if(service.ServiceType == typeof(IResiliencyLayer) && service.ImplementationInstance is not null)
-            {
-                continue;
-            }
-
-            var serviceType = service.ImplementationType
-                ?? service.ImplementationInstance?.GetType()
-                ?? service.ServiceType;
-
-            if(!typeof(IInitializableService).IsAssignableFrom(serviceType))
-            {
-                continue;
-            }
-
-            _services.AddSingleton(typeof(IInitializableService), provider => provider.GetRequiredService(service.ServiceType));
-        }
+        _services.AddSingleton(new InitializableServices(_services));
     }
 
     /// <summary>
-    /// Builds an <see cref="IEtherClient"/>.
+    /// Builds an <see cref="IEtherClient"/>. Each builder can be used only once, even if the build fails.
     /// </summary>
-    /// <returns></returns>
+    /// <exception cref="InvalidOperationException">Build has already been called or no RPC transport is configured.</exception>
     public IEtherClient Build()
     {
+        if(Interlocked.Exchange(ref _buildStarted, true))
+        {
+            throw new InvalidOperationException("Build has already been called on this EtherClientBuilder.");
+        }
+
         AssertConfiguration();
 
         var configuredChainId = _configuredChainId;
