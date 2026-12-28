@@ -1,3 +1,4 @@
+using EtherSharp.Common;
 using EtherSharp.Common.Exceptions;
 using EtherSharp.RPC;
 
@@ -25,7 +26,7 @@ public readonly struct TxCallResult(bool success, ReadOnlyMemory<byte> data)
     /// </summary>
     /// <param name="rpcResult">The low-level RPC response payload.</param>
     /// <returns>A raw result with <see cref="Success"/> set according to the execution outcome.</returns>
-    /// <exception cref="RpcErrorException">Thrown when the RPC response is an error unrelated to execution revert.</exception>
+    /// <exception cref="RpcErrorException">Thrown for non-revert errors or malformed revert data.</exception>
     public static TxCallResult ParseFrom(RpcResult<byte[]> rpcResult)
     {
         switch(rpcResult)
@@ -36,21 +37,29 @@ public readonly struct TxCallResult(bool success, ReadOnlyMemory<byte> data)
             }
             case RpcResult<byte[]>.Error errorResult:
             {
-                if(!errorResult.Message.StartsWith("execution reverted"))
+                if(!IsExecutionRevert(errorResult.Message))
                 {
                     throw RpcErrorException.FromRpcError(errorResult);
                 }
 
-                if(errorResult.Data is null || errorResult.Data.Length <= 2)
+                var hex = HexUtils.StripHexPrefix(errorResult.Data.AsSpan());
+                if(hex.IsEmpty)
                 {
                     return new TxCallResult(false, Array.Empty<byte>());
                 }
 
-                byte[] dataBytes = Convert.FromHexString(errorResult.Data.AsSpan(2));
-                return new TxCallResult(false, dataBytes);
+                byte[] data = GC.AllocateUninitializedArray<byte>(hex.Length / 2);
+                return HexUtils.TryDecodeHex(hex, data)
+                    ? new TxCallResult(false, data)
+                    : throw RpcErrorException.FromRpcError(errorResult);
             }
             default:
                 throw new NotSupportedException();
         }
     }
+
+    private static bool IsExecutionRevert(string message)
+        => message.StartsWith("execution reverted", StringComparison.OrdinalIgnoreCase)
+            || message.StartsWith("Transaction reverted without a reason", StringComparison.OrdinalIgnoreCase)
+            || message.StartsWith("VM Exception while processing transaction: revert", StringComparison.OrdinalIgnoreCase);
 }
