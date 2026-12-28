@@ -167,17 +167,22 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
             _logger?.WssTransport.ConnectionLost(connectionError, _pendingRequests.Count);
 
             RaiseConnectionEvent(OnConnectionLost, handler => handler(connectionError), nameof(OnConnectionLost));
-
-            foreach(var r in _pendingRequests)
-            {
-                _ = r.Value.TrySetException(connectionError);
-            }
-
-            _pendingRequests.Clear();
+            FailPendingRequests(connectionError);
 
             if(!await ReconnectAsync())
             {
                 return;
+            }
+        }
+    }
+
+    private void FailPendingRequests(Exception error)
+    {
+        foreach(var request in _pendingRequests)
+        {
+            if(_pendingRequests.TryRemove(request.Key, out var handler))
+            {
+                _ = handler.TrySetException(error);
             }
         }
     }
@@ -598,6 +603,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
                 {
                     if(socket.State != WebSocketState.Open)
                     {
+                        ObjectDisposedException.ThrowIf(_isDisposed, this);
                         throw new RpcTransportException("The WebSocket is not connected.");
                     }
 
@@ -608,12 +614,18 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
 
                     cancellationToken.ThrowIfCancellationRequested();
                     timeoutCts.Token.ThrowIfCancellationRequested();
-                    _pendingRequests.TryAdd(requestId, responseHandler);
+
+                    // Dispose must either see this request or prevent its registration.
+                    lock(_statusLock)
+                    {
+                        ObjectDisposedException.ThrowIf(_isDisposed, this);
+                        _pendingRequests.TryAdd(requestId, responseHandler);
+                    }
 
                     // Passing the caller's token here would abort the shared socket on cancellation.
                     await socket.SendAsync(payload.Memory, WebSocketMessageType.Text, true, timeoutCts.Token);
                 }
-                catch(ObjectDisposedException)
+                catch(ObjectDisposedException) when(!_isDisposed)
                 {
                     throw new RpcTransportException("The WebSocket is not connected.");
                 }
@@ -680,8 +692,10 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
             }
 
             _isDisposed = true;
-            _connectionHandlerCts.Cancel();
         }
+
+        _connectionHandlerCts.Cancel();
+        FailPendingRequests(new ObjectDisposedException(nameof(WssJsonRpcTransport)));
 
         await _lifecycleSemaphore.WaitAsync();
 
