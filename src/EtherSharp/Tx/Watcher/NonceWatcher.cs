@@ -146,11 +146,10 @@ internal sealed class NonceWatcher : INonceWatcher, IAsyncDisposable
                 cancellationToken
             );
 
-            do
+            while(await ReadUntilSucceededAsync(cancellationToken))
             {
                 await readTrigger.WaitAsync(cancellationToken);
             }
-            while(await ReadUntilSucceededAsync(cancellationToken));
         }
     }
 
