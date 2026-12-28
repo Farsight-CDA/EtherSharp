@@ -1,5 +1,3 @@
-using EtherSharp.ABI.Decode.Interfaces;
-using EtherSharp.ABI.Encode.Interfaces;
 using EtherSharp.ABI.Types.Base;
 using System.Buffers.Binary;
 
@@ -11,12 +9,12 @@ public static partial class AbiTypes
     /// Represents a dynamic ABI tuple.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class DynamicTuple : DynamicType<IDynamicTupleEncoder>
+    public sealed class DynamicTuple : DynamicType<IAbiEncoder>
     {
         /// <inheritdoc />
         public override int PayloadSize => Value.MetadataSize + Value.PayloadSize;
 
-        internal DynamicTuple(IDynamicTupleEncoder value) : base(value) { }
+        internal DynamicTuple(IAbiEncoder value) : base(value) { }
 
         /// <inheritdoc />
         public override void Encode(Span<byte> metadata, Span<byte> payload, int payloadOffset)
@@ -37,7 +35,7 @@ public static partial class AbiTypes
         /// <summary>
         /// Decodes a dynamic tuple with the supplied decoder.
         /// </summary>
-        public static T Decode<T>(ReadOnlyMemory<byte> bytes, int metaDataOffset, Func<IDynamicTupleDecoder, T> decoder)
+        public static T Decode<T>(ReadOnlyMemory<byte> bytes, int metaDataOffset, Func<IAbiDecoder, T> decoder)
         {
             uint structOffset = BinaryPrimitives.ReadUInt32BigEndian(bytes.Span[(metaDataOffset + 28)..(metaDataOffset + 32)]);
 

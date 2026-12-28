@@ -4,43 +4,47 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 
-namespace EtherSharp.ABI.Encode.Interfaces;
+namespace EtherSharp.ABI;
 
-public partial interface IArrayAbiEncoder 
+public partial interface IAbiEncoder
 {
     /// <summary>
     /// Encodes an int8 array value.
     /// </summary>
     /// <param name="value">The signed byte array to encode.</param>
-    public void Int8Array(params sbyte[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder Int8Array(params sbyte[] value);
     /// <inheritdoc cref="AbiEncoder.Int8Array(ImmutableArray{sbyte})" />
     [OverloadResolutionPriority(1)]
-    public void Int8Array(ImmutableArray<sbyte> value);
+    public IAbiEncoder Int8Array(ImmutableArray<sbyte> value);
     /// <summary>
     /// Encodes a uint8 array value.
     /// </summary>
     /// <param name="value">The byte array to encode.</param>
-    public void UInt8Array(params byte[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder UInt8Array(params byte[] value);
     /// <inheritdoc cref="AbiEncoder.UInt8Array(ImmutableArray{byte})" />
     [OverloadResolutionPriority(1)]
-    public void UInt8Array(ImmutableArray<byte> value);
+    public IAbiEncoder UInt8Array(ImmutableArray<byte> value);
 
     /// <summary>
     /// Encodes an int16 array value.
     /// </summary>
     /// <param name="value">The short array to encode.</param>
-    public void Int16Array(params short[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder Int16Array(params short[] value);
     /// <inheritdoc cref="AbiEncoder.Int16Array(ImmutableArray{short})" />
     [OverloadResolutionPriority(1)]
-    public void Int16Array(ImmutableArray<short> value);
+    public IAbiEncoder Int16Array(ImmutableArray<short> value);
     /// <summary>
     /// Encodes a uint16 array value.
     /// </summary>
     /// <param name="value">The unsigned short array to encode.</param>
-    public void UInt16Array(params ushort[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder UInt16Array(params ushort[] value);
     /// <inheritdoc cref="AbiEncoder.UInt16Array(ImmutableArray{ushort})" />
     [OverloadResolutionPriority(1)]
-    public void UInt16Array(ImmutableArray<ushort> value);
+    public IAbiEncoder UInt16Array(ImmutableArray<ushort> value);
 
 <#
     for(var i = 24; i <= 32;i=i+8)
@@ -50,18 +54,20 @@ public partial interface IArrayAbiEncoder
     /// Encodes an int<#=i#> array value.
     /// </summary>
     /// <param name="value">The int array to encode.</param>
-    public void Int<#=i#>Array(params int[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder Int<#=i#>Array(params int[] value);
     /// <inheritdoc cref="AbiEncoder.Int<#=i#>Array(ImmutableArray{int})" />
     [OverloadResolutionPriority(1)]
-    public void Int<#=i#>Array(ImmutableArray<int> value);
+    public IAbiEncoder Int<#=i#>Array(ImmutableArray<int> value);
     /// <summary>
     /// Encodes a uint<#=i#> array value.
     /// </summary>
     /// <param name="value">The uint array to encode.</param>
-    public void UInt<#=i#>Array(params uint[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder UInt<#=i#>Array(params uint[] value);
     /// <inheritdoc cref="AbiEncoder.UInt<#=i#>Array(ImmutableArray{uint})" />
     [OverloadResolutionPriority(1)]
-    public void UInt<#=i#>Array(ImmutableArray<uint> value);
+    public IAbiEncoder UInt<#=i#>Array(ImmutableArray<uint> value);
 <#
     }
 #>
@@ -73,18 +79,20 @@ public partial interface IArrayAbiEncoder
     /// Encodes an int<#=i#> array value.
     /// </summary>
     /// <param name="value">The long array to encode.</param>
-    public void Int<#=i#>Array(params long[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder Int<#=i#>Array(params long[] value);
     /// <inheritdoc cref="AbiEncoder.Int<#=i#>Array(ImmutableArray{long})" />
     [OverloadResolutionPriority(1)]
-    public void Int<#=i#>Array(ImmutableArray<long> value);
+    public IAbiEncoder Int<#=i#>Array(ImmutableArray<long> value);
     /// <summary>
     /// Encodes a uint<#=i#> array value.
     /// </summary>
     /// <param name="value">The ulong array to encode.</param>
-    public void UInt<#=i#>Array(params ulong[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder UInt<#=i#>Array(params ulong[] value);
     /// <inheritdoc cref="AbiEncoder.UInt<#=i#>Array(ImmutableArray{ulong})" />
     [OverloadResolutionPriority(1)]
-    public void UInt<#=i#>Array(ImmutableArray<ulong> value);
+    public IAbiEncoder UInt<#=i#>Array(ImmutableArray<ulong> value);
 <#
     }
 #>
@@ -96,18 +104,20 @@ public partial interface IArrayAbiEncoder
     /// Encodes an int<#=i#> array value.
     /// </summary>
     /// <param name="value">The Int256 array to encode.</param>
-    public void Int<#=i#>Array(params Int256[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder Int<#=i#>Array(params Int256[] value);
     /// <inheritdoc cref="AbiEncoder.Int<#=i#>Array(ImmutableArray{Int256})" />
     [OverloadResolutionPriority(1)]
-    public void Int<#=i#>Array(ImmutableArray<Int256> value);
+    public IAbiEncoder Int<#=i#>Array(ImmutableArray<Int256> value);
     /// <summary>
     /// Encodes a uint<#=i#> array value.
     /// </summary>
     /// <param name="value">The UInt256 array to encode.</param>
-    public void UInt<#=i#>Array(params UInt256[] value);
+    /// <returns>This encoder instance for method chaining.</returns>
+    public IAbiEncoder UInt<#=i#>Array(params UInt256[] value);
     /// <inheritdoc cref="AbiEncoder.UInt<#=i#>Array(ImmutableArray{UInt256})" />
     [OverloadResolutionPriority(1)]
-    public void UInt<#=i#>Array(ImmutableArray<UInt256> value);
+    public IAbiEncoder UInt<#=i#>Array(ImmutableArray<UInt256> value);
 <#
     }
 #>

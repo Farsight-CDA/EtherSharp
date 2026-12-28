@@ -86,36 +86,20 @@
 		  <LastGenOutput>AbiDecoder.SizedBytesArrays.generated.cs</LastGenOutput>
 		  <Generator>TextTemplatingFileGenerator</Generator>
 		</None>
-		<None Update="ABI\Decode\Interfaces\IArrayAbiDecoder.SizedBytesArrays.tt">
-		  <LastGenOutput>IArrayAbiDecoder.SizedBytesArrays.generated.cs</LastGenOutput>
+		<None Update="ABI\Decode\IAbiDecoder.SizedBytesArrays.tt">
+		  <LastGenOutput>IAbiDecoder.SizedBytesArrays.generated.cs</LastGenOutput>
 		  <Generator>TextTemplatingFileGenerator</Generator>
 		</None>
-		<None Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedBytesArrays.tt">
-		  <LastGenOutput>IDynamicTupleDecoder.SizedBytesArrays.generated.cs</LastGenOutput>
+		<None Update="ABI\Decode\IAbiDecoder.SizedBytes.tt">
+		  <LastGenOutput>IAbiDecoder.SizedBytes.generated.cs</LastGenOutput>
 		  <Generator>TextTemplatingFileGenerator</Generator>
 		</None>
-		<None Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedBytes.tt">
-		  <LastGenOutput>IDynamicTupleDecoder.SizedBytes.generated.cs</LastGenOutput>
+		<None Update="ABI\Decode\IAbiDecoder.SizedNumbers.tt">
+		  <LastGenOutput>IAbiDecoder.SizedNumbers.generated.cs</LastGenOutput>
 		  <Generator>TextTemplatingFileGenerator</Generator>
 		</None>
-		<None Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedNumbers.tt">
-		  <LastGenOutput>IDynamicTupleDecoder.SizedNumbers.generated.cs</LastGenOutput>
-		  <Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Decode\Interfaces\IFixedTupleDecoder.SizedBytes.tt">
-		  <LastGenOutput>IFixedTupleDecoder.SizedBytes.generated.cs</LastGenOutput>
-		  <Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Decode\Interfaces\IArrayAbiDecoder.SizedNumberArrays.tt">
-			<LastGenOutput>IArrayAbiDecoder.SizedNumberArrays.generated.cs</LastGenOutput>
-			<Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedNumberArrays.tt">
-			<LastGenOutput>IDynamicTupleDecoder.SizedNumberArrays.generated.cs</LastGenOutput>
-			<Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Decode\Interfaces\IFixedTupleDecoder.SizedNumbers.tt">
-			<LastGenOutput>IFixedTupleDecoder.SizedNumbers.generated.cs</LastGenOutput>
+		<None Update="ABI\Decode\IAbiDecoder.SizedNumberArrays.tt">
+			<LastGenOutput>IAbiDecoder.SizedNumberArrays.generated.cs</LastGenOutput>
 			<Generator>TextTemplatingFileGenerator</Generator>
 		</None>
 		<None Update="ABI\Encode\AbiEncoder.SizedBytesArrays.tt">
@@ -134,41 +118,21 @@
 			<Generator>TextTemplatingFileGenerator</Generator>
 			<LastGenOutput>AbiEncoder.SizedNumbers.generated.cs</LastGenOutput>
 		</None>
-		<None Update="ABI\Encode\Interfaces\IArrayAbiEncoder.SizedBytesArrays.tt">
-		  <LastGenOutput>IArrayAbiEncoder.SizedBytesArrays.generated.cs</LastGenOutput>
+		<None Update="ABI\Encode\IAbiEncoder.SizedBytes.tt">
+		  <LastGenOutput>IAbiEncoder.SizedBytes.generated.cs</LastGenOutput>
 		  <Generator>TextTemplatingFileGenerator</Generator>
 		</None>
-		<None Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedBytes.tt">
-		  <LastGenOutput>IDynamicTupleEncoder.SizedBytes.generated.cs</LastGenOutput>
+		<None Update="ABI\Encode\IAbiEncoder.SizedBytesArrays.tt">
 		  <Generator>TextTemplatingFileGenerator</Generator>
+		  <LastGenOutput>IAbiEncoder.SizedBytesArrays.generated.cs</LastGenOutput>
 		</None>
-		<None Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedBytesArrays.tt">
+		<None Update="ABI\Encode\IAbiEncoder.SizedNumberArrays.tt">
 		  <Generator>TextTemplatingFileGenerator</Generator>
-		  <LastGenOutput>IDynamicTupleEncoder.SizedBytesArrays.generated.cs</LastGenOutput>
+		  <LastGenOutput>IAbiEncoder.SizedNumberArrays.generated.cs</LastGenOutput>
 		</None>
-		<None Update="ABI\Encode\Interfaces\IFixedTupleEncoder.SizedBytes.tt">
-		  <LastGenOutput>IFixedTupleEncoder.SizedBytes.generated.cs</LastGenOutput>
-		  <Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedNumberArrays.tt">
-		  <Generator>TextTemplatingFileGenerator</Generator>
-		  <LastGenOutput>IDynamicTupleEncoder.SizedNumberArrays.generated.cs</LastGenOutput>
-		</None>
-		<None Update="ABI\Encode\Interfaces\IFixedTupleEncoder.SizedNumbers.tt">
-		  <LastGenOutput>IFixedTupleEncoder.SizedNumbers.generated.cs</LastGenOutput>
-		  <Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedNumbers.tt">
-			<LastGenOutput>IDynamicTupleEncoder.SizedNumbers.generated.cs</LastGenOutput>
+		<None Update="ABI\Encode\IAbiEncoder.SizedNumbers.tt">
+			<LastGenOutput>IAbiEncoder.SizedNumbers.generated.cs</LastGenOutput>
 			<Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Encode\Interfaces\ITupleAbiEncoder.NumberArrays.tt">
-			<LastGenOutput>ITupleAbiEncoder.NumberArrays.generated.cs</LastGenOutput>
-			<Generator>TextTemplatingFileGenerator</Generator>
-		</None>
-		<None Update="ABI\Encode\Interfaces\IArrayAbiEncoder.SizedNumberArrays.tt">
-			<Generator>TextTemplatingFileGenerator</Generator>
-			<LastGenOutput>IArrayAbiEncoder.SizedNumberArrays.generated.cs</LastGenOutput>
 		</None>
 		<None Update="ABI\Packed\PackedAbiEncoder.SizedBytes.tt">
 		  <LastGenOutput>PackedAbiEncoder.SizedBytes.generated.cs</LastGenOutput>
@@ -225,45 +189,25 @@
 		  <DesignTime>True</DesignTime>
 		  <AutoGen>True</AutoGen>
 		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IArrayAbiDecoder.SizedBytesArrays.generated.cs">
-		  <DependentUpon>IArrayAbiDecoder.SizedBytesArrays.tt</DependentUpon>
+		<Compile Update="ABI\Decode\IAbiDecoder.SizedBytesArrays.generated.cs">
+		  <DependentUpon>IAbiDecoder.SizedBytesArrays.tt</DependentUpon>
 		  <DesignTime>True</DesignTime>
 		  <AutoGen>True</AutoGen>
 		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedBytesArrays.generated.cs">
-		  <DependentUpon>IDynamicTupleDecoder.SizedBytesArrays.tt</DependentUpon>
+		<Compile Update="ABI\Decode\IAbiDecoder.SizedBytes.generated.cs">
+		  <DependentUpon>IAbiDecoder.SizedBytes.tt</DependentUpon>
 		  <DesignTime>True</DesignTime>
 		  <AutoGen>True</AutoGen>
 		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedBytes.generated.cs">
-		  <DependentUpon>IDynamicTupleDecoder.SizedBytes.tt</DependentUpon>
+		<Compile Update="ABI\Decode\IAbiDecoder.SizedNumbers.generated.cs">
+		  <DependentUpon>IAbiDecoder.SizedNumbers.tt</DependentUpon>
 		  <DesignTime>True</DesignTime>
 		  <AutoGen>True</AutoGen>
 		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedNumbers.generated.cs">
-		  <DependentUpon>IDynamicTupleDecoder.SizedNumbers.tt</DependentUpon>
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IFixedTupleDecoder.SizedBytes.generated.cs">
-		  <DependentUpon>IFixedTupleDecoder.SizedBytes.tt</DependentUpon>
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IArrayAbiDecoder.SizedNumberArrays.generated.cs">
-			<DependentUpon>IArrayAbiDecoder.SizedNumberArrays.tt</DependentUpon>
+		<Compile Update="ABI\Decode\IAbiDecoder.SizedNumberArrays.generated.cs">
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IDynamicTupleDecoder.SizedNumberArrays.generated.cs">
-			<DesignTime>True</DesignTime>
-			<AutoGen>True</AutoGen>
-			<DependentUpon>IDynamicTupleDecoder.SizedNumberArrays.tt</DependentUpon>
-		</Compile>
-		<Compile Update="ABI\Decode\Interfaces\IFixedTupleDecoder.SizedNumbers.generated.cs">
-			<DependentUpon>IFixedTupleDecoder.SizedNumbers.tt</DependentUpon>
-			<DesignTime>True</DesignTime>
-			<AutoGen>True</AutoGen>
+			<DependentUpon>IAbiDecoder.SizedNumberArrays.tt</DependentUpon>
 		</Compile>
 		<Compile Update="ABI\Encode\AbiEncoder.SizedBytesArrays.generated.cs">
 		  <DesignTime>True</DesignTime>
@@ -285,50 +229,25 @@
 			<AutoGen>True</AutoGen>
 			<DependentUpon>AbiEncoder.SizedNumbers.tt</DependentUpon>
 		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IArrayAbiEncoder.SizedBytesArrays.generated.cs">
-		  <DependentUpon>IArrayAbiEncoder.SizedBytesArrays.tt</DependentUpon>
+		<Compile Update="ABI\Encode\IAbiEncoder.SizedBytesArrays.generated.cs">
+		  <DesignTime>True</DesignTime>
+		  <AutoGen>True</AutoGen>
+		  <DependentUpon>IAbiEncoder.SizedBytesArrays.tt</DependentUpon>
+		</Compile>
+		<Compile Update="ABI\Encode\IAbiEncoder.SizedNumberArrays.generated.cs">
+		  <DesignTime>True</DesignTime>
+		  <AutoGen>True</AutoGen>
+		  <DependentUpon>IAbiEncoder.SizedNumberArrays.tt</DependentUpon>
+		</Compile>
+		<Compile Update="ABI\Encode\IAbiEncoder.SizedBytes.generated.cs">
+		  <DependentUpon>IAbiEncoder.SizedBytes.tt</DependentUpon>
 		  <DesignTime>True</DesignTime>
 		  <AutoGen>True</AutoGen>
 		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedBytesArrays.generated.cs">
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		  <DependentUpon>IDynamicTupleEncoder.SizedBytesArrays.tt</DependentUpon>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedNumberArrays.generated.cs">
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		  <DependentUpon>IDynamicTupleEncoder.SizedNumberArrays.tt</DependentUpon>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedBytes.generated.cs">
-		  <DependentUpon>IDynamicTupleEncoder.SizedBytes.tt</DependentUpon>
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IFixedTupleEncoder.SizedBytes.generated.cs">
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		  <DependentUpon>IFixedTupleEncoder.SizedBytes.tt</DependentUpon>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IFixedTupleEncoder.SizedNumbers.generated.cs">
-		  <DependentUpon>IFixedTupleEncoder.SizedNumbers.tt</DependentUpon>
-		  <DesignTime>True</DesignTime>
-		  <AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IDynamicTupleEncoder.SizedNumbers.generated.cs">
-			<DependentUpon>IDynamicTupleEncoder.SizedNumbers.tt</DependentUpon>
+		<Compile Update="ABI\Encode\IAbiEncoder.SizedNumbers.generated.cs">
+			<DependentUpon>IAbiEncoder.SizedNumbers.tt</DependentUpon>
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\ITupleAbiEncoder.NumberArrays.generated.cs">
-			<DependentUpon>ITupleAbiEncoder.NumberArrays.tt</DependentUpon>
-			<DesignTime>True</DesignTime>
-			<AutoGen>True</AutoGen>
-		</Compile>
-		<Compile Update="ABI\Encode\Interfaces\IArrayAbiEncoder.SizedNumberArrays.generated.cs">
-			<DesignTime>True</DesignTime>
-			<AutoGen>True</AutoGen>
-			<DependentUpon>IArrayAbiEncoder.SizedNumberArrays.tt</DependentUpon>
 		</Compile>
 		<Compile Update="ABI\Packed\PackedAbiEncoder.SizedBytes.generated.cs">
 		  <DependentUpon>PackedAbiEncoder.SizedBytes.tt</DependentUpon>

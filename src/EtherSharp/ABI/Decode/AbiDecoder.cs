@@ -1,4 +1,3 @@
-using EtherSharp.ABI.Decode.Interfaces;
 using EtherSharp.ABI.Types;
 using EtherSharp.Numerics;
 using EtherSharp.Types;
@@ -9,7 +8,7 @@ namespace EtherSharp.ABI;
 /// Reads Ethereum ABI-encoded data sequentially from a byte buffer.
 /// </summary>
 /// <param name="bytes">ABI-encoded payload to decode.</param>
-public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IFixedTupleDecoder, IDynamicTupleDecoder, IArrayAbiDecoder
+public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IAbiDecoder
 {
     private readonly ReadOnlyMemory<byte> _bytes = bytes;
 
@@ -217,7 +216,7 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IFixedTupleDecoder
     /// <typeparam name="T">Element result type.</typeparam>
     /// <param name="func">Element decoder that reads one element from an array decoder.</param>
     /// <returns>The decoded array.</returns>
-    public T[] Array<T>(Func<IArrayAbiDecoder, T> func)
+    public T[] Array<T>(Func<IAbiDecoder, T> func)
     {
         var result = AbiTypes.Array.Decode(_bytes, BytesRead, func);
         ConsumeBytes();
@@ -225,21 +224,12 @@ public partial class AbiDecoder(ReadOnlyMemory<byte> bytes) : IFixedTupleDecoder
     }
 
     /// <summary>
-    /// Decodes a fixed (static) tuple at the current decoder position.
-    /// </summary>
-    /// <typeparam name="T">Tuple projection result type.</typeparam>
-    /// <param name="func">Projection that reads tuple fields from a fixed-tuple decoder.</param>
-    /// <returns>The projected tuple result.</returns>
-    public T FixedTuple<T>(Func<IFixedTupleDecoder, T> func)
-        => func(this);
-
-    /// <summary>
-    /// Decodes the next ABI slot as a dynamic tuple.
+    /// Follows the offset to a dynamic tuple. Read static tuple fields directly on this decoder.
     /// </summary>
     /// <typeparam name="T">Tuple projection result type.</typeparam>
     /// <param name="func">Projection that reads tuple fields from a dynamic-tuple decoder.</param>
     /// <returns>The projected tuple result.</returns>
-    public T DynamicTuple<T>(Func<IDynamicTupleDecoder, T> func)
+    public T DynamicTuple<T>(Func<IAbiDecoder, T> func)
     {
         var result = AbiTypes.DynamicTuple.Decode(_bytes, BytesRead, func);
         ConsumeBytes();

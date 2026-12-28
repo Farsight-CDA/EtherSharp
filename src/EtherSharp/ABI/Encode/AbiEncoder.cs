@@ -1,4 +1,3 @@
-using EtherSharp.ABI.Encode.Interfaces;
 using EtherSharp.ABI.Types;
 using EtherSharp.ABI.Types.Base;
 using EtherSharp.Numerics;
@@ -17,7 +16,7 @@ namespace EtherSharp.ABI;
 /// Subsequent changes to the input buffers do not affect the encoded payload.
 /// Immutable-array overloads reuse their input storage without copying.
 /// </remarks>
-public partial class AbiEncoder : IArrayAbiEncoder, IFixedTupleEncoder, IDynamicTupleEncoder
+public partial class AbiEncoder : IAbiEncoder
 {
     private readonly union AbiEncodingEntry(IFixedType, IDynamicType);
 
@@ -25,28 +24,18 @@ public partial class AbiEncoder : IArrayAbiEncoder, IFixedTupleEncoder, IDynamic
 
     private int _payloadSize;
     private int _metadataSize;
-    private bool _isEncodingFixedTuple;
 
     /// <summary>
     /// Gets the total encoded size in bytes.
     /// </summary>
     public int Size => _payloadSize + _metadataSize;
-    int IArrayAbiEncoder.MetadataSize => _metadataSize;
-    int IArrayAbiEncoder.PayloadSize => _payloadSize;
-    int IFixedTupleEncoder.MetadataSize => _metadataSize;
-    int IFixedTupleEncoder.PayloadSize => _payloadSize;
-    int IDynamicTupleEncoder.MetadataSize => _metadataSize;
-    int IDynamicTupleEncoder.PayloadSize => _payloadSize;
+    int IAbiEncoder.MetadataSize => _metadataSize;
+    int IAbiEncoder.PayloadSize => _payloadSize;
 
     private AbiEncoder AddElement(AbiEncodingEntry item)
     {
         if(item is IDynamicType dyn)
         {
-            if(_isEncodingFixedTuple)
-            {
-                throw new InvalidOperationException("Tried to encode a dynamic value as a fixed tuple");
-            }
-
             _payloadSize += dyn.PayloadSize;
             _metadataSize += 32;
         }
@@ -176,7 +165,7 @@ public partial class AbiEncoder : IArrayAbiEncoder, IFixedTupleEncoder, IDynamic
     /// <param name="values">Elements to encode.</param>
     /// <param name="func">Callback that writes one element into an element encoder.</param>
     /// <returns>This encoder instance for fluent chaining.</returns>
-    public AbiEncoder Array<T>(IEnumerable<T> values, Action<IArrayAbiEncoder, T> func)
+    public AbiEncoder Array<T>(IEnumerable<T> values, Action<IAbiEncoder, T> func)
     {
         var encoder = new AbiEncoder();
         uint elementCount = 0;
@@ -190,110 +179,55 @@ public partial class AbiEncoder : IArrayAbiEncoder, IFixedTupleEncoder, IDynamic
         return AddElement(new AbiTypes.Array(encoder, elementCount));
     }
 
-    void IArrayAbiEncoder.Array<T>(IEnumerable<T> values, Action<IArrayAbiEncoder, T> func)
-        => Array(values, func);
-
     /// <summary>
-    /// Encodes a dynamic tuple element.
+    /// Encodes a tuple containing at least one dynamic field. Write static tuple fields directly on this encoder.
     /// </summary>
     /// <param name="func">Callback that writes tuple fields.</param>
     /// <returns>This encoder instance for fluent chaining.</returns>
-    public AbiEncoder DynamicTuple(Action<IDynamicTupleEncoder> func)
+    public AbiEncoder DynamicTuple(Action<IAbiEncoder> func)
     {
         var encoder = new AbiEncoder();
         func(encoder);
         return AddElement(new AbiTypes.DynamicTuple(encoder));
     }
 
-    /// <summary>
-    /// Encodes a fixed tuple element inline.
-    /// </summary>
-    /// <remarks>
-    /// The supplied encoder is shared with the enclosing value, so its sizes are cumulative.
-    /// Use it only during the callback.
-    /// </remarks>
-    /// <param name="func">Callback that writes tuple fields.</param>
-    /// <returns>This encoder instance for fluent chaining.</returns>
-    /// <exception cref="InvalidOperationException">The callback attempts to add a dynamic field.</exception>
-    public AbiEncoder FixedTuple(Action<IFixedTupleEncoder> func)
-    {
-        int entryCount = _entries.Count;
-        int metadataSize = _metadataSize;
-        bool wasEncodingFixedTuple = _isEncodingFixedTuple;
-        _isEncodingFixedTuple = true;
-        try
-        {
-            func(this);
-        }
-        catch
-        {
-            _entries.RemoveRange(entryCount, _entries.Count - entryCount);
-            _metadataSize = metadataSize;
-            throw;
-        }
-        finally
-        {
-            _isEncodingFixedTuple = wasEncodingFixedTuple;
-        }
-
-        return this;
-    }
-
-    void IArrayAbiEncoder.DynamicTuple(Action<IDynamicTupleEncoder> func)
+    IAbiEncoder IAbiEncoder.DynamicTuple(Action<IAbiEncoder> func)
         => DynamicTuple(func);
 
-    void IArrayAbiEncoder.FixedTuple(Action<IFixedTupleEncoder> func)
-        => FixedTuple(func);
-
-    IFixedTupleEncoder IFixedTupleEncoder.Bool(bool value)
+    IAbiEncoder IAbiEncoder.Bool(bool value)
         => Bool(value);
 
-    IFixedTupleEncoder IFixedTupleEncoder.Address(in Address value)
+    IAbiEncoder IAbiEncoder.Address(in Address value)
         => Address(in value);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.FixedTuple(Action<IFixedTupleEncoder> func)
-        => FixedTuple(func);
-
-    IDynamicTupleEncoder IDynamicTupleEncoder.DynamicTuple(Action<IDynamicTupleEncoder> func)
-        => DynamicTuple(func);
-
-    IFixedTupleEncoder IFixedTupleEncoder.FixedTuple(Action<IFixedTupleEncoder> func)
-        => FixedTuple(func);
-
-    IDynamicTupleEncoder IDynamicTupleEncoder.Bool(bool value)
-        => Bool(value);
-
-    IDynamicTupleEncoder IDynamicTupleEncoder.Address(in Address value)
-        => Address(in value);
-
-    IDynamicTupleEncoder IDynamicTupleEncoder.String(string value)
+    IAbiEncoder IAbiEncoder.String(string value)
         => String(value);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.Bytes(ReadOnlyMemory<byte> arr)
+    IAbiEncoder IAbiEncoder.Bytes(ReadOnlyMemory<byte> arr)
         => Bytes(arr);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.Bytes(ImmutableArray<byte> value)
+    IAbiEncoder IAbiEncoder.Bytes(ImmutableArray<byte> value)
         => Bytes(value);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.BoolArray(params ReadOnlySpan<bool> values)
+    IAbiEncoder IAbiEncoder.BoolArray(params ReadOnlySpan<bool> values)
         => BoolArray(values);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.BoolArray(ImmutableArray<bool> values)
+    IAbiEncoder IAbiEncoder.BoolArray(ImmutableArray<bool> values)
         => BoolArray(values);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.AddressArray(params ReadOnlySpan<Address> addresses)
+    IAbiEncoder IAbiEncoder.AddressArray(params ReadOnlySpan<Address> addresses)
         => AddressArray(addresses);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.AddressArray(ImmutableArray<Address> addresses)
+    IAbiEncoder IAbiEncoder.AddressArray(ImmutableArray<Address> addresses)
         => AddressArray(addresses);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.StringArray(params ReadOnlySpan<string> values)
+    IAbiEncoder IAbiEncoder.StringArray(params ReadOnlySpan<string> values)
         => StringArray(values);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.BytesArray(params ReadOnlySpan<ReadOnlyMemory<byte>> values)
+    IAbiEncoder IAbiEncoder.BytesArray(params ReadOnlySpan<ReadOnlyMemory<byte>> values)
         => BytesArray(values);
 
-    IDynamicTupleEncoder IDynamicTupleEncoder.Array<T>(IEnumerable<T> values, Action<IArrayAbiEncoder, T> func)
+    IAbiEncoder IAbiEncoder.Array<T>(IEnumerable<T> values, Action<IAbiEncoder, T> func)
         => Array(values, func);
 
     /// <summary>

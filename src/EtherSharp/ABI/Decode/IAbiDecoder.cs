@@ -1,11 +1,11 @@
 using EtherSharp.Types;
 
-namespace EtherSharp.ABI.Decode.Interfaces;
+namespace EtherSharp.ABI;
 
 /// <summary>
-/// Interface for decoding dynamic tuple elements from ABI-encoded data.
+/// Reads ABI values in order. Read static tuple fields inline.
 /// </summary>
-public partial interface IDynamicTupleDecoder
+public partial interface IAbiDecoder
 {
     /// <summary>
     /// Reads a boolean value from the input.
@@ -77,21 +77,13 @@ public partial interface IDynamicTupleDecoder
     /// <typeparam name="T">The element type.</typeparam>
     /// <param name="func">A function that decodes each element.</param>
     /// <returns>The decoded array.</returns>
-    public T[] Array<T>(Func<IArrayAbiDecoder, T> func);
+    public T[] Array<T>(Func<IAbiDecoder, T> func);
 
     /// <summary>
-    /// Decodes a fixed-size tuple from the input.
+    /// Follows the offset to a dynamic tuple.
     /// </summary>
     /// <typeparam name="T">The type of the tuple to decode.</typeparam>
     /// <param name="func">A function that decodes the tuple elements.</param>
     /// <returns>The decoded tuple.</returns>
-    public T FixedTuple<T>(Func<IFixedTupleDecoder, T> func);
-
-    /// <summary>
-    /// Decodes a dynamic tuple from the input.
-    /// </summary>
-    /// <typeparam name="T">The type of the tuple to decode.</typeparam>
-    /// <param name="func">A function that decodes the tuple elements.</param>
-    /// <returns>The decoded tuple.</returns>
-    public T DynamicTuple<T>(Func<IDynamicTupleDecoder, T> func);
+    public T DynamicTuple<T>(Func<IAbiDecoder, T> func);
 }

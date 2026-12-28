@@ -135,16 +135,8 @@ internal partial class AbiParameterTypeWriter(ContractTypesSectionWriter typesSe
             decodeCtorBuilder.AppendLine(innerDecodeFunc);
         }
 
-        if(isDynamic)
-        {
-            encodeFunctionBuilder.AddArgument("EtherSharp.ABI.Encode.Interfaces.IDynamicTupleEncoder", "encoder");
-            decodeFunctionBuilder.AddArgument("EtherSharp.ABI.Decode.Interfaces.IDynamicTupleDecoder", "decoder");
-        }
-        else
-        {
-            encodeFunctionBuilder.AddArgument("EtherSharp.ABI.Encode.Interfaces.IFixedTupleEncoder", "encoder");
-            decodeFunctionBuilder.AddArgument("EtherSharp.ABI.Decode.Interfaces.IFixedTupleDecoder", "decoder");
-        }
+        encodeFunctionBuilder.AddArgument("EtherSharp.ABI.IAbiEncoder", "encoder");
+        decodeFunctionBuilder.AddArgument("EtherSharp.ABI.IAbiDecoder", "decoder");
 
         decodeFunctionBuilder.AddStatement(
             $"""
@@ -156,17 +148,13 @@ internal partial class AbiParameterTypeWriter(ContractTypesSectionWriter typesSe
 
         csTypeName = _typesSectionWriter.RegisterTypeBuilder(tupleClassBuilder);
 
-        bool localIsDynamic = isDynamic;
-        encodeFunc = inputName => isAnonymous
-            ? $"{inputName}.Encode(encoder)"
-            : localIsDynamic
-                ? $"encoder.DynamicTuple(encoder => {inputName}.Encode(encoder));"
-                : $"encoder.FixedTuple(encoder => {inputName}.Encode(encoder));";
-        decodeFunc = isAnonymous
-            ? $"{csTypeName}.Decode(decoder)"
-            : localIsDynamic
-                ? $"decoder.DynamicTuple(decoder => {csTypeName}.Decode(decoder))"
-                : $"decoder.FixedTuple(decoder => {csTypeName}.Decode(decoder))";
+        bool needsOffset = isDynamic && !isAnonymous;
+        encodeFunc = inputName => needsOffset
+            ? $"encoder.DynamicTuple(encoder => {inputName}.Encode(encoder));"
+            : $"{inputName}.Encode(encoder);";
+        decodeFunc = needsOffset
+            ? $"decoder.DynamicTuple(decoder => {csTypeName}.Decode(decoder))"
+            : $"{csTypeName}.Decode(decoder)";
         return true;
     }
 

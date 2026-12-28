@@ -1,5 +1,3 @@
-using EtherSharp.ABI.Decode.Interfaces;
-using EtherSharp.ABI.Encode.Interfaces;
 using EtherSharp.ABI.Types.Base;
 using System.Buffers.Binary;
 
@@ -33,14 +31,14 @@ public static partial class AbiTypes
     /// Represents a dynamic ABI array.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public sealed class Array : DynamicType<IArrayAbiEncoder>
+    public sealed class Array : DynamicType<IAbiEncoder>
     {
         /// <inheritdoc />
         public override int PayloadSize => Value.MetadataSize + Value.PayloadSize + 32;
 
         private readonly uint _length;
 
-        internal Array(IArrayAbiEncoder value, uint length) : base(value)
+        internal Array(IAbiEncoder value, uint length) : base(value)
         {
             _length = length;
         }
@@ -60,7 +58,7 @@ public static partial class AbiTypes
         /// <summary>
         /// Decodes an ABI array using the supplied element decoder.
         /// </summary>
-        public static T[] Decode<T>(ReadOnlyMemory<byte> bytes, int metaDataOffset, Func<IArrayAbiDecoder, T> decoder)
+        public static T[] Decode<T>(ReadOnlyMemory<byte> bytes, int metaDataOffset, Func<IAbiDecoder, T> decoder)
         {
             var (payload, arrayLength) = DecodeArrayPayload(bytes, metaDataOffset);
             var output = new T[arrayLength];

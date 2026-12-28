@@ -216,10 +216,11 @@ public sealed class EdgeCaseTests
     }
 
     [Fact]
-    public void Should_Encode_FixedTuple_With_MixedTypes()
+    public void Should_Encode_Static_Tuple_Array_Inline()
     {
-        byte[] actual = _encoder.FixedTuple(e => e.Bool(true).Address(Address.FromBytes(new byte[20]))).Build();
-        Assert.Equal(64, actual.Length);
+        byte[] actual = _encoder.Array<bool>([true, false], static (e, flag) => e.Bool(flag).Address(Address.Zero)).Build();
+        byte[] expected = new AbiEncoder().UInt256(32).UInt256(2).Bool(true).Address(Address.Zero).Bool(false).Address(Address.Zero).Build();
+        Assert.Equal(expected, actual);
     }
 
     [Fact]
