@@ -26,7 +26,8 @@ public readonly struct TxCallResult(bool success, ReadOnlyMemory<byte> data)
     /// </summary>
     /// <param name="rpcResult">The low-level RPC response payload.</param>
     /// <returns>A raw result with <see cref="Success"/> set according to the execution outcome.</returns>
-    /// <exception cref="RpcErrorException">Thrown for non-revert errors or malformed revert data.</exception>
+    /// <exception cref="RpcErrorException">Thrown for RPC errors unrelated to an execution revert.</exception>
+    /// <exception cref="FormatException">Thrown when the revert data is not a valid hex-encoded byte sequence.</exception>
     public static TxCallResult ParseFrom(RpcResult<byte[]> rpcResult)
     {
         switch(rpcResult)
@@ -43,15 +44,7 @@ public readonly struct TxCallResult(bool success, ReadOnlyMemory<byte> data)
                 }
 
                 var hex = HexUtils.StripHexPrefix(errorResult.Data.AsSpan());
-                if(hex.IsEmpty)
-                {
-                    return new TxCallResult(false, Array.Empty<byte>());
-                }
-
-                byte[] data = GC.AllocateUninitializedArray<byte>(hex.Length / 2);
-                return HexUtils.TryDecodeHex(hex, data)
-                    ? new TxCallResult(false, data)
-                    : throw RpcErrorException.FromRpcError(errorResult);
+                return new TxCallResult(false, Convert.FromHexString(hex));
             }
             default:
                 throw new NotSupportedException();
