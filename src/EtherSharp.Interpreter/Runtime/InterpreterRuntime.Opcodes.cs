@@ -609,7 +609,7 @@ internal sealed partial class InterpreterRuntime
                         callFrame.Call,
                         createdAddress,
                         endowment,
-                        initCode.ReadOnlyMemory
+                        initCode.Memory
                     );
                     var creationResult = await ExecuteContractCreationAsync(
                         child,
@@ -628,91 +628,38 @@ internal sealed partial class InterpreterRuntime
 
                     break;
                 }
-                case EvmOpcode.Call:
+                case EvmOpcode.Call or EvmOpcode.CallCode or EvmOpcode.DelegateCall or EvmOpcode.StaticCall:
                 {
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 requestedGas,
-                        out Address address,
-                        out UInt256 value,
-                        out UInt256 inputOffset,
-                        out UInt256 inputLength,
-                        out UInt256 outputOffset,
-                        out UInt256 outputLength
-                    ))
+                    if(!callFrame.Stack.TryPopCall(opcode, out var operands))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
                     }
 
-                    if(callFrame.Call.IsStatic && !value.IsZero)
+                    if(opcode == EvmOpcode.Call && callFrame.Call.IsStatic && !operands.Value.IsZero)
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.WriteProtection);
                     }
 
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out _)
-                        || !callFrame.Memory.TryAccess(inputOffset, inputLength, out var input))
+                    if(!callFrame.Memory.TryAccess(operands.OutputOffset, operands.OutputLength, out var destination)
+                        || !callFrame.Memory.TryAccess(operands.InputOffset, operands.InputLength, out var input))
                     {
                         return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
                     }
 
+                    // Resolve both slices after the last possible resize of the caller's memory.
+                    var output = destination.Memory;
                     var child = CallFrame.CreateMessageCall(
                         checked(_executionState!.NextFrameId++),
-                        EvmOpcode.Call,
+                        opcode,
                         callFrame.Call,
-                        requestedGas,
-                        address,
-                        input.ReadOnlyMemory,
-                        value
+                        operands.RequestedGas,
+                        operands.Target,
+                        input.Memory,
+                        operands.Value
                     );
                     var callResult = await ExecuteMessageCallAsync(child);
                     callFrame.Call.Gas.Return(child.Gas.Remaining);
                     callFrame.ReturnData = new(callResult.Data);
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    callResult.Data.Span[..Math.Min(callResult.Data.Length, output.Length)].CopyTo(output.Span);
-                    callFrame.Stack.Push(callResult.IsSuccess ? UInt256.One : UInt256.Zero);
-                    break;
-                }
-                case EvmOpcode.CallCode:
-                {
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 requestedGas,
-                        out Address codeAddress,
-                        out UInt256 value,
-                        out UInt256 inputOffset,
-                        out UInt256 inputLength,
-                        out UInt256 outputOffset,
-                        out UInt256 outputLength
-                    ))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out _)
-                        || !callFrame.Memory.TryAccess(inputOffset, inputLength, out var input))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    var child = CallFrame.CreateMessageCall(
-                        checked(_executionState!.NextFrameId++),
-                        EvmOpcode.CallCode,
-                        callFrame.Call,
-                        requestedGas,
-                        codeAddress,
-                        input.ReadOnlyMemory,
-                        value
-                    );
-                    var callResult = await ExecuteMessageCallAsync(child);
-                    callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData = new(callResult.Data);
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
                     callResult.Data.Span[..Math.Min(callResult.Data.Length, output.Length)].CopyTo(output.Span);
                     callFrame.Stack.Push(callResult.IsSuccess ? UInt256.One : UInt256.Zero);
                     break;
@@ -725,86 +672,6 @@ internal sealed partial class InterpreterRuntime
                             // Frame memory is pooled, so the result must not alias it.
                             ? ExecutionResult.Success(data.Span.ToArray())
                             : ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                }
-                case EvmOpcode.DelegateCall:
-                {
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 requestedGas,
-                        out Address codeAddress,
-                        out UInt256 inputOffset,
-                        out UInt256 inputLength,
-                        out UInt256 outputOffset,
-                        out UInt256 outputLength
-                    ))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out _)
-                        || !callFrame.Memory.TryAccess(inputOffset, inputLength, out var input))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    var child = CallFrame.CreateMessageCall(
-                        checked(_executionState!.NextFrameId++),
-                        EvmOpcode.DelegateCall,
-                        callFrame.Call,
-                        requestedGas,
-                        codeAddress,
-                        input.ReadOnlyMemory
-                    );
-                    var callResult = await ExecuteMessageCallAsync(child);
-                    callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData = new(callResult.Data);
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    callResult.Data.Span[..Math.Min(callResult.Data.Length, output.Length)].CopyTo(output.Span);
-                    callFrame.Stack.Push(callResult.IsSuccess ? UInt256.One : UInt256.Zero);
-                    break;
-                }
-                case EvmOpcode.StaticCall:
-                {
-                    if(!callFrame.Stack.TryPop(
-                        out UInt256 requestedGas,
-                        out Address address,
-                        out UInt256 inputOffset,
-                        out UInt256 inputLength,
-                        out UInt256 outputOffset,
-                        out UInt256 outputLength
-                    ))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.StackUnderflow);
-                    }
-
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out _)
-                        || !callFrame.Memory.TryAccess(inputOffset, inputLength, out var input))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    var child = CallFrame.CreateMessageCall(
-                        checked(_executionState!.NextFrameId++),
-                        EvmOpcode.StaticCall,
-                        callFrame.Call,
-                        requestedGas,
-                        address,
-                        input.ReadOnlyMemory
-                    );
-                    var callResult = await ExecuteMessageCallAsync(child);
-                    callFrame.Call.Gas.Return(child.Gas.Remaining);
-                    callFrame.ReturnData = new(callResult.Data);
-                    if(!callFrame.Memory.TryAccess(outputOffset, outputLength, out var output))
-                    {
-                        return ExecutionResult.ExceptionalHalt(ExceptionalHaltReason.OutOfGas);
-                    }
-
-                    callResult.Data.Span[..Math.Min(callResult.Data.Length, output.Length)].CopyTo(output.Span);
-                    callFrame.Stack.Push(callResult.IsSuccess ? UInt256.One : UInt256.Zero);
-                    break;
                 }
                 case EvmOpcode.Revert:
                 {

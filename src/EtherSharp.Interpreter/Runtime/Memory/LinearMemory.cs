@@ -12,7 +12,7 @@ internal sealed class LinearMemory(int maxSize, GasBudget gas, ulong gasPerWord,
     public readonly ref struct Slice(LinearMemory owner, int offset, int length)
     {
         public int Length => length;
-        public ReadOnlyMemory<byte> ReadOnlyMemory => owner._buffer.AsMemory(offset, length);
+        public Memory<byte> Memory => owner._buffer.AsMemory(offset, length);
         public Span<byte> Span => owner._buffer.AsSpan(offset, length);
     }
 

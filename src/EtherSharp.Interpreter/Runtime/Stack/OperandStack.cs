@@ -142,90 +142,31 @@ internal sealed class OperandStack : IInterpreterStack, IDisposable
         return true;
     }
 
-    public bool TryPop<TFirst, TSecond, TThird, TFourth, TFifth, TSixth>(
-        out TFirst first,
-        out TSecond second,
-        out TThird third,
-        out TFourth fourth,
-        out TFifth fifth,
-        out TSixth sixth
-    )
-        where TFirst : struct, IStackValue<TFirst>
-        where TSecond : struct, IStackValue<TSecond>
-        where TThird : struct, IStackValue<TThird>
-        where TFourth : struct, IStackValue<TFourth>
-        where TFifth : struct, IStackValue<TFifth>
-        where TSixth : struct, IStackValue<TSixth>
+    public readonly ref struct CallOperands(ReadOnlySpan<UInt256> words)
     {
-        if(Count < 6)
-        {
-            first = default;
-            second = default;
-            third = default;
-            fourth = default;
-            fifth = default;
-            sixth = default;
-            return false;
-        }
+        private readonly ReadOnlySpan<UInt256> _words = words;
 
-        Count--;
-        first = TFirst.FromStackWord(in _values[Count]);
-        Count--;
-        second = TSecond.FromStackWord(in _values[Count]);
-        Count--;
-        third = TThird.FromStackWord(in _values[Count]);
-        Count--;
-        fourth = TFourth.FromStackWord(in _values[Count]);
-        Count--;
-        fifth = TFifth.FromStackWord(in _values[Count]);
-        Count--;
-        sixth = TSixth.FromStackWord(in _values[Count]);
-        return true;
+        public UInt256 RequestedGas => _words[^1];
+        public Address Target => Address.FromRightAligned((Bytes32) _words[^2]);
+        public UInt256 Value => _words.Length == 7 ? _words[^3] : UInt256.Zero;
+        public UInt256 InputOffset => _words[3];
+        public UInt256 InputLength => _words[2];
+        public UInt256 OutputOffset => _words[1];
+        public UInt256 OutputLength => _words[0];
     }
 
-    public bool TryPop<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh>(
-        out TFirst first,
-        out TSecond second,
-        out TThird third,
-        out TFourth fourth,
-        out TFifth fifth,
-        out TSixth sixth,
-        out TSeventh seventh
-    )
-        where TFirst : struct, IStackValue<TFirst>
-        where TSecond : struct, IStackValue<TSecond>
-        where TThird : struct, IStackValue<TThird>
-        where TFourth : struct, IStackValue<TFourth>
-        where TFifth : struct, IStackValue<TFifth>
-        where TSixth : struct, IStackValue<TSixth>
-        where TSeventh : struct, IStackValue<TSeventh>
+    // The next push can overwrite the borrowed words.
+    public bool TryPopCall(EvmOpcode opcode, out CallOperands operands)
     {
-        if(Count < 7)
+        int count = opcode is EvmOpcode.Call or EvmOpcode.CallCode ? 7 : 6;
+        if(Count < count)
         {
-            first = default;
-            second = default;
-            third = default;
-            fourth = default;
-            fifth = default;
-            sixth = default;
-            seventh = default;
+            operands = default;
             return false;
         }
 
-        Count--;
-        first = TFirst.FromStackWord(in _values[Count]);
-        Count--;
-        second = TSecond.FromStackWord(in _values[Count]);
-        Count--;
-        third = TThird.FromStackWord(in _values[Count]);
-        Count--;
-        fourth = TFourth.FromStackWord(in _values[Count]);
-        Count--;
-        fifth = TFifth.FromStackWord(in _values[Count]);
-        Count--;
-        sixth = TSixth.FromStackWord(in _values[Count]);
-        Count--;
-        seventh = TSeventh.FromStackWord(in _values[Count]);
+        Count -= count;
+        operands = new CallOperands(_values.AsSpan(Count, count));
         return true;
     }
 
