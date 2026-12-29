@@ -249,6 +249,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
             }
 
             _socket = new ClientWebSocket();
+            _socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(30);
             _configureWebSocketOptions?.Invoke(_socket.Options);
 
             try
