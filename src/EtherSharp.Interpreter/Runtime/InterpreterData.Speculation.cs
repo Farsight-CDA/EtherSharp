@@ -119,6 +119,28 @@ internal sealed partial class InterpreterData
         }
     }
 
+    private bool TryReadAhead<T>(
+        in StateRequest<T> read,
+        ReadOnlySpan<HostRequest?> required,
+        Span<HostRequest> requests,
+        ref int count,
+        out T value
+    )
+    {
+        if(TryGetCurrent(in read, out value))
+        {
+            return true;
+        }
+
+        var request = read.CreateHostRequest();
+        if(!required.Contains(request) && !requests[..count].Contains(request))
+        {
+            requests[count++] = request;
+        }
+
+        return false;
+    }
+
     private int Explore(
         BytecodeFrame frame,
         int programCounter,
@@ -255,7 +277,25 @@ internal sealed partial class InterpreterData
                         ? stack.TryPush(frame.CallData.ReadAtOffset(in knownOffset))
                         : stack.TryPushUnknown();
                     break;
-                case EvmOpcode.Balance or EvmOpcode.ExtCodeSize or EvmOpcode.ExtCodeHash:
+                case EvmOpcode.Balance or EvmOpcode.ExtCodeSize:
+                {
+                    if(!stack.TryPop(out Address? target))
+                    {
+                        return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
+                    }
+
+                    UInt256? value = (opcode, target) switch
+                    {
+                        (EvmOpcode.Balance, { } address) when TryReadAhead(StateRequest.Balance(address), required, requests, ref count, out var balance)
+                            => balance,
+                        (EvmOpcode.ExtCodeSize, { } address) when TryReadAhead(StateRequest.Code(address), required, requests, ref count, out var code)
+                            => (UInt256) code.Length,
+                        _ => null
+                    };
+                    _ = stack.TryPush(in value);
+                    break;
+                }
+                case EvmOpcode.ExtCodeHash:
                     if(!stack.TryDrop(1))
                     {
                         return FinishSpeculation(count, SpeculationExitReason.StackUnderflow, opcode);
@@ -343,21 +383,11 @@ internal sealed partial class InterpreterData
                     }
 
                     Bytes32? value = null;
-                    if(slot is { } known && !storageWrites.TryLoad(in known, out value))
+                    if(slot is { } known
+                        && !storageWrites.TryLoad(in known, out value)
+                        && TryReadAhead(StateRequest.Storage(frame.Call.Address, known), required, requests, ref count, out var stored))
                     {
-                        var read = StateRequest.Storage(frame.Call.Address, known);
-                        if(TryGetCurrent(read, out var stored))
-                        {
-                            value = stored;
-                        }
-                        else
-                        {
-                            var request = read.CreateHostRequest();
-                            if(!required.Contains(request) && !requests[..count].Contains(request))
-                            {
-                                requests[count++] = request;
-                            }
-                        }
+                        value = stored;
                     }
 
                     _ = stack.TryPush(in value);
