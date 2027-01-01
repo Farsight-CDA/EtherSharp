@@ -1,26 +1,18 @@
+using System.Net;
+
 namespace EtherSharp.Common.Exceptions;
 
 /// <summary>
 /// Thrown when no usable JSON-RPC response was received, e.g. on timeouts, disconnects or malformed responses.
 /// </summary>
-public class RpcTransportException : RpcException
+/// <param name="message">Transport failure description.</param>
+/// <param name="innerException">Underlying exception thrown by the transport implementation.</param>
+/// <param name="httpStatusCode">HTTP response status code, if available.</param>
+public class RpcTransportException(string? message, Exception? innerException = null, HttpStatusCode? httpStatusCode = null)
+    : RpcException(message, innerException)
 {
     /// <summary>
-    /// Initializes a new transport exception with a message.
+    /// HTTP response status code, or <see langword="null"/> if no HTTP status was available.
     /// </summary>
-    /// <param name="message">Transport failure description.</param>
-    public RpcTransportException(string message)
-        : base(message)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new transport exception with a message and root cause.
-    /// </summary>
-    /// <param name="message">Transport failure description.</param>
-    /// <param name="innerException">Underlying exception thrown by the transport implementation.</param>
-    public RpcTransportException(string? message, Exception? innerException)
-        : base(message, innerException)
-    {
-    }
+    public HttpStatusCode? HttpStatusCode { get; } = httpStatusCode;
 }

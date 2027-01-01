@@ -218,7 +218,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         }
         catch(Exception ex)
         {
-            throw new RpcTransportException($"Exception while sending HTTP request", ex);
+            throw new RpcTransportException("Exception while sending HTTP request", ex, (ex as HttpRequestException)?.StatusCode);
         }
 
         try
@@ -229,23 +229,26 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
             {
                 _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
                 string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new RpcTransportException($"Http RPC request failed with status {(int) response.StatusCode} {response.ReasonPhrase}: {responseBody}");
+                throw CreateResponseException(response, responseBody);
             }
 
             var jsonRpcResponse = await response.Content.ReadFromJsonAsync<JsonRpcResponse<TResult>>(
                 _jsonSerializerOptions, cancellationToken
             );
 
-            if(jsonRpcResponse.Error is not null)
+            if(jsonRpcResponse.Error is { } error)
             {
                 _rpcRequestMetrics.Add(method, RpcRequestStatus.Success, startTimestamp);
-                return new RpcResult<TResult>.Error(jsonRpcResponse.Error.Code, jsonRpcResponse.Error.Message, jsonRpcResponse.Error.Data);
+                return new RpcResult<TResult>.Error(error.Code, error.Message, error.Data, response.StatusCode);
             }
 
             if(jsonRpcResponse.Id != id)
             {
                 _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
-                throw new RpcTransportException($"RPC Error: Response id mismatch. Expected {id}, got {jsonRpcResponse.Id?.ToString() ?? "null"}");
+                throw new RpcTransportException(
+                    $"RPC Error: Response id mismatch. Expected {id}, got {jsonRpcResponse.Id?.ToString() ?? "null"}",
+                    httpStatusCode: response.StatusCode
+                );
             }
 
             if(jsonRpcResponse.ResultIsNull)
@@ -265,7 +268,7 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         {
             _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
             string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new RpcTransportException($"Http RPC request failed with status {(int) response.StatusCode} {response.ReasonPhrase}: {responseBody}");
+            throw CreateResponseException(response, responseBody);
         }
         catch(OperationCanceledException) when(cancellationToken.IsCancellationRequested)
         {
@@ -276,13 +279,20 @@ public sealed class HttpJsonRpcTransport : IRPCTransport, IDisposable
         {
             _rpcRequestMetrics.Add(method, RpcRequestStatus.Failure, startTimestamp);
             string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new RpcTransportException($"Http RPC request failed with status {(int) response.StatusCode} {response.ReasonPhrase}: {responseBody}", ex);
+            throw CreateResponseException(response, responseBody, ex);
         }
         finally
         {
             response?.Dispose();
         }
     }
+
+    private static RpcTransportException CreateResponseException(HttpResponseMessage response, string body, Exception? innerException = null)
+        => new RpcTransportException(
+            $"Http RPC request failed with status {(int) response.StatusCode} {response.ReasonPhrase}: {body}",
+            innerException,
+            response.StatusCode
+        );
 
     /// <inheritdoc/>
     public void Dispose()

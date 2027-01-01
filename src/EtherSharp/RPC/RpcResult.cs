@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace EtherSharp.RPC;
 
 /// <summary>
@@ -34,5 +36,6 @@ public closed record RpcResult<T>
     /// <param name="Code">JSON-RPC error code.</param>
     /// <param name="Message">JSON-RPC error message.</param>
     /// <param name="Data">Optional JSON-RPC error data payload, when provided by the node.</param>
-    public sealed record Error(int Code, string Message, string? Data) : RpcResult<T>;
+    /// <param name="HttpStatusCode">HTTP status of the response, or <see langword="null"/> for other transports.</param>
+    public sealed record Error(int Code, string Message, string? Data, HttpStatusCode? HttpStatusCode = null) : RpcResult<T>;
 }
