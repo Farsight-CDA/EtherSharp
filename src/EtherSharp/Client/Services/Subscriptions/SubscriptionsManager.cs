@@ -12,7 +12,7 @@ using System.Diagnostics.Metrics;
 
 namespace EtherSharp.Client.Services.Subscriptions;
 
-internal sealed class SubscriptionsManager : ISubscriptionsManager
+internal sealed class SubscriptionsManager : ISubscriptionsManager, IDisposable
 {
     private static readonly TimeSpan _minReinstallDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _maxReinstallDelay = TimeSpan.FromSeconds(60);
@@ -35,7 +35,7 @@ internal sealed class SubscriptionsManager : ISubscriptionsManager
     private bool _isConnected = true;
     private bool _isClosed;
 
-    private readonly ObservableUpDownCounter<int>? _subscriptionsCounter;
+    private readonly IDisposable? _subscriptionsCounter;
     private readonly OTELCounter<long>? _interruptionsCounter;
 
     //Must be called while holding _lock. Notifications can only be claimed while an eth_subscribe response is pending
@@ -64,12 +64,12 @@ internal sealed class SubscriptionsManager : ISubscriptionsManager
         _ethRpcModule = ethRpcModule;
         _logger = serviceProvider.GetService<ILoggerFactory>()?.CreateLogger<SubscriptionsManager>();
 
-        _subscriptionsCounter = serviceProvider.CreateOTELObservableUpDownCounter<int>("wss_subscriptions", ObserveSubscriptions);
         _interruptionsCounter = serviceProvider.CreateOTELCounter<long>("wss_subscription_interruptions");
 
         _rpcTransport.OnConnectionEstablished += HandleConnectionEstablished;
         _rpcTransport.OnConnectionLost += HandleConnectionLost;
         _rpcTransport.OnSubscriptionMessage += HandleSubscriptionMessage;
+        _subscriptionsCounter = serviceProvider.ObserveSubscriptions(ObserveSubscriptions);
     }
 
     public async Task InstallSubscriptionAsync(
@@ -244,6 +244,9 @@ internal sealed class SubscriptionsManager : ISubscriptionsManager
         }
     }
 
+    public void Dispose()
+        => CloseSubscriptions();
+
     public void CloseSubscriptions()
     {
         lock(_lock)
@@ -265,6 +268,7 @@ internal sealed class SubscriptionsManager : ISubscriptionsManager
             _parkedNotifications.Clear();
         }
 
+        _subscriptionsCounter?.Dispose();
         _rpcTransport.OnConnectionEstablished -= HandleConnectionEstablished;
         _rpcTransport.OnConnectionLost -= HandleConnectionLost;
         _rpcTransport.OnSubscriptionMessage -= HandleSubscriptionMessage;

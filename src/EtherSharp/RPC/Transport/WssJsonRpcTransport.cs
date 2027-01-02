@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.Metrics;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -52,7 +51,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
     private readonly ConcurrentDictionary<int, IJsonRpcResponseHandler> _pendingRequests = [];
     private readonly SemaphoreSlim _sendSemaphore = new SemaphoreSlim(1, 1);
 
-    private readonly ObservableGauge<int>? _websocketConnectedGauge;
+    private readonly IDisposable? _websocketConnectedGauge;
     private readonly RpcRequestMetrics _rpcRequestMetrics;
     private readonly OTELCounter<long>? _subscriptionMessageCounter;
 
@@ -84,15 +83,11 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
         };
         _logger = provider.GetService<ILoggerFactory>()?.CreateLogger<WssJsonRpcTransport>();
 
-        _websocketConnectedGauge = provider.CreateOTELObservableGauge("wss_connection_up",
-            () => (_socket is not null && _socket.State == WebSocketState.Open) ? 1 : 0,
-            tags: additionalTags
-        );
-
         _rpcRequestMetrics = new RpcRequestMetrics(provider, additionalTags);
 
         _subscriptionMessageCounter = provider.CreateOTELCounter<long>("subscription_messages_received", tags: additionalTags);
         _subscriptionMessageCounter?.Add(0);
+        _websocketConnectedGauge = provider.ObserveWebSocketConnection(() => _socket?.State == WebSocketState.Open ? 1 : 0, additionalTags);
     }
 
     /// <inheritdoc />
@@ -695,6 +690,7 @@ public sealed class WssJsonRpcTransport : IRPCTransport, IAsyncDisposable
             _isDisposed = true;
         }
 
+        _websocketConnectedGauge?.Dispose();
         _connectionHandlerCts.Cancel();
         FailPendingRequests(new ObjectDisposedException(nameof(WssJsonRpcTransport)));
 

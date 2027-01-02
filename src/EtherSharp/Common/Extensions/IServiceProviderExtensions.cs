@@ -92,78 +92,25 @@ internal static class IServiceProviderExtensions
         return new OTELHistogram<T>(histogram, mergedTags);
     }
 
-    internal static ObservableUpDownCounter<T>? CreateOTELObservableUpDownCounter<T>(this IServiceProvider provider,
-        string name, Func<T> observeValue,
-        string? unit = null, string? description = null, TagList tags = default)
-        where T : struct
+    internal static IDisposable? ObserveSubscriptions(this IServiceProvider provider, Func<IEnumerable<Measurement<int>>> observe)
     {
         var options = provider.GetService<InstrumentationOptions>();
-        var meterFactory = provider.GetService<IMeterFactory>();
+        return options is null
+            ? null
+            : WebSocketMetrics.Subscriptions.Register(() =>
+                observe().Select(x => new Measurement<int>(x.Value, MergeTags(options.Tags, new TagList(x.Tags))))
+            );
+    }
 
-        if(options is null || meterFactory is null)
+    internal static IDisposable? ObserveWebSocketConnection(this IServiceProvider provider, Func<int> observe, TagList tags)
+    {
+        var options = provider.GetService<InstrumentationOptions>();
+        if(options is null)
         {
             return null;
         }
 
-        //
         var mergedTags = MergeTags(options.Tags, tags);
-        return meterFactory.Create(Diagnostics.METER_NAME)
-            .CreateObservableUpDownCounter(
-                $"{INSTRUMENT_NAME_PREFIX}{name}",
-                () => new Measurement<T>(observeValue(), mergedTags),
-                unit,
-                description
-            );
-    }
-
-    extension(IServiceProvider provider)
-    {
-        internal ObservableUpDownCounter<T>? CreateOTELObservableUpDownCounter<T>(
-            string name, Func<IEnumerable<Measurement<T>>> observeValues,
-            string? unit = null, string? description = null, TagList tags = default
-        )
-            where T : struct
-        {
-            var options = provider.GetService<InstrumentationOptions>();
-            var meterFactory = provider.GetService<IMeterFactory>();
-
-            if(options is null || meterFactory is null)
-            {
-                return null;
-            }
-
-            //
-            var mergedTags = MergeTags(options.Tags, tags);
-            return meterFactory.Create(Diagnostics.METER_NAME)
-                .CreateObservableUpDownCounter(
-                    $"{INSTRUMENT_NAME_PREFIX}{name}",
-                    () => observeValues().Select(x => new Measurement<T>(x.Value, MergeTags(mergedTags, new TagList(x.Tags)))),
-                    unit,
-                    description
-                );
-        }
-    }
-
-    internal static ObservableGauge<T>? CreateOTELObservableGauge<T>(this IServiceProvider provider,
-        string name, Func<T> observeValue, string? unit = null, string? description = null, TagList tags = default)
-        where T : struct
-    {
-        var options = provider.GetService<InstrumentationOptions>();
-        var meterFactory = provider.GetService<IMeterFactory>();
-
-        if(options is null || meterFactory is null)
-        {
-            return null;
-        }
-
-        //
-        var mergedTags = MergeTags(options.Tags, tags);
-        return meterFactory.Create(Diagnostics.METER_NAME)
-            .CreateObservableGauge(
-                $"{INSTRUMENT_NAME_PREFIX}{name}",
-                () => new Measurement<T>(observeValue(), mergedTags),
-                unit,
-                description
-            );
+        return WebSocketMetrics.Connections.Register(() => new Measurement<int>(observe(), mergedTags));
     }
 }
